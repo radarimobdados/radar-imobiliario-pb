@@ -102,6 +102,33 @@ class WeeklyCheckTests(unittest.TestCase):
         self.assertFalse(result["data_imported"])
         importer.assert_not_called()
 
+    def test_import_failure_marks_weekly_run_failed(self):
+        client = FakeSupabase()
+        with patch.object(rfb_weekly_check, "discover", return_value=("2026-11", self.items)), \\
+             patch.object(rfb_weekly_check, "supabase_client", return_value=client), \\
+             patch("radar_worker.rfb_monthly_import.run", side_effect=RuntimeError("download failed")):
+            with self.assertRaisesRegex(RuntimeError, "download failed"):
+                rfb_weekly_check.run()
+
+        updates = [call for call in client.calls if call[0] == "collection_runs" and call[1] == "update"]
+        self.assertTrue(updates)
+        self.assertEqual(updates[-1][2]["status"], "failed")
+        self.assertFalse(updates[-1][2]["metadata"]["data_imported"])
+        self.assertTrue(updates[-1][2]["metadata"]["import_failed"])
+
+    def test_successful_import_is_persisted_on_weekly_run(self):
+        client = FakeSupabase()
+        with patch.object(rfb_weekly_check, "discover", return_value=("2026-11", self.items)), \\
+             patch.object(rfb_weekly_check, "supabase_client", return_value=client), \\
+             patch("radar_worker.rfb_monthly_import.run", return_value={"new": 2, "establishments_imported": 4}):
+            result = rfb_weekly_check.run()
+
+        updates = [call for call in client.calls if call[0] == "collection_runs" and call[1] == "update"]
+        self.assertTrue(result["data_imported"])
+        self.assertEqual(updates[-1][2]["status"], "success")
+        self.assertTrue(updates[-1][2]["metadata"]["data_imported"])
+        self.assertEqual(updates[-1][2]["metadata"]["import_result"]["new"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()
