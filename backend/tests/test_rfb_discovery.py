@@ -1,4 +1,5 @@
 import unittest
+import os
 from unittest.mock import patch
 from radar_worker.rfb_discovery import _parse_items, discover, BASE_URL, ROOT_PATH
 
@@ -24,6 +25,11 @@ class RfbDiscoveryTests(unittest.TestCase):
         xml = b'''<d:multistatus xmlns:d="DAV:"><d:response><d:href>https://example.com/file.zip</d:href><d:propstat><d:prop><d:resourcetype/></d:prop></d:propstat></d:response></d:multistatus>'''
         with self.assertRaises(ValueError):
             _parse_items(xml, BASE_URL + ROOT_PATH)
+
+    def test_requires_share_token_from_environment_or_argument(self):
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(RuntimeError, "RFB_SHARE_TOKEN"):
+                discover()
 
 
 if __name__ == "__main__":

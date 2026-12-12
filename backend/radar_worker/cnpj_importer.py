@@ -25,9 +25,17 @@ DEFAULT_RFB_MUNICIPALITIES = {
 }
 
 # CNAEs que justificam descoberta/candidatura, não confirmação comercial.
+# Núcleo de incorporadores/loteadores e sinais complementares.
+# Aluguel (6810202/6821802) é excluído do Radar, que trabalha somente com venda.
 RELEVANT_CNAES = {
-    "4110700", "4120400", "6810201", "6821801", "6822600",
-    "4299599", "4213800",
+    "4110700",  # Incorporação de empreendimentos imobiliários
+    "4120400",  # Construção de edifícios
+    "6810201",  # Compra e venda de imóveis próprios
+    "6810203",  # Loteamento de imóveis próprios
+    "6821801",  # Corretagem na compra e venda e avaliação de imóveis
+    "6822600",  # Gestão e administração da propriedade imobiliária
+    "4299599",  # Obras de engenharia civil não especificadas / loteamento com benfeitorias
+    "4213800",  # Obras de urbanização - ruas, praças e calçadas
 }
 SOURCE_CODE = "RFB_CNPJ_PUBLICO"
 BATCH_SIZE = 200
@@ -53,6 +61,10 @@ class Establishment:
 
 def digits(value: str) -> str:
     return re.sub(r"\D", "", value or "")
+
+
+def alphanumeric(value: str) -> str:
+    return re.sub(r"[^A-Za-z0-9]", "", value or "").upper()
 
 
 def normalize_cnae(value: str) -> str:
@@ -95,7 +107,7 @@ def load_company_master(files: list[Path], wanted_roots: set[str]) -> dict[str, 
         for row in read_semicolon_csv(path):
             if len(row) < 6:
                 continue
-            root = digits(row[0]).zfill(8)
+            root = alphanumeric(row[0]).zfill(8)
             if root not in wanted_roots:
                 continue
             found[root] = {
@@ -126,7 +138,7 @@ def scan_establishments(files: list[Path], rfb_codes: dict[str, str], limit: int
             if not relevant:
                 continue
             selected.append((row, ibge))
-            roots.add(digits(row[0]).zfill(8))
+            roots.add(alphanumeric(row[0]).zfill(8))
             seen += 1
             if limit and seen >= limit:
                 return selected, roots
@@ -134,15 +146,15 @@ def scan_establishments(files: list[Path], rfb_codes: dict[str, str], limit: int
 
 
 def build_establishment(row: list[str], ibge: str, master: dict[str, dict]) -> Establishment | None:
-    root = digits(row[0]).zfill(8)
-    order = digits(row[1]).zfill(4)
+    root = alphanumeric(row[0]).zfill(8)
+    order = alphanumeric(row[1]).zfill(4)
     dv = digits(row[2]).zfill(2)
     cnpj = root + order + dv
     company = master.get(root)
     if not company or not company.get("legal_name"):
         return None
     primary = normalize_cnae(row[11])
-    secondary = sorted({normalize_cnae(x) for x in (row[12] or "").split(",") if normalize_cnae(x)})
+    secondary = sorted({normalize_cnae(x) for x in (row[12] or "").split(",") if normalize_cnae(x)} - {primary})
     ddd = digits(row[21])
     phone_number = digits(row[22])
     phone = f"({ddd}) {phone_number}" if ddd and phone_number else None
@@ -176,29 +188,92 @@ def supabase_client():
     from supabase import create_client
     load_dotenv()
     url = os.getenv("SUPABASE_URL")
-    key = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+    key = os.getenv("SUPABASE_SECRET_KEY") or os.getenv("SUPABASE_SERVICE_ROLE_KEY")
     if not url or not key:
-        raise RuntimeError("Configure SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY no .env do backend. Nunca use essa chave no Flutter.")
+        raise RuntimeError("Configure SUPABASE_URL e SUPABASE_SECRET_KEY no ambiente do backend. Nunca use essa chave no Flutter.")
     return create_client(url, key)
 
 
-def run_import(directory: Path, apply: bool, limit: int | None = None):
+def _company_payload(e: Establishment, municipality_id: str) -> dict:
+    return {
+        "cnpj": e.cnpj, "cnpj_root": e.cnpj_root, "legal_name": e.legal_name,
+        "trade_name": e.trade_name, "company_status": e.company_status,
+        "primary_cnae": e.primary_cnae, "secondary_cnaes": e.secondary_cnaes,
+        "address": e.address, "municipality_id": municipality_id,
+        "phone": e.phone, "email": e.email, "legal_nature": e.legal_nature,
+        "opening_date": e.opening_date, "registration_source": SOURCE_CODE,
+    }
+
+
+def _raw_payload(e: Establishment, competence: str | None = None) -> dict:
+    return {
+        "cnpj": e.cnpj, "cnpj_root": e.cnpj_root, "legal_name": e.legal_name,
+        "trade_name": e.trade_name, "company_status": e.company_status,
+        "primary_cnae": e.primary_cnae, "secondary_cnaes": e.secondary_cnaes,
+        "address": e.address, "municipality_ibge": e.municipality_ibge,
+        "opening_date": e.opening_date, "legal_nature": e.legal_nature,
+        **({"rfb_competence": competence} if competence else {}),
+    }
+
+
+def _changed_fields(existing: dict, incoming: dict) -> dict:
+    return {key: value for key, value in incoming.items() if existing.get(key) != value}
+
+
+
+def _plan_cnae_reconciliation(
+    existing_rows: list[dict], desired_rows: list[dict], source_id: str
+) -> dict:
+    """Reconcilia apenas CNAEs gerenciados por esta fonte, preservando dados manuais."""
+    existing_all = {(r["company_id"], r["cnae_code"]): r for r in existing_rows}
+    managed = {
+        key: row for key, row in existing_all.items()
+        if row.get("source_id") == source_id
+    }
+    desired = {(r["company_id"], r["cnae_code"]): r for r in desired_rows}
+    inserts = [
+        row for key, row in desired.items()
+        if key not in existing_all
+    ]
+    updates = []
+    deletes = []
+    for key, row in managed.items():
+        wanted = desired.get(key)
+        if wanted is None:
+            if row.get("id"):
+                deletes.append(row["id"])
+            continue
+        changes = {}
+        if row.get("is_primary") != wanted.get("is_primary"):
+            changes["is_primary"] = wanted.get("is_primary")
+        if changes and row.get("id"):
+            updates.append({"id": row["id"], **changes})
+    return {"insert": inserts, "update": updates, "delete_ids": deletes}
+
+
+def run_import(directory: Path, apply: bool, limit: int | None = None, competence: str | None = None, trigger_type: str = "manual_import"):
     establishment_files = find_csv(directory, "Estabelecimentos")
     company_files = find_csv(directory, "Empresas")
     if not establishment_files or not company_files:
-        raise FileNotFoundError("Não encontrei CSVs oficiais com prefixos 'Estabelecimentos' e 'Empresas'. Extraia os ZIPs da Receita Federal antes de executar.")
+        raise FileNotFoundError("Não encontrei CSVs oficiais com prefixos 'Estabelecimentos' e 'Empresas'.")
 
     rfb_codes = load_rfb_codes()
     selected, roots = scan_establishments(establishment_files, rfb_codes, limit)
     master = load_company_master(company_files, roots)
     entities = [entity for row, ibge in selected if (entity := build_establishment(row, ibge, master))]
+    # Um CNPJ pode aparecer mais de uma vez no arquivo; manter a última linha determinística.
+    entities_by_cnpj = {entity.cnpj: entity for entity in entities}
+    entities = [entities_by_cnpj[key] for key in sorted(entities_by_cnpj)]
 
     print(f"Arquivos de estabelecimentos: {len(establishment_files)} | arquivos de empresas: {len(company_files)}")
-    print(f"Estabelecimentos elegíveis: {len(selected)} | raízes CNPJ encontradas: {len(roots)} | registros completos: {len(entities)}")
+    print(f"Estabelecimentos elegíveis: {len(selected)} | CNPJs únicos completos: {len(entities)}")
     print("Municípios IBGE:", ", ".join(sorted({e.municipality_ibge for e in entities})))
     if not apply:
         print("SIMULAÇÃO: nenhum dado foi gravado. Use --apply para importar.")
-        return
+        return {"new": 0, "changed": 0, "unchanged": 0, "cnaes": 0, "raw": 0}
+    if not entities:
+        print("Nenhum CNPJ elegível; nenhuma gravação realizada.")
+        return {"new": 0, "changed": 0, "unchanged": 0, "cnaes": 0, "raw": 0}
 
     sb = supabase_client()
     municipality_rows = sb.table("municipalities").select("id,ibge_code").execute().data
@@ -214,79 +289,144 @@ def run_import(directory: Path, apply: bool, limit: int | None = None):
         "reliability_level": 5, "default_frequency": "monthly",
         "notes": "Dados cadastrais públicos. CNAE indica atividade declarada, não comprova incorporação, estoque ou venda de imóveis novos."
     }, on_conflict="code").execute().data[0]
+
+    endpoint_rows = sb.table("source_endpoints").select("id").eq(
+        "source_id", source["id"]
+    ).eq("code", "public_webdav_metadata").limit(1).execute().data or []
+    if not endpoint_rows:
+        raise RuntimeError("Endpoint público WebDAV da RFB não cadastrado; importação cancelada.")
+    endpoint_id = endpoint_rows[0]["id"]
+
     sb.table("connector_registry").upsert({
         "code": "rfb_cnpj_bulk", "name": "Importador de arquivos públicos CNPJ",
         "source_id": source["id"], "connector_type": "bulk_download",
         "implementation_key": "radar_worker.cnpj_importer", "status": "ready",
-        "configuration": {"municipalities": sorted(municipality_ids), "cnae_filter": sorted(RELEVANT_CNAES), "mode": "manual_file_import"}
+        "configuration": {"municipalities": sorted(municipality_ids), "cnae_filter": sorted(RELEVANT_CNAES), "mode": "weekly_auto_if_new_competence", "schedule": "weekly_metadata_check", "import_policy": "only_on_new_monthly_competence", "automatic_company_import": True}
     }, on_conflict="code").execute()
 
-    started = datetime.now(timezone.utc).isoformat()
     run = sb.table("collection_runs").insert({
-        "source_id": source["id"], "trigger_type": "manual_import",
-        "status": "running", "started_at": started,
-        "metadata": {"connector": "rfb_cnpj_bulk", "input_directory": directory.name, "eligible_establishments": len(entities)}
+        "source_id": source["id"], "endpoint_id": endpoint_id, "trigger_type": trigger_type,
+        "status": "running", "started_at": datetime.now(timezone.utc).isoformat(),
+        "metadata": {"connector": "rfb_cnpj_bulk", "input_directory": directory.name, "eligible_establishments": len(entities), "rfb_competence": competence, "data_imported": False}
     }).execute().data[0]
 
-    totals = {"new": 0, "changed": 0, "cnaes": 0, "raw": 0}
+    totals = {"new": 0, "changed": 0, "unchanged": 0, "cnaes": 0, "raw": 0}
     try:
         for batch in chunks(entities):
-            company_rows = []
-            for e in batch:
-                company_rows.append({
-                    "cnpj": e.cnpj, "cnpj_root": e.cnpj_root, "legal_name": e.legal_name,
-                    "trade_name": e.trade_name, "company_status": e.company_status,
-                    "primary_cnae": e.primary_cnae, "secondary_cnaes": e.secondary_cnaes,
-                    "address": e.address, "municipality_id": municipality_ids[e.municipality_ibge],
-                    "phone": e.phone, "email": e.email, "legal_nature": e.legal_nature,
-                    "opening_date": e.opening_date, "registration_source": SOURCE_CODE,
-                    "discovery_status": "candidate", "company_roles": ["cnae_candidate"],
-                    "data_quality_score": 40,
-                })
-            upserted = sb.table("companies").upsert(company_rows, on_conflict="cnpj").execute().data
-            cnae_rows, raw_rows = [], []
-            for e, company in zip(batch, upserted):
-                all_codes = [(e.primary_cnae, True)] + [(code, False) for code in e.secondary_cnaes]
+            cnpjs = [e.cnpj for e in batch]
+            existing_rows = sb.table("companies").select("*").in_("cnpj", cnpjs).execute().data
+            existing_by_cnpj = {row["cnpj"]: row for row in existing_rows}
+            company_ids: dict[str, str] = {}
+
+            # Atualiza somente campos provenientes da Receita. Nunca altera discovery_status,
+            # company_roles, notes, CRECI, website ou classificação/revisão humana.
+            for entity in batch:
+                incoming = _company_payload(entity, municipality_ids[entity.municipality_ibge])
+                existing = existing_by_cnpj.get(entity.cnpj)
+                if existing:
+                    changes = _changed_fields(existing, incoming)
+                    if changes:
+                        changes["updated_at"] = datetime.now(timezone.utc).isoformat()
+                        sb.table("companies").update(changes).eq("id", existing["id"]).execute()
+                        totals["changed"] += 1
+                    else:
+                        totals["unchanged"] += 1
+                    company_ids[entity.cnpj] = existing["id"]
+                else:
+                    new_row = {
+                        **incoming,
+                        "discovery_status": "candidate",
+                        "company_roles": ["cnae_candidate"],
+                        "data_quality_score": 40,
+                    }
+                    inserted = sb.table("companies").upsert(
+                        new_row, on_conflict="cnpj", ignore_duplicates=True
+                    ).execute().data or []
+                    if inserted:
+                        company_ids[entity.cnpj] = inserted[0]["id"]
+                        totals["new"] += 1
+                    else:
+                        # Outra execução pode ter criado o CNPJ entre a leitura e a gravação.
+                        reread = sb.table("companies").select("id").eq("cnpj", entity.cnpj).execute().data
+                        if not reread:
+                            raise RuntimeError(f"Não foi possível confirmar a empresa {entity.cnpj} após upsert.")
+                        company_ids[entity.cnpj] = reread[0]["id"]
+                        totals["unchanged"] += 1
+
+            cnae_rows = []
+            raw_rows = []
+            for entity in batch:
+                company_id = company_ids[entity.cnpj]
+                all_codes = [(entity.primary_cnae, True)] + [(code, False) for code in entity.secondary_cnaes if code != entity.primary_cnae]
                 for code, primary in all_codes:
                     if code:
-                        cnae_rows.append({"company_id": company["id"], "cnae_code": code, "is_primary": primary, "source_id": source["id"]})
-                payload = {
-                    "cnpj": e.cnpj, "cnpj_root": e.cnpj_root, "legal_name": e.legal_name,
-                    "trade_name": e.trade_name, "company_status": e.company_status,
-                    "primary_cnae": e.primary_cnae, "secondary_cnaes": e.secondary_cnaes,
-                    "address": e.address, "municipality_ibge": e.municipality_ibge,
-                    "opening_date": e.opening_date, "legal_nature": e.legal_nature,
-                }
+                        cnae_rows.append({
+                            "company_id": company_id, "cnae_code": code,
+                            "is_primary": primary, "source_id": source["id"],
+                        })
+                payload = _raw_payload(entity, competence)
+                payload_hash = hashlib.sha256(
+                    json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                ).hexdigest()
                 raw_rows.append({
                     "source_id": source["id"], "collection_run_id": run["id"],
-                    "external_id": e.cnpj, "record_type": "cnpj_establishment",
+                    "external_id": entity.cnpj, "record_type": "cnpj_establishment",
                     "source_url": "https://dadosabertos.rfb.gov.br/CNPJ/",
-                    "payload": payload,
-                    "payload_hash": hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest(),
+                    "payload": payload, "payload_hash": payload_hash,
                 })
-            if cnae_rows:
-                sb.table("company_cnaes").upsert(cnae_rows, on_conflict="company_id,cnae_code").execute()
-            raw_inserted = sb.table("raw_records").insert(raw_rows).execute().data
-            source_links = []
-            for company, raw_record in zip(upserted, raw_inserted):
-                source_links.append({
-                    "company_id": company["id"],
-                    "raw_record_id": raw_record["id"],
-                    "source_id": source["id"],
-                    "source_url": "https://dadosabertos.rfb.gov.br/CNPJ/",
-                    "evidence_note": "Registro cadastral importado da base pública CNPJ; atividade declarada não comprova atuação imobiliária comercial."
-                })
-            if source_links:
-                sb.table("company_source_records").insert(source_links).execute()
+
+            if cnae_rows or company_ids:
+                existing_cnaes = sb.table("company_cnaes").select(
+                    "id,company_id,cnae_code,is_primary,source_id"
+                ).in_("company_id", list(company_ids.values())).execute().data or []
+                cnae_plan = _plan_cnae_reconciliation(existing_cnaes, cnae_rows, source["id"])
+                if cnae_plan["delete_ids"]:
+                    sb.table("company_cnaes").delete().in_("id", cnae_plan["delete_ids"]).execute()
+                for change in cnae_plan["update"]:
+                    row_id = change.pop("id")
+                    sb.table("company_cnaes").update(change).eq("id", row_id).execute()
+                if cnae_plan["insert"]:
+                    sb.table("company_cnaes").insert(cnae_plan["insert"]).execute()
+            raw_result = sb.table("raw_records").upsert(
+                raw_rows,
+                on_conflict="source_id,external_id,record_type,payload_hash",
+                ignore_duplicates=True,
+            ).execute().data or []
+            # Reconsulta o conjunto, pois ignore_duplicates pode não devolver linhas existentes.
+            hashes = [row["payload_hash"] for row in raw_rows]
+            raw_existing = sb.table("raw_records").select("id,external_id,payload_hash").eq(
+                "source_id", source["id"]
+            ).eq("record_type", "cnpj_establishment").in_("external_id", cnpjs).in_(
+                "payload_hash", hashes
+            ).execute().data
+            raw_by_key = {(r["external_id"], r["payload_hash"]): r["id"] for r in raw_existing}
+            link_rows = []
+            for entity, raw in zip(batch, raw_rows):
+                raw_id = raw_by_key.get((entity.cnpj, raw["payload_hash"]))
+                if raw_id:
+                    link_rows.append({
+                        "company_id": company_ids[entity.cnpj], "raw_record_id": raw_id,
+                        "source_id": source["id"],
+                        "source_url": "https://dadosabertos.rfb.gov.br/CNPJ/",
+                        "evidence_note": "Registro cadastral importado da base pública CNPJ; CNAE não comprova atuação imobiliária comercial.",
+                    })
+            if link_rows:
+                sb.table("company_source_records").upsert(
+                    link_rows, on_conflict="company_id,raw_record_id", ignore_duplicates=True
+                ).execute()
             totals["cnaes"] += len(cnae_rows)
-            totals["raw"] += len(raw_inserted)
-            totals["changed"] += len(upserted)
+            totals["raw"] += len(raw_result)
 
         sb.table("collection_runs").update({
             "status": "success", "finished_at": datetime.now(timezone.utc).isoformat(),
             "records_seen": len(selected), "records_new": totals["new"],
             "records_changed": totals["changed"],
-            "metadata": {"connector": "rfb_cnpj_bulk", "companies_upserted": totals["changed"], "cnae_rows": totals["cnaes"], "raw_records": totals["raw"]}
+            "metadata": {
+                "connector": "rfb_cnpj_bulk", "rfb_competence": competence, "data_imported": True, "companies_new": totals["new"],
+                "companies_changed": totals["changed"], "companies_unchanged": totals["unchanged"],
+                "cnae_rows_seen": totals["cnaes"], "raw_records_new": totals["raw"],
+                "idempotency": "cnpj + source/external_id/record_type/payload_hash",
+            }
         }).eq("id", run["id"]).execute()
     except Exception as exc:
         sb.table("collection_runs").update({
@@ -294,9 +434,13 @@ def run_import(directory: Path, apply: bool, limit: int | None = None):
             "error_message": str(exc)[:2000],
         }).eq("id", run["id"]).execute()
         raise
-    print(f"Importação concluída. Empresas/estabelecimentos processados: {totals['changed']}; CNAEs: {totals['cnaes']}; registros brutos: {totals['raw']}.")
-    print("Atenção: todos permanecem como candidate; a importação não verifica atuação comercial nem empreendimentos.")
 
+    print(
+        f"Importação concluída. Novas: {totals['new']}; alteradas: {totals['changed']}; "
+        f"inalteradas: {totals['unchanged']}; novos registros brutos: {totals['raw']}."
+    )
+    print("Atenção: todos permanecem como candidate; CNAE não comprova atuação comercial nem empreendimentos.")
+    return totals
 
 def main():
     parser = argparse.ArgumentParser(description="Radar Imobiliário PB — importador da base aberta CNPJ/RFB")

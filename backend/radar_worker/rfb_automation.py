@@ -15,12 +15,13 @@ import re
 import tempfile
 import urllib.request
 import zipfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 from html.parser import HTMLParser
 
 from radar_worker.cnpj_importer import (
-    DEFAULT_RFB_MUNICIPALITIES, RELEVANT_CNAES, digits, normalize_cnae,
+    DEFAULT_RFB_MUNICIPALITIES, RELEVANT_CNAES, digits, alphanumeric, normalize_cnae,
     parse_date, build_establishment, Establishment, supabase_client, SOURCE_CODE
 )
 
@@ -28,6 +29,7 @@ INDEX_URLS = [
     "https://dadosabertos.rfb.gov.br/CNPJ/",
     "https://arquivos.receitafederal.gov.br/index.php/s/YggdBLfdninEJX9",
 ]
+WEBDAV_ROOT = "https://arquivos.receitafederal.gov.br/public.php/dav/files/YggdBLfdninEJX9/Dados/Cadastros/CNPJ/"
 USER_AGENT = "RadarImobiliarioPB/1.0 (public-data research; contact: project operator)"
 
 
@@ -63,8 +65,57 @@ def discover_links(index_url: str) -> list[str]:
     return sorted(set(links))
 
 
+def propfind(url: str) -> bytes:
+    body = b"<?xml version='1.0'?><d:propfind xmlns:d='DAV:'><d:prop><d:resourcetype/></d:prop></d:propfind>"
+    req = urllib.request.Request(
+        url, data=body, method="PROPFIND",
+        headers={"User-Agent": USER_AGENT, "Depth": "1", "Content-Type": "application/xml"},
+    )
+    with urllib.request.urlopen(req, timeout=45) as response:
+        return response.read()
+
+
+def _webdav_hrefs(xml_body: bytes) -> list[str]:
+    root = ET.fromstring(xml_body)
+    return [
+        node.text.strip()
+        for node in root.findall(".//{DAV:}href")
+        if node.text and node.text.strip()
+    ]
+
+
+def discover_webdav_source() -> tuple[str, list[str]]:
+    month_hrefs = _webdav_hrefs(propfind(WEBDAV_ROOT))
+    months = []
+    for href in month_hrefs:
+        path = urlparse(href).path.rstrip("/")
+        month = path.rsplit("/", 1)[-1]
+        if re.fullmatch(r"20\d{2}-(0[1-9]|1[0-2])", month):
+            months.append((month, href))
+    if not months:
+        raise RuntimeError("A listagem WebDAV não retornou pastas de competência AAAA-MM.")
+    month, href = sorted(months)[-1]
+    month_url = href if href.startswith("http") else urljoin(WEBDAV_ROOT, href)
+    if not month_url.endswith("/"):
+        month_url += "/"
+    files = _webdav_hrefs(propfind(month_url))
+    links = []
+    for file_href in files:
+        absolute = file_href if file_href.startswith("http") else urljoin(month_url, file_href)
+        name = Path(urlparse(absolute).path).name.lower()
+        if name.endswith(".zip") and (name.startswith("estabelecimentos") or name.startswith("empresas")):
+            links.append(absolute)
+    if not links:
+        raise RuntimeError(f"Nenhum ZIP de Empresas/Estabelecimentos encontrado na competência {month}.")
+    return month_url, sorted(set(links))
+
+
 def discover_source() -> tuple[str, list[str]]:
     errors = []
+    try:
+        return discover_webdav_source()
+    except Exception as exc:
+        errors.append(f"WebDAV: {type(exc).__name__}: {exc}")
     for index in INDEX_URLS:
         try:
             links = discover_links(index)
@@ -87,7 +138,7 @@ def download_to(url: str, target: Path) -> None:
 
 def iter_csv_from_zip(zip_path: Path):
     with zipfile.ZipFile(zip_path) as archive:
-        members = [n for n in archive.namelist() if n.lower().endswith(".csv")]
+        members = [n for n in archive.namelist() if not n.endswith("/") and not Path(n).name.startswith(".")]
         for member in members:
             with archive.open(member) as raw:
                 import io
@@ -103,26 +154,43 @@ def municipality_map() -> dict[str, str]:
     return {digits(str(k)).zfill(4): digits(str(v)).zfill(7) for k, v in value.items()}
 
 
-def scan_zip(zip_path: Path, rfb_map: dict[str, str], max_rows: int | None = None):
-    selected = []
-    roots = set()
+def append_zip_to_jsonl(
+    zip_path: Path,
+    rfb_map: dict[str, str],
+    output_path: Path,
+    max_rows: int | None = None,
+):
+    """Acrescenta uma parte ZIP ao spool temporário, sem acumular linhas em RAM."""
+    roots: set[str] = set()
     scanned = 0
-    for row in iter_csv_from_zip(zip_path):
-        scanned += 1
-        if len(row) < 27:
-            continue
-        ibge = rfb_map.get(digits(row[20]).zfill(4))
-        if not ibge:
-            continue
-        primary = normalize_cnae(row[11])
-        secondary = [normalize_cnae(x) for x in (row[12] or "").split(",")]
-        if primary not in RELEVANT_CNAES and not any(x in RELEVANT_CNAES for x in secondary):
-            continue
-        selected.append((row, ibge))
-        roots.add(digits(row[0]).zfill(8))
-        if max_rows and len(selected) >= max_rows:
-            break
-    return scanned, selected, roots
+    selected_count = 0
+    with output_path.open("a", encoding="utf-8") as output:
+        for row in iter_csv_from_zip(zip_path):
+            scanned += 1
+            if len(row) < 27:
+                continue
+            ibge = rfb_map.get(digits(row[20]).zfill(4))
+            if not ibge:
+                continue
+            primary = normalize_cnae(row[11])
+            secondary = [normalize_cnae(x) for x in (row[12] or "").split(",")]
+            if primary not in RELEVANT_CNAES and not any(x in RELEVANT_CNAES for x in secondary):
+                continue
+            output.write(json.dumps({"row": row, "ibge": ibge}, ensure_ascii=False) + "\n")
+            roots.add(alphanumeric(row[0]).zfill(8))
+            selected_count += 1
+            if max_rows and selected_count >= max_rows:
+                break
+    return scanned, selected_count, roots
+
+
+def iter_selected_jsonl(path: Path):
+    """Lê as linhas filtradas sem carregar o conjunto inteiro na memória."""
+    with path.open("r", encoding="utf-8") as source:
+        for line in source:
+            if line.strip():
+                item = json.loads(line)
+                yield item["row"], item["ibge"]
 
 
 def run(allow_write: bool, max_selected: int | None = None):
@@ -133,23 +201,29 @@ def run(allow_write: bool, max_selected: int | None = None):
         raise RuntimeError(f"Índice encontrado em {index}, mas não foram identificados ZIPs Empresas/Estabelecimentos. Links encontrados: {len(links)}")
 
     rfb_map = municipality_map()
-    selected = []
     roots = set()
     scanned = 0
+    selected_count = 0
     downloaded = []
-    # Processa um ZIP de estabelecimentos por vez. Os arquivos ficam somente no runner temporário.
+    # Apenas registros elegíveis são mantidos em disco temporário; o ZIP é removido
+    # após cada parte. Isso reduz o pico de memória durante a varredura nacional.
     with tempfile.TemporaryDirectory(prefix="radar-rfb-") as temp:
         tempdir = Path(temp)
+        selected_path = tempdir / "estabelecimentos_elegiveis.jsonl"
+        selected_path.touch()
         for i, url in enumerate(establishment_links, 1):
             local = tempdir / f"estabelecimentos_{i}.zip"
             download_to(url, local)
             downloaded.append(url)
-            n, rows, found_roots = scan_zip(local, rfb_map, None if max_selected is None else max(1, max_selected-len(selected)))
+            remaining = None if max_selected is None else max(1, max_selected - selected_count)
+            n, count, found_roots = append_zip_to_jsonl(
+                local, rfb_map, selected_path, remaining
+            )
             scanned += n
-            selected.extend(rows)
+            selected_count += count
             roots.update(found_roots)
             local.unlink(missing_ok=True)
-            if max_selected and len(selected) >= max_selected:
+            if max_selected and selected_count >= max_selected:
                 break
 
         # Busca somente os arquivos Empresas quando há raízes selecionadas.
@@ -162,7 +236,7 @@ def run(allow_write: bool, max_selected: int | None = None):
                 wanted = roots - master.keys()
                 for row in iter_csv_from_zip(local):
                     if len(row) >= 6:
-                        root = digits(row[0]).zfill(8)
+                        root = alphanumeric(row[0]).zfill(8)
                         if root in wanted:
                             master[root] = {
                                 "legal_name": row[1].strip(),
@@ -173,16 +247,23 @@ def run(allow_write: bool, max_selected: int | None = None):
                 if not (roots - master.keys()):
                     break
 
-        entities = [e for row, ibge in selected if (e := build_establishment(row, ibge, master))]
+        entities_count = 0
+        municipalities_found = set()
+        # Materializa apenas contadores: não mantém objetos de todos os CNPJs na RAM.
+        for row, ibge in iter_selected_jsonl(selected_path):
+            if build_establishment(row, ibge, master):
+                entities_count += 1
+                municipalities_found.add(ibge)
+
         print(f"Índice: {index}")
         print(f"ZIPs de estabelecimentos processados: {len([u for u in downloaded if 'estabelecimentos' in Path(urlparse(u).path).name.lower()])}")
-        print(f"Linhas lidas: {scanned}; estabelecimentos elegíveis: {len(selected)}")
-        print(f"Raízes CNPJ selecionadas: {len(roots)}; registros completos: {len(entities)}")
-        print(f"Municípios encontrados: {sorted({e.municipality_ibge for e in entities})}")
+        print(f"Linhas lidas: {scanned}; estabelecimentos elegíveis: {selected_count}")
+        print(f"Raízes CNPJ selecionadas: {len(roots)}; registros completos: {entities_count}")
+        print(f"Municípios encontrados: {sorted(municipalities_found)}")
         if not allow_write:
             print("SIMULAÇÃO: nenhum dado gravado no Supabase.")
             return
-        if not entities:
+        if not entities_count:
             raise RuntimeError("Nenhum registro elegível completo; gravação cancelada.")
         # Reutiliza a rotina de importação V003 através de CSVs temporários compatíveis
         # não é seguro improvisar o mapeamento de gravação. A V004 só ativa escrita após
