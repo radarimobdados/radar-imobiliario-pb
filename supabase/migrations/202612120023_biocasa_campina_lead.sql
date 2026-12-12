@@ -34,7 +34,7 @@ where external_id='biocasa_cg_life_jardim_tavares';
 
 -- Additional Campina Grande lead from a broker listing; source remains secondary.
 with src as (
-  select id from public.sources where code='BIOCASA_JP_WEB'
+  select id from public.sources where code='BIOCASA_CG_WEB'
 ), mun as (
   select id from public.municipalities where ibge_code='2504009'
 )
