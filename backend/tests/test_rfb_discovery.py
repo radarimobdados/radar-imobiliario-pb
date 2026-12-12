@@ -5,16 +5,19 @@ from radar_worker.rfb_discovery import _parse_items, discover, BASE_URL, ROOT_PA
 
 
 class RfbDiscoveryTests(unittest.TestCase):
+    def test_public_share_uses_webdav_root(self):
+        self.assertEqual(ROOT_PATH, "/public.php/webdav/")
+
     def test_parse_webdav_directory(self):
-        xml = b'''<d:multistatus xmlns:d="DAV:"><d:response><d:href>/public.php/webdav/Dados/Cadastros/CNPJ/2026-11/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat></d:response></d:multistatus>'''
+        xml = b'''<d:multistatus xmlns:d="DAV:"><d:response><d:href>/public.php/webdav/2026-11/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat></d:response></d:multistatus>'''
         items = _parse_items(xml, BASE_URL + ROOT_PATH)
         self.assertEqual(items[0].name, "2026-11")
         self.assertTrue(items[0].is_collection)
 
     @patch("radar_worker.rfb_discovery._propfind")
     def test_discover_latest_and_relevant_zip_files_only(self, mocked):
-        root = b'''<d:multistatus xmlns:d="DAV:"><d:response><d:href>/public.php/webdav/Dados/Cadastros/CNPJ/2026-09/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat></d:response><d:response><d:href>/public.php/webdav/Dados/Cadastros/CNPJ/2026-10/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat></d:response></d:multistatus>'''
-        month = b'''<d:multistatus xmlns:d="DAV:"><d:response><d:href>/public.php/webdav/Dados/Cadastros/CNPJ/2026-10/Empresas0.zip</d:href><d:propstat><d:prop><d:resourcetype/><d:getcontentlength>123</d:getcontentlength></d:prop></d:propstat></d:response><d:response><d:href>/public.php/webdav/Dados/Cadastros/CNPJ/2026-10/Estabelecimentos1.zip</d:href><d:propstat><d:prop><d:resourcetype/><d:getcontentlength>456</d:getcontentlength></d:prop></d:propstat></d:response><d:response><d:href>/public.php/webdav/Dados/Cadastros/CNPJ/2026-10/Socios0.zip</d:href><d:propstat><d:prop><d:resourcetype/><d:getcontentlength>999</d:getcontentlength></d:prop></d:propstat></d:response></d:multistatus>'''
+        root = b'''<d:multistatus xmlns:d="DAV:"><d:response><d:href>/public.php/webdav/2026-09/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat></d:response><d:response><d:href>/public.php/webdav/2026-10/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat></d:response></d:multistatus>'''
+        month = b'''<d:multistatus xmlns:d="DAV:"><d:response><d:href>/public.php/webdav/2026-10/Empresas0.zip</d:href><d:propstat><d:prop><d:resourcetype/><d:getcontentlength>123</d:getcontentlength></d:prop></d:propstat></d:response><d:response><d:href>/public.php/webdav/2026-10/Estabelecimentos1.zip</d:href><d:propstat><d:prop><d:resourcetype/><d:getcontentlength>456</d:getcontentlength></d:prop></d:propstat></d:response><d:response><d:href>/public.php/webdav/2026-10/Socios0.zip</d:href><d:propstat><d:prop><d:resourcetype/><d:getcontentlength>999</d:getcontentlength></d:prop></d:propstat></d:response></d:multistatus>'''
         mocked.side_effect = [root, month]
         competence, files = discover("test-token")
         self.assertEqual(competence, "2026-10")
