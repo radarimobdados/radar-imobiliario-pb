@@ -130,7 +130,8 @@ class FakeSupabase:
             "connector_registry": [],
             "collection_runs": [],
             "raw_records": [],
-            "company_source_records": [],\n            "source_endpoints": [{"id": "endpoint-rfb", "source_id": "source-1", "code": "public_webdav_metadata"}],
+            "company_source_records": [],
+            "source_endpoints": [{"id": "endpoint-rfb", "source_id": "sources-1", "code": "public_webdav_metadata"}],
         }
 
     def table(self, name):
