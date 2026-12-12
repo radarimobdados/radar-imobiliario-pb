@@ -167,3 +167,12 @@ O relatório municipal de licenças ambientais emitidas em 2025 contém a **Lice
 - Fonte primária: [Relatório oficial SEMADS — Licenças Ambientais emitidas em 2025 (PDF)](https://patos.pb.gov.br/images/arquivos/documentos/1769172529.pdf), páginas 30–31.
 
 A pesquisa textual do relatório também encontrou referências a condomínios/loteamentos em autorizações de eventos, mas elas não foram convertidas em candidatos imobiliários: autorização para festa em loteamento não comprova aprovação ou venda de unidades.
+
+
+### João Pessoa — ampliação da fila por listagem de mercado
+
+A listagem da Biocasa Imob, filtrada para João Pessoa e imóveis em obras, apresentou 34 nomes distintos visíveis na consulta, com bairros, faixas de área, dormitórios e previsões de entrega. Foram cadastrados 34 candidatos adicionais, todos com confiança C e revisão pendente. Os dados de área/quartos/entrega são pistas da listagem de corretora, não confirmação da incorporadora nem disponibilidade.
+
+Fonte de descoberta: https://biocasaimob.com.br/lancamentos?cidade=Jo%C3%A3o+Pessoa&estagio=obras&uf=PB
+
+Cada candidato deve ser reconciliado com a incorporadora, CNPJ na Receita, licenciamento/alvará e material comercial primário. Nenhum preço ou estoque foi promovido para a base operacional.
