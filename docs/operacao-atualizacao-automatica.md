@@ -24,11 +24,11 @@
 No repositório, acesse **Settings → Secrets and variables → Actions → New repository secret** e cadastre:
 
 - `SUPABASE_URL`: URL do projeto Supabase.
-- `SUPABASE_SERVICE_ROLE_KEY`: chave de backend do projeto. Nunca colocar em Flutter, código versionado ou mensagens.
+- `SUPABASE_SECRET_KEY`: chave de backend do projeto. Nunca colocar em Flutter, código versionado ou mensagens.
 
 `RFB_SHARE_TOKEN`: token do compartilhamento WebDAV público da Receita. Obrigatório para consulta e download; fica somente nos secrets do GitHub Actions e não existe fallback gravado no código.
 
-A chave service role tem privilégios elevados. Restrinja acesso administrativo ao repositório e nunca a exponha em logs. A automação falha explicitamente se qualquer um dos três secrets obrigatórios não estiver configurado.
+A chave secreta do Supabase tem privilégios elevados. Restrinja acesso administrativo ao repositório e nunca a exponha em logs. A automação falha explicitamente se qualquer um dos três secrets obrigatórios não estiver configurado.
 
 ## Ativação
 
