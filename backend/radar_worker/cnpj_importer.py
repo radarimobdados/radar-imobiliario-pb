@@ -205,7 +205,7 @@ def _company_payload(e: Establishment, municipality_id: str) -> dict:
     }
 
 
-def _raw_payload(e: Establishment) -> dict:
+def _raw_payload(e: Establishment, competence: str | None = None) -> dict:
     return {
         "cnpj": e.cnpj, "cnpj_root": e.cnpj_root, "legal_name": e.legal_name,
         "trade_name": e.trade_name, "company_status": e.company_status,
@@ -356,7 +356,7 @@ def run_import(directory: Path, apply: bool, limit: int | None = None, competenc
                             "company_id": company_id, "cnae_code": code,
                             "is_primary": primary, "source_id": source["id"],
                         })
-                payload = _raw_payload(entity)
+                payload = _raw_payload(entity, competence)
                 payload_hash = hashlib.sha256(
                     json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
                 ).hexdigest()
