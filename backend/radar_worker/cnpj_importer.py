@@ -208,14 +208,23 @@ def _changed_fields(existing: dict, incoming: dict) -> dict:
 
 
 
-def _plan_cnae_reconciliation(existing_rows: list[dict], desired_rows: list[dict]) -> dict:
-    """Planeja a sincronização do conjunto atual de CNAEs de cada empresa."""
-    existing = {(r["company_id"], r["cnae_code"]): r for r in existing_rows}
+def _plan_cnae_reconciliation(
+    existing_rows: list[dict], desired_rows: list[dict], source_id: str
+) -> dict:
+    """Reconcilia apenas CNAEs gerenciados por esta fonte, preservando dados manuais."""
+    existing_all = {(r["company_id"], r["cnae_code"]): r for r in existing_rows}
+    managed = {
+        key: row for key, row in existing_all.items()
+        if row.get("source_id") == source_id
+    }
     desired = {(r["company_id"], r["cnae_code"]): r for r in desired_rows}
-    inserts = [row for key, row in desired.items() if key not in existing]
+    inserts = [
+        row for key, row in desired.items()
+        if key not in existing_all
+    ]
     updates = []
     deletes = []
-    for key, row in existing.items():
+    for key, row in managed.items():
         wanted = desired.get(key)
         if wanted is None:
             if row.get("id"):
@@ -224,8 +233,6 @@ def _plan_cnae_reconciliation(existing_rows: list[dict], desired_rows: list[dict
         changes = {}
         if row.get("is_primary") != wanted.get("is_primary"):
             changes["is_primary"] = wanted.get("is_primary")
-        if row.get("source_id") != wanted.get("source_id"):
-            changes["source_id"] = wanted.get("source_id")
         if changes and row.get("id"):
             updates.append({"id": row["id"], **changes})
     return {"insert": inserts, "update": updates, "delete_ids": deletes}
@@ -350,7 +357,7 @@ def run_import(directory: Path, apply: bool, limit: int | None = None):
                 existing_cnaes = sb.table("company_cnaes").select(
                     "id,company_id,cnae_code,is_primary,source_id"
                 ).in_("company_id", list(company_ids.values())).execute().data or []
-                cnae_plan = _plan_cnae_reconciliation(existing_cnaes, cnae_rows)
+                cnae_plan = _plan_cnae_reconciliation(existing_cnaes, cnae_rows, source["id"])
                 if cnae_plan["delete_ids"]:
                     sb.table("company_cnaes").delete().in_("id", cnae_plan["delete_ids"]).execute()
                 for change in cnae_plan["update"]:
