@@ -146,7 +146,7 @@ def run(competence: str | None = None, items=None) -> dict:
         companies_count = _write_selected_companies(
             company_items, roots, tempdir, token
         )
-        result = run_import(tempdir, apply=True, competence=competence)
+        result = run_import(tempdir, apply=True, competence=competence, trigger_type="scheduled")
         result.update({
             "rfb_competence": competence,
             "establishments_scanned": scanned,
