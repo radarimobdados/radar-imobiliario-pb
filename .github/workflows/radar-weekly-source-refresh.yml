@@ -39,11 +39,11 @@ jobs:
         working-directory: backend
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           RFB_SHARE_TOKEN: ${{ secrets.RFB_SHARE_TOKEN }}
         run: |
-          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] || [ -z "$RFB_SHARE_TOKEN" ]; then
-            echo "::error::Configure SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY e RFB_SHARE_TOKEN nos secrets do repositório."
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SECRET_KEY" ] || [ -z "$RFB_SHARE_TOKEN" ]; then
+            echo "::error::Configure SUPABASE_URL, SUPABASE_SECRET_KEY e RFB_SHARE_TOKEN nos secrets do repositório."
             exit 1
           fi
           python -m radar_worker.rfb_weekly_check
