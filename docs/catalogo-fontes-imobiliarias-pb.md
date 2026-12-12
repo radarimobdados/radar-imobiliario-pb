@@ -17,6 +17,8 @@ Atualizado em 2026-12-12. Este catálogo é um inventário de fontes candidatas,
 | Fonte | Uso pretendido | Natureza | Limite conhecido / tratamento |
 |---|---|---|---|
 | Receita Federal — dados abertos CNPJ | Descobrir empresas, filiais, situação cadastral, CNAEs e endereços | Oficial nacional | CNAE é apenas sinal de descoberta, nunca prova de atuação ou estoque imobiliário |
+
+A triagem cadastral inicial considera CNAEs de incorporação (4110-7/00), construção de edifícios (4120-4/00), compra/venda de imóveis próprios (6810-2/01), loteamento de imóveis próprios (6810-2/03), corretagem de compra/venda (6821-8/01), administração imobiliária (6822-6/00) e sinais de obras/urbanização (4299-5/99 e 4213-8/00). CNAEs de aluguel (6810-2/02 e 6821-8/02) ficam fora do filtro. Mesmo os CNAEs de compra/venda, incorporação ou loteamento apenas geram candidatos; não comprovam empreendimento, unidade nova ou estoque.
 | João Pessoa — Aprova Digital | Pistas públicas de alvarás, habite-se e processos urbanísticos | Oficial municipal | Portal lista serviços e consulta de processos; não automatizar login ou acessar processos privados |
 | Campina Grande — 1Doc / Habite-se | Pistas de licenciamento, análise de projeto e conclusão de obra | Oficial municipal | Processos podem exigir acesso; limitar-se ao que for publicamente exposto |
 | Santa Rita — portal de licitações/transparência | Diário oficial, atos, contratos e publicações de infraestrutura | Oficial municipal | O portal oficial foi citado em publicações municipais; mapear disponibilidade e rotas públicas |
