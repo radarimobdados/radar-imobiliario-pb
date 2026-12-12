@@ -28,7 +28,7 @@ No repositório, acesse **Settings → Secrets and variables → Actions → New
 
 `RFB_SHARE_TOKEN`: token do compartilhamento WebDAV público da Receita. Obrigatório para consulta e download; fica somente nos secrets do GitHub Actions e não existe fallback gravado no código.
 
-A chave service role tem privilégios elevados. Restrinja acesso administrativo ao repositório e nunca a exponha em logs. A automação falha explicitamente se os dois secrets obrigatórios não estiverem configurados.
+A chave service role tem privilégios elevados. Restrinja acesso administrativo ao repositório e nunca a exponha em logs. A automação falha explicitamente se qualquer um dos três secrets obrigatórios não estiver configurado.
 
 ## Ativação
 
