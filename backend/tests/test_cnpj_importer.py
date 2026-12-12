@@ -1,7 +1,24 @@
 import unittest
-from radar_worker.cnpj_importer import normalize_cnae, parse_date, build_establishment
+from radar_worker.cnpj_importer import (
+    normalize_cnae, parse_date, build_establishment,
+    _company_payload, _raw_payload, _changed_fields,
+)
+
 
 class CnpjImporterTests(unittest.TestCase):
+    def setUp(self):
+        row = [
+            "12345678", "0001", "99", "1", "NOME FANTASIA", "02",
+            "20240101", "00", "", "", "20200101", "4110700",
+            "4120400,6810201", "RUA", "DAS FLORES", "10", "SALA 2",
+            "CENTRO", "58000000", "PB", "2051", "83", "33334444",
+            "", "", "", "CONTATO@EXEMPLO.COM", "", "",
+        ]
+        self.entity = build_establishment(
+            row, "2507507",
+            {"12345678": {"legal_name": "EMPRESA TESTE LTDA", "legal_nature": "2062", "company_size": "05"}},
+        )
+
     def test_normalize_cnae(self):
         self.assertEqual(normalize_cnae("41.10-7/00"), "4110700")
 
@@ -11,12 +28,28 @@ class CnpjImporterTests(unittest.TestCase):
         self.assertIsNone(parse_date("20240231"))
 
     def test_build_establishment(self):
-        row = ["12345678", "0001", "99", "1", "NOME FANTASIA", "02", "20240101", "00", "", "", "20200101", "4110700", "4120400,6810201", "RUA", "DAS FLORES", "10", "SALA 2", "CENTRO", "58000000", "PB", "2051", "83", "33334444", "", "", "", "CONTATO@EXEMPLO.COM", "", ""]
-        item = build_establishment(row, "2507507", {"12345678": {"legal_name": "EMPRESA TESTE LTDA", "legal_nature": "2062", "company_size": "05"}})
-        self.assertEqual(item.cnpj, "12345678000199")
-        self.assertEqual(item.municipality_ibge, "2507507")
-        self.assertEqual(item.primary_cnae, "4110700")
-        self.assertEqual(item.email, "contato@exemplo.com")
+        self.assertEqual(self.entity.cnpj, "12345678000199")
+        self.assertEqual(self.entity.municipality_ibge, "2507507")
+        self.assertEqual(self.entity.primary_cnae, "4110700")
+        self.assertEqual(self.entity.email, "contato@exemplo.com")
+
+    def test_company_payload_does_not_contain_manual_review_fields(self):
+        payload = _company_payload(self.entity, "municipality-uuid")
+        self.assertNotIn("discovery_status", payload)
+        self.assertNotIn("company_roles", payload)
+        self.assertNotIn("notes", payload)
+
+    def test_change_detection_counts_only_real_differences(self):
+        payload = _company_payload(self.entity, "municipality-uuid")
+        self.assertEqual(_changed_fields(payload, payload), {})
+        changed = dict(payload, phone="(83) 99999-0000")
+        self.assertEqual(_changed_fields(payload, changed), {"phone": "(83) 99999-0000"})
+
+    def test_raw_payload_is_stable_and_has_source_identity(self):
+        payload = _raw_payload(self.entity)
+        self.assertEqual(payload["cnpj"], "12345678000199")
+        self.assertEqual(payload["municipality_ibge"], "2507507")
+
 
 if __name__ == "__main__":
     unittest.main()
