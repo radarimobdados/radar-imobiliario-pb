@@ -71,15 +71,17 @@ class WeeklyCheckTests(unittest.TestCase):
             })()
         ]
 
-    def test_new_competence_is_flagged_for_import_without_importing(self):
+    def test_new_competence_triggers_import(self):
         client = FakeSupabase()
         with patch.object(rfb_weekly_check, "discover", return_value=("2026-11", self.items)), \
-             patch.object(rfb_weekly_check, "supabase_client", return_value=client):
+             patch.object(rfb_weekly_check, "supabase_client", return_value=client), \
+             patch("radar_worker.rfb_monthly_import.run", return_value={"new": 2}) as importer:
             result = rfb_weekly_check.run()
 
         self.assertTrue(result["import_required"])
-        self.assertFalse(result["data_imported"])
+        self.assertTrue(result["data_imported"])
         self.assertEqual(result["rfb_competence"], "2026-11")
+        importer.assert_called_once_with("2026-11", self.items)
         self.assertTrue(any(c[0] == "collection_runs" and c[1] == "insert" for c in client.calls))
 
     def test_already_imported_competence_does_not_request_reimport(self):
@@ -89,12 +91,14 @@ class WeeklyCheckTests(unittest.TestCase):
             "metadata": {"rfb_competence": "2026-11", "data_imported": True},
         }])
         with patch.object(rfb_weekly_check, "discover", return_value=("2026-11", self.items)), \
-             patch.object(rfb_weekly_check, "supabase_client", return_value=client):
+             patch.object(rfb_weekly_check, "supabase_client", return_value=client), \
+             patch("radar_worker.rfb_monthly_import.run") as importer:
             result = rfb_weekly_check.run()
 
         self.assertFalse(result["import_required"])
         self.assertTrue(result["already_imported"])
         self.assertFalse(result["data_imported"])
+        importer.assert_not_called()
 
 
 if __name__ == "__main__":
