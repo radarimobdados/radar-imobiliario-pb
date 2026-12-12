@@ -25,6 +25,15 @@ def run() -> dict:
         .eq("source_id", source_id).eq("status", "success")
         .order("created_at", desc=True).limit(100).execute().data or []
     )
+    endpoint_rows = (
+        sb.table("source_endpoints").select("id")
+        .eq("source_id", source_id).eq("code", "public_webdav_metadata")
+        .limit(1).execute().data or []
+    )
+    if not endpoint_rows:
+        raise RuntimeError("Endpoint WebDAV público da RFB não cadastrado.")
+    endpoint_id = endpoint_rows[0]["id"]
+
     imported = {
         str(row.get("metadata", {}).get("rfb_competence"))
         for row in history
@@ -69,7 +78,7 @@ def run() -> dict:
     }).eq("id", run_row["id"]).execute()
     sb.table("source_endpoints").update({
         "last_checked_at": datetime.now(timezone.utc).isoformat(),
-    }).eq("source_id", source_id).execute()
+    }).eq("id", endpoint_id).execute()
     sb.table("connector_registry").update({
         "last_success_at": datetime.now(timezone.utc).isoformat(),
         "last_error": None,
