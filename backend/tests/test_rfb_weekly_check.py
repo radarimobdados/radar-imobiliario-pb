@@ -45,7 +45,7 @@ class FakeTable:
         self.client.calls.append((self.name, self.action, self.payload, self.filters))
         if self.name == "sources" and self.action == "select":
             return FakeResponse([{"id": "source-1"}])
-        if self.name == "collection_runs" and self.action == "select":
+        if self.name == "source_endpoints" and self.action == "select":\n            return FakeResponse([{"id": "endpoint-rfb"}])\n        if self.name == "collection_runs" and self.action == "select":
             return FakeResponse(self.client.history)
         if self.name == "collection_runs" and self.action == "insert":
             return FakeResponse([{"id": "run-1"}])
