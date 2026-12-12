@@ -18,9 +18,6 @@ from urllib.parse import unquote, urljoin, urlparse
 
 BASE_URL = "https://arquivos.receitafederal.gov.br"
 
-# Identificador alternativo do compartilhamento público.
-# Pode ser sobrescrito pela variável de ambiente RFB_SHARE_TOKEN.
-
 ROOT_PATH = "/public.php/webdav/Dados/Cadastros/CNPJ/"
 USER_AGENT = "RadarImobiliarioPB/1.0 (read-only public dataset discovery)"
 
@@ -284,7 +281,7 @@ def main() -> int:
     parser.add_argument(
         "--share-token",
         default=None,
-        help="Token do compartilhamento público (opcional).",
+        help="Token do compartilhamento público; obrigatório via argumento ou RFB_SHARE_TOKEN.",
     )
 
     args = parser.parse_args()
