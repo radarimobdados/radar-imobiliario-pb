@@ -117,7 +117,9 @@ def run(competence: str | None = None, items=None) -> dict:
     if free < compressed + DISK_RESERVE_BYTES:
         raise RuntimeError("Espaço temporário insuficiente para baixar a competência com reserva.")
 
-    token = os.getenv("RFB_SHARE_TOKEN") or "gn672Ad4CF8N6TK"
+    token = os.getenv("RFB_SHARE_TOKEN")
+    if not token:
+        raise RuntimeError("Configure RFB_SHARE_TOKEN como secret do GitHub Actions.")
     with tempfile.TemporaryDirectory(prefix="radar-rfb-monthly-") as temporary:
         tempdir = Path(temporary)
         spool = tempdir / "estabelecimentos.jsonl"
