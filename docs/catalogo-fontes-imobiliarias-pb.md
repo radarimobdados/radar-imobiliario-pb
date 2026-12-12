@@ -33,14 +33,20 @@ Atualizado em 2026-12-12. Este catálogo é um inventário de fontes candidatas,
 | DVA Construtora | Descobrir portfólio, lançamentos e cidades atendidas | Site primário do mercado | Confirmar cada projeto e filtrar estritamente os cinco municípios-alvo |
 | Fabrício Pereira | Descobrir lançamentos em Campina Grande | Portal comercial | Fonte secundária; cruzar com incorporador e evidências oficiais |
 | Biocasa Imob | Descobrir lançamentos em João Pessoa | Portal comercial | Fonte secundária; cruzar com incorporador e evidências oficiais |
+| CEHAP-PB — editais e homologações habitacionais | Empreendimentos e responsáveis em programas habitacionais | Oficial estadual | Pode comprovar seleção e identidade/localização, não estoque disponível à venda |
+| Plano Incorporações | Pré-lançamentos, obras e prontos em Campina Grande | Site primário do mercado | Confirmar situação atual, incorporação e unidades disponíveis |
+| Patos Online — mercado imobiliário | Descobrir loteamentos e projetos locais | Imprensa local | Fonte de descoberta; confirmação documental obrigatória |
+| SUDEMA — SIGWEB | Consultar licenças por CNPJ, nome, número e localização | Oficial estadual | Avaliar geosserviços e termos; licença ambiental não equivale a oferta |
+| Receita — CNO | Documento cadastral de obra | Oficial nacional restrita | Exige vínculo e gov.br/e-CAC; não é fonte pública geral |
+| CRECI-PB | Verificação de registro profissional e de pessoa jurídica | Conselho profissional | Confirmar canal público e autorização de divulgação de contatos |
 
 ## Cobertura municipal — estado da pesquisa
 
-- **João Pessoa:** Aprova Digital identificado; portfólio de incorporadores e portais de lançamento identificados; ainda mapear Diário Oficial, dados urbanísticos abertos, licenças e outras incorporadoras.
-- **Campina Grande:** 1Doc e serviço de Habite-se identificados; fontes comerciais de lançamentos identificadas; ainda mapear Diário Oficial, dados urbanísticos e construtoras locais adicionais.
-- **Santa Rita:** portal oficial de licitações/transparência referenciado em publicações municipais; consulta de despesas com obras localizada; ainda mapear serviço específico de alvará/habite-se e dados de licenciamento.
-- **Bayeux:** decreto municipal de Habite-se e página de licenciamento ambiental identificados; ainda mapear protocolo de alvarás e Diário Oficial estruturado.
-- **Patos:** portal de serviços e Diário Oficial identificados; ainda mapear serviço específico de licenciamento/alvará/habite-se e fontes comerciais de empreendimentos.
+- **João Pessoa:** Aprova Digital identificado; portfólios DVA e Mais e portal Biocasa localizados; CEHAP publicou homologação do Residencial Cidade Jardim I em Gramame; ainda mapear Diário Oficial, dados urbanísticos abertos, licenças e outras incorporadoras.
+- **Campina Grande:** 1Doc e serviço de Habite-se identificados; Plano Incorporações e Fabrício Pereira localizados; CEHAP publicou homologação com empreendimentos e responsáveis em Dinamérica, Aluízio Campos e Jardim Itararé. Ainda mapear Diário Oficial, dados urbanísticos e construtoras locais adicionais.
+- **Santa Rita:** portal oficial de licitações/transparência referenciado em publicações municipais; consulta de despesas com obras localizada; ainda mapear serviço específico de alvará/habite-se e dados de licenciamento. CNPJ de filiais com CNAE de incorporação pode orientar descoberta, sem provar empreendimento.
+- **Bayeux:** decreto municipal de Habite-se e página de licenciamento ambiental identificados; site da DVA divulga DVA Bayeux Residence Club, no Centro, como lançamento em breve; ainda mapear protocolo de alvarás e Diário Oficial estruturado.
+- **Patos:** portal de serviços e Diário Oficial identificados; notícia local apontou o Loteamento Gustavo Cunha, na Alça Sudeste, com terrenos residenciais e comerciais; ainda confirmar registro, responsável, documentação e disponibilidade, além de mapear serviço específico de licenciamento/alvará/habite-se.
 
 ## Modelo de confiança recomendado
 
@@ -78,3 +84,9 @@ A publicação de empreendimento novo deve exigir evidência de identidade/local
 - DVA Construtora: https://www.dvaconstrutora.com.br/
 - Fabrício Pereira: https://www.fabriciopereira.com/nossos-lancamentos-imobiliarios
 - Biocasa Imob: https://biocasaimob.com.br/lancamentos
+
+- CEHAP — homologações 2026: https://cehap.pb.gov.br/anexos/cham_publico_001_2026/HOMOLOGA%C3%87%C3%95ES.pdf
+- Plano Incorporações: https://planoincorporacoes.com.br/empreendimentos/
+- Patos Online — Loteamento Gustavo Cunha: https://patosonline.com/noticia/282069/loteamento-gustavo-cunha-e-inaugurado-em-patos-com-mais-de-170-lotes-e-infraestrutura-completa
+- SUDEMA — SIGWEB: https://sig.sudema.pb.gov.br/mapas/
+- CRECI-PB: https://creci-pb.gov.br/
