@@ -337,7 +337,7 @@ def run_import(directory: Path, apply: bool, limit: int | None = None):
             raw_rows = []
             for entity in batch:
                 company_id = company_ids[entity.cnpj]
-                all_codes = [(entity.primary_cnae, True)] + [(code, False) for code in entity.secondary_cnaes]
+                all_codes = [(entity.primary_cnae, True)] + [(code, False) for code in entity.secondary_cnaes if code != entity.primary_cnae]
                 for code, primary in all_codes:
                     if code:
                         cnae_rows.append({
