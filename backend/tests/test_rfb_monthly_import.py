@@ -1,4 +1,5 @@
 import csv
+import os
 import unittest
 import zipfile
 from pathlib import Path
@@ -61,7 +62,8 @@ class MonthlyImportTests(unittest.TestCase):
                 captured["companies"] = list(csv.reader(source, delimiter=";"))
             return {"new": 1, "changed": 0, "unchanged": 0}
 
-        with patch.object(rfb_monthly_import, "discover", return_value=("2026-11", items)), \
+        with patch.dict(os.environ, {"RFB_SHARE_TOKEN": "test-token"}), \
+             patch.object(rfb_monthly_import, "discover", return_value=("2026-11", items)), \
              patch.object(rfb_monthly_import, "_download", side_effect=fake_download), \
              patch.object(rfb_monthly_import, "run_import", side_effect=fake_run_import):
             result = rfb_monthly_import.run()
