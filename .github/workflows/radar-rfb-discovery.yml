@@ -1,5 +1,5 @@
 
-name: Radar PB - validacao inicial
+name: Radar PB - descoberta RFB
 
 on:
   workflow_dispatch:
@@ -8,11 +8,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: radar-rfb-validation
+  group: radar-rfb-discovery
   cancel-in-progress: false
 
 jobs:
-  validation:
+  discovery:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -32,3 +32,7 @@ jobs:
       - name: Executar testes automatizados
         working-directory: backend
         run: python -m unittest discover -s tests -v
+
+      - name: Descobrir metadados publicos da Receita
+        working-directory: backend
+        run: python -m radar_worker.rfb_discovery
