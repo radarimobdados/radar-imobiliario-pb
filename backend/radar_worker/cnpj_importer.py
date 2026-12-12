@@ -251,7 +251,7 @@ def _plan_cnae_reconciliation(
     return {"insert": inserts, "update": updates, "delete_ids": deletes}
 
 
-def run_import(directory: Path, apply: bool, limit: int | None = None, competence: str | None = None):
+def run_import(directory: Path, apply: bool, limit: int | None = None, competence: str | None = None, trigger_type: str = "manual_import"):
     establishment_files = find_csv(directory, "Estabelecimentos")
     company_files = find_csv(directory, "Empresas")
     if not establishment_files or not company_files:
@@ -294,11 +294,11 @@ def run_import(directory: Path, apply: bool, limit: int | None = None, competenc
         "code": "rfb_cnpj_bulk", "name": "Importador de arquivos públicos CNPJ",
         "source_id": source["id"], "connector_type": "bulk_download",
         "implementation_key": "radar_worker.cnpj_importer", "status": "ready",
-        "configuration": {"municipalities": sorted(municipality_ids), "cnae_filter": sorted(RELEVANT_CNAES), "mode": "manual_file_import"}
+        "configuration": {"municipalities": sorted(municipality_ids), "cnae_filter": sorted(RELEVANT_CNAES), "mode": "weekly_auto_if_new_competence", "schedule": "weekly_metadata_check", "import_policy": "only_on_new_monthly_competence", "automatic_company_import": True}
     }, on_conflict="code").execute()
 
     run = sb.table("collection_runs").insert({
-        "source_id": source["id"], "trigger_type": "manual_import",
+        "source_id": source["id"], "trigger_type": trigger_type,
         "status": "running", "started_at": datetime.now(timezone.utc).isoformat(),
         "metadata": {"connector": "rfb_cnpj_bulk", "input_directory": directory.name, "eligible_establishments": len(entities), "rfb_competence": competence, "data_imported": False}
     }).execute().data[0]
