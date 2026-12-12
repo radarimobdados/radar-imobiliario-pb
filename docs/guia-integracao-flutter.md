@@ -54,3 +54,15 @@ Dados brutos, execução de coletores, vínculos de ingestão e eventos internos
 ## Critérios de publicação
 
 Um empreendimento deve permanecer em revisão enquanto identidade, município, localização ou responsável não estiverem sustentados por evidência. Para publicar, registrar fontes e documentos, validar que é produto novo e definir estado comercial com data de observação. Unidades e preços podem permanecer desconhecidos; não inventar nem preencher por inferência.
+
+
+## Uploads e Storage
+
+Dois buckets privados foram criados:
+
+- `development-media`: imagens JPEG, PNG, WebP e AVIF, até 10 MiB por arquivo. O app pode ler apenas mídia marcada `is_public=true` vinculada a empreendimento publicado. Upload, alteração e exclusão ficam restritos a gerente/admin/owner.
+- `development-documents`: PDFs até 25 MiB. Leitura somente para equipe autenticada; upload, alteração e exclusão somente gerente/admin/owner.
+
+O caminho do objeto deve começar pelo UUID do empreendimento: `<development_id>/<arquivo>`. Grave o mesmo caminho em `development_media.storage_path` ou `development_documents.storage_path`. Para arquivos de documentação interna, não use URL pública. O app deve solicitar acesso autenticado ou URL assinada de curta duração conforme a tela.
+
+Não tornar buckets públicos e não guardar arquivos binários em colunas do PostgreSQL.
