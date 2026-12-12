@@ -20,7 +20,6 @@ BASE_URL = "https://arquivos.receitafederal.gov.br"
 
 # Identificador alternativo do compartilhamento público.
 # Pode ser sobrescrito pela variável de ambiente RFB_SHARE_TOKEN.
-DEFAULT_SHARE_TOKEN = "gn672Ad4CF8N6TK"
 
 ROOT_PATH = "/public.php/webdav/Dados/Cadastros/CNPJ/"
 USER_AGENT = "RadarImobiliarioPB/1.0 (read-only public dataset discovery)"
@@ -216,11 +215,9 @@ def discover(
 ) -> tuple[str, list[RemoteItem]]:
     """Return latest competence and metadata for relevant ZIPs; no downloads."""
 
-    token = (
-        share_token
-        or os.getenv("RFB_SHARE_TOKEN")
-        or DEFAULT_SHARE_TOKEN
-    )
+    token = share_token or os.getenv("RFB_SHARE_TOKEN")
+    if not token:
+        raise RuntimeError("Configure RFB_SHARE_TOKEN como secret do GitHub Actions.")
 
     root_url = BASE_URL + ROOT_PATH
 
