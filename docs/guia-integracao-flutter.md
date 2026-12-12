@@ -66,3 +66,8 @@ Dois buckets privados foram criados:
 O caminho do objeto deve começar pelo UUID do empreendimento: `<development_id>/<arquivo>`. Grave o mesmo caminho em `development_media.storage_path` ou `development_documents.storage_path`. Para arquivos de documentação interna, não use URL pública. O app deve solicitar acesso autenticado ou URL assinada de curta duração conforme a tela.
 
 Não tornar buckets públicos e não guardar arquivos binários em colunas do PostgreSQL.
+
+
+## Validações obrigatórias do banco
+
+O PostgreSQL rejeita publicação de empreendimento marcado como imóvel usado, rejeita estoque pronto sem indicação de produto novo e impede que unidades sejam cadastradas como usadas. Também valida faixas de área/quartos/banheiros, coordenadas geográficas e valores não negativos. Campos desconhecidos devem permanecer `null`; não preencher por estimativa.
