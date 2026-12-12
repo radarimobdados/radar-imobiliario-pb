@@ -25,9 +25,17 @@ DEFAULT_RFB_MUNICIPALITIES = {
 }
 
 # CNAEs que justificam descoberta/candidatura, não confirmação comercial.
+# Núcleo de incorporadores/loteadores e sinais complementares.
+# Aluguel (6810202/6821802) é excluído do Radar, que trabalha somente com venda.
 RELEVANT_CNAES = {
-    "4110700", "4120400", "6810201", "6821801", "6822600",
-    "4299599", "4213800",
+    "4110700",  # Incorporação de empreendimentos imobiliários
+    "4120400",  # Construção de edifícios
+    "6810201",  # Compra e venda de imóveis próprios
+    "6810203",  # Loteamento de imóveis próprios
+    "6821801",  # Corretagem na compra e venda e avaliação de imóveis
+    "6822600",  # Gestão e administração da propriedade imobiliária
+    "4299599",  # Obras de engenharia civil não especificadas / loteamento com benfeitorias
+    "4213800",  # Obras de urbanização - ruas, praças e calçadas
 }
 SOURCE_CODE = "RFB_CNPJ_PUBLICO"
 BATCH_SIZE = 200
