@@ -6,7 +6,7 @@
 - A rotina consulta somente metadados WebDAV da competência pública do CNPJ.
 - Se a competência mensal já estiver importada, não baixa ZIPs nem reprocessa empresas.
 - Se surgir competência nova, baixa apenas ZIPs de Empresas e Estabelecimentos, filtra os cinco municípios e CNAEs do Radar, importa por lotes e registra a competência no histórico.
-- A importação é idempotente: reexecução da mesma competência não duplica empresas, CNAEs gerenciados, registros brutos ou vínculos de origem.
+- A importação é idempotente: reexecução da mesma competência não duplica empresas, CNAEs gerenciados, registros brutos ou vínculos de origem. A rotina semanal só marca a competência como importada depois de a carga mensal terminar com sucesso; falhas ficam registradas como `failed` e podem ser repetidas.
 - Evidências brutas incluem a competência mensal, permitindo histórico por versão.
 - A Receita é a fonte de atualização cadastral empresarial; isso não confirma incorporadora, empreendimento, unidade nova ou estoque disponível.
 
@@ -26,7 +26,7 @@ No repositório, acesse **Settings → Secrets and variables → Actions → New
 - `SUPABASE_URL`: URL do projeto Supabase.
 - `SUPABASE_SERVICE_ROLE_KEY`: chave de backend do projeto. Nunca colocar em Flutter, código versionado ou mensagens.
 
-`RFB_SHARE_TOKEN` é opcional: o worker possui o identificador do compartilhamento público como fallback. Se o token público mudar, cadastre o novo valor como secret.
+`RFB_SHARE_TOKEN`: token do compartilhamento WebDAV público da Receita. Obrigatório para consulta e download; fica somente nos secrets do GitHub Actions e não existe fallback gravado no código.
 
 A chave service role tem privilégios elevados. Restrinja acesso administrativo ao repositório e nunca a exponha em logs. A automação falha explicitamente se os dois secrets obrigatórios não estiverem configurados.
 
