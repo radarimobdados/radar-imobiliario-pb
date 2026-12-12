@@ -12,7 +12,7 @@ class RfbAutomationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "Empresas0.zip"
             with zipfile.ZipFile(path, "w") as archive:
-                archive.writestr("K3241.K03200Y0.D60711.EMPRECSV", "12345678;EMPRESA TESTE;2062;x;x;05\\n")
+                archive.writestr("K3241.K03200Y0.D60711.EMPRECSV", "12345678;EMPRESA TESTE;2062;x;x;05\n")
             rows = list(rfb_automation.iter_csv_from_zip(path))
         self.assertEqual(rows[0][0], "12345678")
         self.assertEqual(rows[0][1], "EMPRESA TESTE")
