@@ -31,6 +31,7 @@ class CnpjImporterTests(unittest.TestCase):
         self.assertEqual(self.entity.cnpj, "12345678000199")
         self.assertEqual(self.entity.municipality_ibge, "2507507")
         self.assertEqual(self.entity.primary_cnae, "4110700")
+        self.assertNotIn("4110700", self.entity.secondary_cnaes)
         self.assertEqual(self.entity.email, "contato@exemplo.com")
 
     def test_company_payload_does_not_contain_manual_review_fields(self):
