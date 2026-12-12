@@ -1,4 +1,5 @@
-name: Radar PB - descoberta RFB
+
+name: Radar PB - validacao inicial
 
 on:
   workflow_dispatch:
@@ -7,15 +8,16 @@ permissions:
   contents: read
 
 concurrency:
-  group: radar-rfb-discovery
+  group: radar-rfb-validation
   cancel-in-progress: false
 
 jobs:
-  discovery:
+  validation:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 10
+
     steps:
-      - name: Checkout
+      - name: Baixar codigo
         uses: actions/checkout@v4
 
       - name: Configurar Python
@@ -23,10 +25,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Instalar dependências
+      - name: Instalar dependencias
         working-directory: backend
         run: python -m pip install -r requirements.txt
 
-      - name: Descoberta e simulação seletiva
+      - name: Executar testes automatizados
         working-directory: backend
-        run: python -m radar_worker.rfb_automation
+        run: python -m unittest discover -s tests -v
