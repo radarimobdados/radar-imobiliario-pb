@@ -32,6 +32,9 @@ class FakeQuery:
         self.filters[key] = value
         return self
 
+    def limit(self, _value):
+        return self
+
     def upsert(self, payload, on_conflict=None, ignore_duplicates=False):
         self.action = "upsert"
         self.payload = payload
