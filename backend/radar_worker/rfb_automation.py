@@ -21,7 +21,7 @@ from urllib.parse import urljoin, urlparse
 from html.parser import HTMLParser
 
 from radar_worker.cnpj_importer import (
-    DEFAULT_RFB_MUNICIPALITIES, RELEVANT_CNAES, digits, normalize_cnae,
+    DEFAULT_RFB_MUNICIPALITIES, RELEVANT_CNAES, digits, alphanumeric, normalize_cnae,
     parse_date, build_establishment, Establishment, supabase_client, SOURCE_CODE
 )
 
@@ -170,7 +170,7 @@ def scan_zip(zip_path: Path, rfb_map: dict[str, str], max_rows: int | None = Non
         if primary not in RELEVANT_CNAES and not any(x in RELEVANT_CNAES for x in secondary):
             continue
         selected.append((row, ibge))
-        roots.add(digits(row[0]).zfill(8))
+        roots.add(alphanumeric(row[0]).zfill(8))
         if max_rows and len(selected) >= max_rows:
             break
     return scanned, selected, roots
@@ -213,7 +213,7 @@ def run(allow_write: bool, max_selected: int | None = None):
                 wanted = roots - master.keys()
                 for row in iter_csv_from_zip(local):
                     if len(row) >= 6:
-                        root = digits(row[0]).zfill(8)
+                        root = alphanumeric(row[0]).zfill(8)
                         if root in wanted:
                             master[root] = {
                                 "legal_name": row[1].strip(),
