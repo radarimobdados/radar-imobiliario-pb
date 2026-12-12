@@ -18,7 +18,7 @@ from urllib.parse import unquote, urljoin, urlparse
 
 BASE_URL = "https://arquivos.receitafederal.gov.br"
 
-ROOT_PATH = "/public.php/webdav/Dados/Cadastros/CNPJ/"
+ROOT_PATH = "/public.php/webdav/"
 USER_AGENT = "RadarImobiliarioPB/1.0 (read-only public dataset discovery)"
 
 MAX_XML_BYTES = 2 * 1024 * 1024
