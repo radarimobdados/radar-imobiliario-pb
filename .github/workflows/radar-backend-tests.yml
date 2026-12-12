@@ -11,6 +11,7 @@ on:
     branches: [v006-idempotent-ingestion]
     paths:
       - "backend/**"
+      - "supabase/migrations/**"
       - ".github/workflows/radar-backend-tests.yml"
 
 permissions:
