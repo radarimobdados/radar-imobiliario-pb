@@ -71,3 +71,10 @@ Não tornar buckets públicos e não guardar arquivos binários em colunas do Po
 ## Validações obrigatórias do banco
 
 O PostgreSQL rejeita publicação de empreendimento marcado como imóvel usado, rejeita estoque pronto sem indicação de produto novo e impede que unidades sejam cadastradas como usadas. Também valida faixas de área/quartos/banheiros, coordenadas geográficas e valores não negativos. Campos desconhecidos devem permanecer `null`; não preencher por estimativa.
+
+
+## Catálogo público pronto para consumo
+
+A view `app_published_developments` é a leitura recomendada para a vitrine pública. Ela já retorna o empreendimento com nome do município e código IBGE, localização, tipologia, situação comercial/obra, áreas, quartos, vagas e datas relevantes. A view usa `security_invoker`, respeita RLS e só contém empreendimentos publicados, novos e verificados.
+
+No Flutter, usar paginação e filtros por `municipality_ibge_code`, `development_type`, `sales_status` e `neighborhood`. Não consultar tabelas de candidatos ou dados internos na experiência pública.
