@@ -1,0 +1,201 @@
+"""Descoberta e processamento automatizado da distribuição pública de CNPJ.
+
+Modo conservador: baixa arquivos compactados para armazenamento temporário do runner,
+filtra estabelecimentos em streaming e só então consulta o arquivo Empresas para as
+raízes CNPJ selecionadas. Não grava arquivos nacionais no Supabase.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import os
+import re
+import tempfile
+import urllib.request
+import zipfile
+from pathlib import Path
+from urllib.parse import urljoin, urlparse
+from html.parser import HTMLParser
+
+from radar_worker.cnpj_importer import (
+    DEFAULT_RFB_MUNICIPALITIES, RELEVANT_CNAES, digits, normalize_cnae,
+    parse_date, build_establishment, Establishment, supabase_client, SOURCE_CODE
+)
+
+INDEX_URLS = [
+    "https://dadosabertos.rfb.gov.br/CNPJ/",
+    "https://arquivos.receitafederal.gov.br/index.php/s/YggdBLfdninEJX9",
+]
+USER_AGENT = "RadarImobiliarioPB/1.0 (public-data research; contact: project operator)"
+
+
+class LinkParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() == "a":
+            href = dict(attrs).get("href")
+            if href:
+                self.links.append(href)
+
+
+def fetch(url: str, timeout: int = 45) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        return response.read()
+
+
+def discover_links(index_url: str) -> list[str]:
+    body = fetch(index_url).decode("utf-8", errors="replace")
+    parser = LinkParser()
+    parser.feed(body)
+    links = []
+    for href in parser.links:
+        absolute = urljoin(index_url, href)
+        name = Path(urlparse(absolute).path).name.lower()
+        if name.endswith(".zip") and (
+            name.startswith("estabelecimentos") or name.startswith("empresas")
+        ):
+            links.append(absolute)
+    return sorted(set(links))
+
+
+def discover_source() -> tuple[str, list[str]]:
+    errors = []
+    for index in INDEX_URLS:
+        try:
+            links = discover_links(index)
+            if links:
+                return index, links
+        except Exception as exc:
+            errors.append(f"{index}: {type(exc).__name__}: {exc}")
+    raise RuntimeError("Não foi possível descobrir arquivos ZIP nas fontes públicas configuradas. " + " | ".join(errors))
+
+
+def download_to(url: str, target: Path) -> None:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=90) as response, target.open("wb") as out:
+        while True:
+            chunk = response.read(1024 * 1024)
+            if not chunk:
+                break
+            out.write(chunk)
+
+
+def iter_csv_from_zip(zip_path: Path):
+    with zipfile.ZipFile(zip_path) as archive:
+        members = [n for n in archive.namelist() if n.lower().endswith(".csv")]
+        for member in members:
+            with archive.open(member) as raw:
+                import io
+                wrapper = io.TextIOWrapper(raw, encoding="latin-1", newline="")
+                yield from csv.reader(wrapper, delimiter=";", quotechar='"')
+
+
+def municipality_map() -> dict[str, str]:
+    raw = os.getenv("RFB_MUNICIPALITY_CODES")
+    if not raw:
+        return DEFAULT_RFB_MUNICIPALITIES.copy()
+    value = json.loads(raw)
+    return {digits(str(k)).zfill(4): digits(str(v)).zfill(7) for k, v in value.items()}
+
+
+def scan_zip(zip_path: Path, rfb_map: dict[str, str], max_rows: int | None = None):
+    selected = []
+    roots = set()
+    scanned = 0
+    for row in iter_csv_from_zip(zip_path):
+        scanned += 1
+        if len(row) < 27:
+            continue
+        ibge = rfb_map.get(digits(row[20]).zfill(4))
+        if not ibge:
+            continue
+        primary = normalize_cnae(row[11])
+        secondary = [normalize_cnae(x) for x in (row[12] or "").split(",")]
+        if primary not in RELEVANT_CNAES and not any(x in RELEVANT_CNAES for x in secondary):
+            continue
+        selected.append((row, ibge))
+        roots.add(digits(row[0]).zfill(8))
+        if max_rows and len(selected) >= max_rows:
+            break
+    return scanned, selected, roots
+
+
+def run(allow_write: bool, max_selected: int | None = None):
+    index, links = discover_source()
+    establishment_links = [u for u in links if Path(urlparse(u).path).name.lower().startswith("estabelecimentos")]
+    company_links = [u for u in links if Path(urlparse(u).path).name.lower().startswith("empresas")]
+    if not establishment_links or not company_links:
+        raise RuntimeError(f"Índice encontrado em {index}, mas não foram identificados ZIPs Empresas/Estabelecimentos. Links encontrados: {len(links)}")
+
+    rfb_map = municipality_map()
+    selected = []
+    roots = set()
+    scanned = 0
+    downloaded = []
+    # Processa um ZIP de estabelecimentos por vez. Os arquivos ficam somente no runner temporário.
+    with tempfile.TemporaryDirectory(prefix="radar-rfb-") as temp:
+        tempdir = Path(temp)
+        for i, url in enumerate(establishment_links, 1):
+            local = tempdir / f"estabelecimentos_{i}.zip"
+            download_to(url, local)
+            downloaded.append(url)
+            n, rows, found_roots = scan_zip(local, rfb_map, None if max_selected is None else max(1, max_selected-len(selected)))
+            scanned += n
+            selected.extend(rows)
+            roots.update(found_roots)
+            local.unlink(missing_ok=True)
+            if max_selected and len(selected) >= max_selected:
+                break
+
+        # Busca somente os arquivos Empresas quando há raízes selecionadas.
+        master = {}
+        if roots:
+            for i, url in enumerate(company_links, 1):
+                local = tempdir / f"empresas_{i}.zip"
+                download_to(url, local)
+                downloaded.append(url)
+                wanted = roots - master.keys()
+                for row in iter_csv_from_zip(local):
+                    if len(row) >= 6:
+                        root = digits(row[0]).zfill(8)
+                        if root in wanted:
+                            master[root] = {
+                                "legal_name": row[1].strip(),
+                                "legal_nature": row[2].strip() or None,
+                                "company_size": row[5].strip() or None,
+                            }
+                local.unlink(missing_ok=True)
+                if not (roots - master.keys()):
+                    break
+
+        entities = [e for row, ibge in selected if (e := build_establishment(row, ibge, master))]
+        print(f"Índice: {index}")
+        print(f"ZIPs de estabelecimentos processados: {len([u for u in downloaded if 'estabelecimentos' in Path(urlparse(u).path).name.lower()])}")
+        print(f"Linhas lidas: {scanned}; estabelecimentos elegíveis: {len(selected)}")
+        print(f"Raízes CNPJ selecionadas: {len(roots)}; registros completos: {len(entities)}")
+        print(f"Municípios encontrados: {sorted({e.municipality_ibge for e in entities})}")
+        if not allow_write:
+            print("SIMULAÇÃO: nenhum dado gravado no Supabase.")
+            return
+        if not entities:
+            raise RuntimeError("Nenhum registro elegível completo; gravação cancelada.")
+        # Reutiliza a rotina de importação V003 através de CSVs temporários compatíveis
+        # não é seguro improvisar o mapeamento de gravação. A V004 só ativa escrita após
+        # validar as permissões e os conflitos de esquema no banco de destino.
+        raise RuntimeError("Modo de gravação automática ainda bloqueado por segurança. Execute primeiro a simulação e valide permissões/schema; nenhuma gravação foi feita.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Radar PB — coleta seletiva automatizada da RFB")
+    parser.add_argument("--apply", action="store_true", help="Solicita gravação (bloqueada nesta versão até validação do schema)")
+    parser.add_argument("--limit", type=int, help="Limita estabelecimentos selecionados para teste")
+    args = parser.parse_args()
+    run(args.apply, args.limit)
+
+if __name__ == "__main__":
+    main()
