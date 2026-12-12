@@ -195,3 +195,12 @@ A consulta a um diretório secundário de empresas com CNAE 4110-7/00 em Campina
 
 Os 12 foram cadastrados com confiança D, sem CNPJ ou situação cadastral importados do agregador. As pistas de empresa e bairro são apenas orientações para validação na Receita e em documentos primários. A fonte secundária foi separada da Receita oficial e seu conector permanece desabilitado:
 https://cnpjdato.com/municipio/pb/campina-grande/cnae/4110700
+
+
+### Bayeux e Patos — novas trilhas secundárias de incorporadoras
+
+Foram cadastradas fontes separadas, desabilitadas, para diretórios secundários de CNAE de incorporação em Bayeux e Patos. A consulta apontou oito pistas nomeadas em Bayeux — Residencial Toque Final VIII, Residencial Toque Final VII, Condomínio Residencial Gonçalves LVI, Residencial Consintec, Condomínio Residencial Saint George City, Condomínio Residencial Mirante do Sol, Edifício Toque Final IV e Residencial Toque Final V — e sete em Patos — Almeida Residence 2, Nossa Senhora d'Águia, RB Campusville, Empresarial Luzieta Palmeira, Residencial Terraço das Oliveiras, Residencial Terraço das Camélias e Raízes Martinho Soares.
+
+Os 15 registros foram semeados como confiança D e status `needs_review`. São pistas de razão social/nome fantasia ou filiais com CNAE; não provam projeto aprovado nem estoque novo. Validar CNPJ diretamente na Receita e cruzar com alvarás, registros e fonte comercial primária.
+
+Fontes secundárias: https://cnpj.lazydata.com.br/empresas/paraiba/bayeux/incorporadoras/ e https://cnpj.lazydata.com.br/empresas/paraiba/patos/incorporadoras/
