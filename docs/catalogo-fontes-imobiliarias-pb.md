@@ -96,7 +96,7 @@ A publicação de empreendimento novo deve exigir evidência de identidade/local
 
 ## Complemento de pesquisa — 12/12/2026
 
-A base operacional passou a conter **23 fontes e 23 endpoints**. Os três registros abaixo foram adicionados com coleta desabilitada e revisão pendente:
+Na revisão mais recente, o catálogo do Supabase contém **29 fontes, 30 endpoints e 27 conectores**. Apenas o conector RFB está pronto para execução semanal; 25 conectores permanecem planejados e um exige autorização. Os endpoints municipais e comerciais continuam desabilitados até revisão de acesso. O inventário abaixo documenta uma etapa anterior da pesquisa:
 
 | Fonte adicionada | Uso | Confiança inicial | Regra |
 |---|---|---:|---|
