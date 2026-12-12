@@ -142,7 +142,7 @@ def build_establishment(row: list[str], ibge: str, master: dict[str, dict]) -> E
     if not company or not company.get("legal_name"):
         return None
     primary = normalize_cnae(row[11])
-    secondary = sorted({normalize_cnae(x) for x in (row[12] or "").split(",") if normalize_cnae(x)})
+    secondary = sorted({normalize_cnae(x) for x in (row[12] or "").split(",") if normalize_cnae(x)} - {primary})
     ddd = digits(row[21])
     phone_number = digits(row[22])
     phone = f"({ddd}) {phone_number}" if ddd and phone_number else None
