@@ -91,3 +91,14 @@ Ofertas com mais de 30 dias não aparecem na vitrine pública; a equipe ainda po
 ### Fila de revisão interna
 
 A view `app_candidate_review_queue` reúne candidatos, município, fonte, URL, confiança, data observada, pistas de bairro/empresa e validações pendentes. Ela é exclusiva para usuários autenticados da equipe e respeita RLS. A tela de revisão deve permitir aceitar, rejeitar, marcar duplicidade e vincular a empresa/empreendimento; a promoção deve manter a evidência original e registrar usuário/data/notas da revisão.
+
+
+## Engajamento e CRM do cliente
+
+- `saved_searches`: filtros salvos por usuário e frequência de alertas (nenhum, instantâneo, diário ou semanal).
+- `user_notification_preferences`: preferências individuais de push/e-mail/WhatsApp, alertas de busca, preço e disponibilidade, marketing e horário silencioso.
+- `lead_inquiries`: contatos de interessados em empreendimento/unidade, canal de origem, consentimento de contato, status comercial e responsável. O formulário público só aceita empreendimento publicado, novo e verificado, exige consentimento explícito e contato por e-mail ou telefone.
+- `lead_activity_events`: trilha append-only de atividades do atendimento, restrita à equipe.
+- `property_visit_requests`: solicitação/agendamento de visita vinculada a empreendimento, unidade e lead; cliente autenticado solicita, equipe confirma e atualiza.
+
+As tabelas de engajamento foram adicionadas nas migrations 029–031. O app deve usar as policies RLS, não expor dados de leads entre clientes e nunca enviar mensagens de marketing sem consentimento específico.
