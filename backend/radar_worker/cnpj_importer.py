@@ -95,7 +95,7 @@ def load_company_master(files: list[Path], wanted_roots: set[str]) -> dict[str, 
         for row in read_semicolon_csv(path):
             if len(row) < 6:
                 continue
-            root = digits(row[0]).zfill(8)
+            root = alphanumeric(row[0]).zfill(8)
             if root not in wanted_roots:
                 continue
             found[root] = {
@@ -126,7 +126,7 @@ def scan_establishments(files: list[Path], rfb_codes: dict[str, str], limit: int
             if not relevant:
                 continue
             selected.append((row, ibge))
-            roots.add(digits(row[0]).zfill(8))
+            roots.add(alphanumeric(row[0]).zfill(8))
             seen += 1
             if limit and seen >= limit:
                 return selected, roots
@@ -134,8 +134,8 @@ def scan_establishments(files: list[Path], rfb_codes: dict[str, str], limit: int
 
 
 def build_establishment(row: list[str], ibge: str, master: dict[str, dict]) -> Establishment | None:
-    root = digits(row[0]).zfill(8)
-    order = digits(row[1]).zfill(4)
+    root = alphanumeric(row[0]).zfill(8)
+    order = alphanumeric(row[1]).zfill(4)
     dv = digits(row[2]).zfill(2)
     cnpj = root + order + dv
     company = master.get(root)
