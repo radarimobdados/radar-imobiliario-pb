@@ -61,9 +61,9 @@ Um empreendimento deve permanecer em revisão enquanto identidade, município, l
 Dois buckets privados foram criados:
 
 - `development-media`: imagens JPEG, PNG, WebP e AVIF, até 10 MiB por arquivo. O app pode ler apenas mídia marcada `is_public=true` vinculada a empreendimento publicado. Upload, alteração e exclusão ficam restritos a gerente/admin/owner.
-- `development-documents`: PDFs até 25 MiB. Leitura somente para equipe autenticada; upload, alteração e exclusão somente gerente/admin/owner.
+- `development-documents`: PDFs até 25 MiB. Leitura respeita `access_level`: `public` apenas em empreendimento publicado/verificado, `staff` para equipe e `admin` somente owner/admin; upload, alteração e exclusão somente gerente/admin/owner.
 
-O caminho do objeto deve começar pelo UUID do empreendimento: `<development_id>/<arquivo>`. Grave o mesmo caminho em `development_media.storage_path` ou `development_documents.storage_path`. Para arquivos de documentação interna, não use URL pública. O app deve solicitar acesso autenticado ou URL assinada de curta duração conforme a tela.
+O caminho do objeto deve começar pelo UUID do empreendimento: `<development_id>/<arquivo>`. Grave o mesmo caminho em `development_media.storage_path` ou `development_documents.storage_path`. Para documentos `staff` e `admin`, não use URL pública; o app deve solicitar acesso autenticado ou URL assinada de curta duração conforme a tela. Documentos `public` só podem ser exibidos para empreendimentos publicados e verificados.
 
 Não tornar buckets públicos e não guardar arquivos binários em colunas do PostgreSQL.
 
