@@ -59,7 +59,7 @@ class CnpjImporterTests(unittest.TestCase):
             {"company_id": "company-1", "cnae_code": "4120400",
              "is_primary": True, "source_id": "source-1"},
         ]
-        plan = _plan_cnae_reconciliation(existing, desired)
+        plan = _plan_cnae_reconciliation(existing, desired, "source-1")
         self.assertEqual(plan["update"], [{"id": "old-primary", "is_primary": False}])
         self.assertEqual(plan["delete_ids"], ["stale"])
         self.assertEqual(plan["insert"], [desired[1]])
@@ -70,8 +70,27 @@ class CnpjImporterTests(unittest.TestCase):
         plan = _plan_cnae_reconciliation(rows, [
             {"company_id": "company-1", "cnae_code": "4110700",
              "is_primary": True, "source_id": "source-1"}
-        ])
+        ], "source-1")
         self.assertEqual(plan, {"insert": [], "update": [], "delete_ids": []})
+
+
+    def test_cnae_reconciliation_preserves_manual_rows(self):
+        existing = [
+            {"id": "manual", "company_id": "company-1", "cnae_code": "4110700",
+             "is_primary": True, "source_id": "manual-review"},
+            {"id": "rfb", "company_id": "company-1", "cnae_code": "6810201",
+             "is_primary": False, "source_id": "source-1"},
+        ]
+        desired = [
+            {"company_id": "company-1", "cnae_code": "4110700",
+             "is_primary": True, "source_id": "source-1"},
+            {"company_id": "company-1", "cnae_code": "4120400",
+             "is_primary": True, "source_id": "source-1"},
+        ]
+        plan = _plan_cnae_reconciliation(existing, desired, "source-1")
+        self.assertEqual(plan["delete_ids"], ["rfb"])
+        self.assertEqual(plan["insert"], [desired[1]])
+        self.assertEqual(plan["update"], [])
 
     def test_raw_payload_is_stable_and_has_source_identity(self):
         payload = _raw_payload(self.entity)
