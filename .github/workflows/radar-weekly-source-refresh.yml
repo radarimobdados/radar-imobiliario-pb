@@ -15,7 +15,7 @@ concurrency:
 jobs:
   rfb-source-check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 360
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
           python -m unittest discover -s tests -v
           python -m compileall -q radar_worker tests
 
-      - name: Verificar competência pública da Receita e registrar histórico
+      - name: Verificar competência e importar somente se houver mês novo
         working-directory: backend
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
