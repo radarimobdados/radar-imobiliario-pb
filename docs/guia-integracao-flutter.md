@@ -12,7 +12,7 @@
 | Papel | Leitura | Escrita |
 |---|---|---|
 | `owner` / `admin` | Todo o catálogo e monitoramento administrativo | CRUD do catálogo e configuração de fontes/conectores |
-| `commercial_manager` | Todo o catálogo operacional | CRUD de empresas, empreendimentos, unidades, ofertas, evidências e revisão de candidatos |
+| `commercial_manager` | Todo o catálogo operacional | CRUD de empresas, empreendimentos e unidades; inclusão de ofertas/progresso/evidências e revisão de candidatos |
 | `broker` | Catálogo operacional e histórico permitido | Enviar observações de campo para revisão; não altera dados mestres |
 | `analyst` | Catálogo operacional e histórico permitido | Somente leitura |
 | `client` | Municípios e empreendimentos publicados | Favoritos próprios e leitura de notificações próprias |
@@ -39,7 +39,7 @@ Dados brutos, execução de coletores, vínculos de ingestão e eventos internos
 - O escopo é venda de produto novo: não cadastrar aluguel nem imóvel usado. `ready_new_stock` exige evidência de que o estoque é novo e nunca foi vendido.
 - `is_published` só deve ser habilitado após revisão humana e evidência suficiente. A existência de CNPJ/CNAE ou material publicitário não confirma empreendimento ou disponibilidade.
 - Preço e disponibilidade são fatos temporais: usar `unit_offers.observed_at` e `unit_availability_history.observed_at`; nunca mostrar informação antiga como atual sem indicar a data.
-- Corretores submetem observações em `field_observations`; gerente/admin valida antes de alterar os dados mestres.
+- Corretores submetem observações em `field_observations`; gerente/admin valida antes de alterar os dados mestres. Ofertas, progresso e histórico de status são fatos temporais: o app inclui novos registros, não edita nem apaga observações antigas. O histórico de disponibilidade é escrito pelo trigger ao alterar uma unidade.
 
 ## Telas que podem consumir o banco
 
