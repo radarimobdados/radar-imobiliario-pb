@@ -55,6 +55,10 @@ def digits(value: str) -> str:
     return re.sub(r"\D", "", value or "")
 
 
+def alphanumeric(value: str) -> str:
+    return re.sub(r"[^A-Za-z0-9]", "", value or "").upper()
+
+
 def normalize_cnae(value: str) -> str:
     return digits(value).zfill(7) if digits(value) else ""
 
