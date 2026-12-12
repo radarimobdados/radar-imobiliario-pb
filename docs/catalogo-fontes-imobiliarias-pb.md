@@ -117,3 +117,16 @@ A base operacional passou a conter **23 fontes e 23 endpoints**. Os três regist
 2. Santa Rita: encontrar a rota oficial vigente de licenciamento urbano, alvará, Habite-se e aprovação de loteamento; a página de licitações não substitui esses dados.
 3. Santa Rita: cruzar os CNPJs de filiais com CNAEs relevantes diretamente com a base oficial RFB e procurar portfólios primários dos responsáveis.
 4. Não promover os indícios de Santa Rita ou Patos a empreendimentos verificados sem documento primário, responsável, localização e evidência de produto novo.
+
+
+## Complemento — Santa Rita e Patos (12/12/2026)
+
+A matriz municipal foi ampliada após localizar os seguintes pontos oficiais:
+
+- **Santa Rita — Central de Atendimento 1Doc:** a página pública apresenta categorias de Certidões e Alvarás, Licenciamento Ambiental e a SEPLAN. Isso confirma um catálogo público de serviços, mas não autoriza consultar processos privados nem automatizar autenticação: https://santarita.1doc.com.br/verificacao/b.php?pg=o%2Fwp
+- **Santa Rita — SAPL da Câmara:** o portal de legislação permite pesquisar normas por tipo, número, ano, assunto, vigência e conteúdo. É a trilha adequada para localizar Código de Obras, uso e ocupação do solo, parcelamento e alterações normativas: https://sapl.santarita.pb.leg.br/
+- **Santa Rita — legislação tributária/urbanística:** publicação oficial de 2023 menciona taxas de aprovação e execução de obras particulares e Habite-se. É evidência de que a trilha tributária pode apontar atos e documentos de construção, mas não deve ser confundida com licença individual ou estoque: https://sapl.santarita.pb.leg.br/media/sapl/public/normajuridica/2023/58/diario-oficial-n.-2111-29-de-dezembro-de-2023_1.pdf
+- **Patos — índice paginado do Diário Oficial:** a prefeitura expõe páginas mensais de publicações de 2026, com links aos documentos por data. Isso torna viável um coletor de índice/PDFs públicos, sujeito a teste de paginação, limites e termos: https://patos.pb.gov.br/servicos/diario-oficial
+- **Patos — serviços municipais:** o portal lista Diário Oficial, Portal da Transparência, renovação de alvará e acesso à informação. O catálogo não prova que exista consulta pública de processos de licenciamento individuais: https://patos.pb.gov.br/servicos/
+
+Os endpoints correspondentes foram cadastrados no Supabase e permanecem desabilitados, com conectores em estado `planned`. A automação só deve ser ativada depois de validar acesso público, formato, estabilidade, limites e escopo de dados. O catálogo de serviços 1Doc é público; conteúdo de processo e dados pessoais não entram no coletor.
