@@ -319,17 +319,19 @@ def run_import(directory: Path, apply: bool, limit: int | None = None):
                         "company_roles": ["cnae_candidate"],
                         "data_quality_score": 40,
                     }
-                    inserted = sb.table("companies").insert(new_row).execute().data
-                    if not inserted:
-                        # Protege contra corrida: relê após conflito de CNPJ.
-                        reread = sb.table("companies").select("id").eq("cnpj", entity.cnpj).execute().data
-                        if not reread:
-                            raise RuntimeError(f"Não foi possível confirmar a empresa {entity.cnpj} após insert.")
-                        company_ids[entity.cnpj] = reread[0]["id"]
-                        totals["unchanged"] += 1
-                    else:
+                    inserted = sb.table("companies").upsert(
+                        new_row, on_conflict="cnpj", ignore_duplicates=True
+                    ).execute().data or []
+                    if inserted:
                         company_ids[entity.cnpj] = inserted[0]["id"]
                         totals["new"] += 1
+                    else:
+                        # Outra execução pode ter criado o CNPJ entre a leitura e a gravação.
+                        reread = sb.table("companies").select("id").eq("cnpj", entity.cnpj).execute().data
+                        if not reread:
+                            raise RuntimeError(f"Não foi possível confirmar a empresa {entity.cnpj} após upsert.")
+                        company_ids[entity.cnpj] = reread[0]["id"]
+                        totals["unchanged"] += 1
 
             cnae_rows = []
             raw_rows = []
