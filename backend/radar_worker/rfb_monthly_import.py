@@ -1,13 +1,9 @@
-"""Baixa seletiva e importa a nova competência mensal de CNPJ da RFB.
-
-A rotina só baixa ZIPs de Empresas/Estabelecimentos da competência atual,
-filtra os cinco municípios e CNAEs do Radar em streaming, e chama o importador
-idempotente. Arquivos ZIP e CSV temporários são removidos ao final.
-"""
+"""Selective monthly CNPJ import for the five Radar PB municipalities."""
 from __future__ import annotations
 
 import base64
 import csv
+import io
 import json
 import os
 import shutil
@@ -21,13 +17,9 @@ from radar_worker.rfb_discovery import discover
 from radar_worker.rfb_automation import (
     append_zip_to_jsonl,
     iter_selected_jsonl,
+    municipality_map,
 )
-from radar_worker.cnpj_importer import (
-    alphanumeric,
-    run_import,
-    supabase_client,
-    SOURCE_CODE,
-)
+from radar_worker.cnpj_importer import alphanumeric, run_import
 
 MAX_COMPRESSED_BYTES = 9 * 1024 * 1024 * 1024
 DISK_RESERVE_BYTES = 1024 * 1024 * 1024
@@ -59,9 +51,7 @@ def _check_zip_size(path: Path) -> None:
     with zipfile.ZipFile(path) as archive:
         expanded = sum(info.file_size for info in archive.infolist() if not info.is_dir())
     if expanded > MAX_UNCOMPRESSED_BYTES:
-        raise RuntimeError(
-            f"ZIP excede o limite de expansão de {MAX_UNCOMPRESSED_BYTES} bytes."
-        )
+        raise RuntimeError("ZIP excede o limite operacional de expansão.")
 
 
 def _write_selected_establishments(spool: Path, target: Path) -> int:
@@ -88,9 +78,7 @@ def _write_selected_companies(items, roots: set[str], tempdir: Path, token: str)
                     if member.endswith("/") or Path(member).name.startswith("."):
                         continue
                     with archive.open(member) as raw:
-                        import io
-                        text = io.TextIOWrapper(raw, encoding="latin-1", newline="")
-                        for row in csv.reader(text, delimiter=";", quotechar='"'):
+                        for row in csv.reader(io.TextIOWrapper(raw, encoding="latin-1", newline=""), delimiter=";", quotechar='"'):
                             if len(row) < 6:
                                 continue
                             root = alphanumeric(row[0]).zfill(8)
@@ -109,8 +97,9 @@ def _write_selected_companies(items, roots: set[str], tempdir: Path, token: str)
     return len(found)
 
 
-def run() -> dict:
-    competence, items = discover()
+def run(competence: str | None = None, items=None) -> dict:
+    if competence is None or items is None:
+        competence, items = discover()
     establishment_items = [
         item for item in items if item.name.lower().startswith("estabelecimentos")
     ]
@@ -118,21 +107,15 @@ def run() -> dict:
         item for item in items if item.name.lower().startswith("empresas")
     ]
     if not establishment_items or not company_items:
-        raise RuntimeError("Competência sem todos os ZIPs necessários de Empresas e Estabelecimentos.")
-
+        raise RuntimeError("Competência sem ZIPs de Empresas e Estabelecimentos.")
     if any(item.size_bytes is None for item in items):
-        raise RuntimeError("Tamanho de ZIP não informado pelo WebDAV; download automático cancelado.")
+        raise RuntimeError("Tamanho de ZIP não informado; download automático cancelado.")
     compressed = sum(item.size_bytes or 0 for item in items)
     if compressed > MAX_COMPRESSED_BYTES:
-        raise RuntimeError(
-            f"Conjunto compactado de {compressed} bytes excede o limite operacional."
-        )
+        raise RuntimeError(f"Conjunto compactado excede o limite operacional: {compressed} bytes.")
     free = shutil.disk_usage(tempfile.gettempdir()).free
     if free < compressed + DISK_RESERVE_BYTES:
-        raise RuntimeError(
-            f"Espaço temporário insuficiente: {free} bytes livres para {compressed} bytes "
-            "compactados mais reserva operacional."
-        )
+        raise RuntimeError("Espaço temporário insuficiente para baixar a competência com reserva.")
 
     token = os.getenv("RFB_SHARE_TOKEN") or "gn672Ad4CF8N6TK"
     with tempfile.TemporaryDirectory(prefix="radar-rfb-monthly-") as temporary:
@@ -148,7 +131,7 @@ def run() -> dict:
             _download(item, local, token)
             _check_zip_size(local)
             n, count, found_roots = append_zip_to_jsonl(
-                local, __import__("radar_worker.rfb_automation", fromlist=["municipality_map"]).municipality_map(), spool
+                local, municipality_map(), spool
             )
             scanned += n
             selected += count
@@ -156,19 +139,14 @@ def run() -> dict:
             local.unlink(missing_ok=True)
 
         if not roots:
-            raise RuntimeError("Nenhum estabelecimento elegível encontrado; nenhuma importação executada.")
-
+            raise RuntimeError("Nenhum estabelecimento elegível; importação cancelada.")
         establishments_count = _write_selected_establishments(
             spool, tempdir / "Estabelecimentos0.csv"
         )
         companies_count = _write_selected_companies(
             company_items, roots, tempdir, token
         )
-        result = run_import(
-            tempdir,
-            apply=True,
-            competence=competence,
-        )
+        result = run_import(tempdir, apply=True, competence=competence)
         result.update({
             "rfb_competence": competence,
             "establishments_scanned": scanned,
