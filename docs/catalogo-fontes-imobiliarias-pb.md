@@ -1,0 +1,80 @@
+# Radar Imobiliário PB — catálogo inicial de fontes
+
+Atualizado em 2026-12-12. Este catálogo é um inventário de fontes candidatas, não uma declaração de cobertura completa nem autorização automática para coleta.
+
+## Regras de ingestão
+
+1. Priorizar fontes oficiais e documentos primários: prefeitura, Diário Oficial, órgãos ambientais, registros públicos legitimamente acessíveis e incorporador responsável.
+2. Usar portais comerciais e anúncios somente para descobrir nomes, localização, tipologia, estágio e pistas de oferta.
+3. Não tratar CNAE, CNPJ ativo, anúncio, imagem promocional, alvará isolado ou licença ambiental como prova suficiente de que existe unidade nova disponível para venda.
+4. Todo fato deve guardar URL/documento, fonte, data de observação, competência/data do documento, município, evidência, confiança e histórico.
+5. Nunca contornar CAPTCHA, login, paywall, bloqueio, controle de acesso ou termos. Não coletar dados pessoais desnecessários.
+6. O CNO da Receita exige vínculo como responsável, corresponsável ou contratante e acesso gov.br/e-CAC; portanto não é uma fonte pública geral do Radar.
+7. Nenhum conector abaixo fica ativo por padrão. Revisar termos, permissões, limites, estrutura e estabilidade antes de habilitar.
+
+## Fontes candidatas catalogadas
+
+| Fonte | Uso pretendido | Natureza | Limite conhecido / tratamento |
+|---|---|---|---|
+| Receita Federal — dados abertos CNPJ | Descobrir empresas, filiais, situação cadastral, CNAEs e endereços | Oficial nacional | CNAE é apenas sinal de descoberta, nunca prova de atuação ou estoque imobiliário |
+| João Pessoa — Aprova Digital | Pistas públicas de alvarás, habite-se e processos urbanísticos | Oficial municipal | Portal lista serviços e consulta de processos; não automatizar login ou acessar processos privados |
+| Campina Grande — 1Doc / Habite-se | Pistas de licenciamento, análise de projeto e conclusão de obra | Oficial municipal | Processos podem exigir acesso; limitar-se ao que for publicamente exposto |
+| Santa Rita — portal de licitações/transparência | Diário oficial, atos, contratos e publicações de infraestrutura | Oficial municipal | O portal oficial foi citado em publicações municipais; mapear disponibilidade e rotas públicas |
+| Santa Rita — despesas com obras | Contexto de investimento público e empresas contratadas | Portal de transparência municipal | Não representa empreendimentos privados nem estoque para venda |
+| Bayeux — Habite-se / conclusão de obra | Evidência de conclusão e regularização de edificações | Oficial municipal | Decreto municipal 546/2025 disciplina certificado de conclusão; localizar publicações/documentos públicos |
+| Bayeux — licenciamento ambiental | Evidência ambiental complementar de edificações | Oficial municipal | Checklists e documentos; licença ambiental não equivale a incorporação ou oferta |
+| Patos — portal de serviços e Diário Oficial | Atos, publicações, serviços e pistas de licenciamento | Oficial municipal | Caminho público específico para alvará/habite-se ainda precisa ser mapeado |
+| SUDEMA — SIGWEB / consulta de licenças | Consulta por CNPJ, nome do empreendimento, número da licença e geografia | Oficial estadual | Interface pública oferece consulta e exportação; avaliar geosserviços, termos e limites antes de automatizar |
+| SUDEMA — dados e relatórios | Licenças, relatórios, normas e documentos ambientais | Oficial estadual | Evidência complementar; nem todo projeto imobiliário requer licença estadual |
+| TCE-PB — GeoPB | Contexto de obras públicas, infraestrutura e transformações urbanas | Oficial estadual | Obras públicas apenas; não usar como cadastro de empreendimentos privados |
+| CRECI-PB | Verificação de regularidade de corretores e pessoas jurídicas | Conselho profissional | Confirmar disponibilidade e permissões de consulta; dados de contato dependem de autorização |
+| Receita Federal — CNO | Eventual documento de obra fornecido legitimamente pelo responsável | Oficial nacional restrita | Não automatizar: acesso gov.br/e-CAC e vínculo com a obra são exigidos |
+| Mais Incorporadora | Descobrir lançamentos/obras e dados divulgados pelo incorporador | Site primário do mercado | Filtrar João Pessoa; projetos de Cabedelo ficam fora do escopo |
+| DVA Construtora | Descobrir portfólio, lançamentos e cidades atendidas | Site primário do mercado | Confirmar cada projeto e filtrar estritamente os cinco municípios-alvo |
+| Fabrício Pereira | Descobrir lançamentos em Campina Grande | Portal comercial | Fonte secundária; cruzar com incorporador e evidências oficiais |
+| Biocasa Imob | Descobrir lançamentos em João Pessoa | Portal comercial | Fonte secundária; cruzar com incorporador e evidências oficiais |
+
+## Cobertura municipal — estado da pesquisa
+
+- **João Pessoa:** Aprova Digital identificado; portfólio de incorporadores e portais de lançamento identificados; ainda mapear Diário Oficial, dados urbanísticos abertos, licenças e outras incorporadoras.
+- **Campina Grande:** 1Doc e serviço de Habite-se identificados; fontes comerciais de lançamentos identificadas; ainda mapear Diário Oficial, dados urbanísticos e construtoras locais adicionais.
+- **Santa Rita:** portal oficial de licitações/transparência referenciado em publicações municipais; consulta de despesas com obras localizada; ainda mapear serviço específico de alvará/habite-se e dados de licenciamento.
+- **Bayeux:** decreto municipal de Habite-se e página de licenciamento ambiental identificados; ainda mapear protocolo de alvarás e Diário Oficial estruturado.
+- **Patos:** portal de serviços e Diário Oficial identificados; ainda mapear serviço específico de licenciamento/alvará/habite-se e fontes comerciais de empreendimentos.
+
+## Modelo de confiança recomendado
+
+- **A — Primária oficial:** documento emitido/publicado por autoridade competente ou registro oficial verificável.
+- **B — Primária do responsável:** página, tabela, memorial, material ou confirmação emitida pelo incorporador/construtor responsável.
+- **C — Secundária comercial:** corretor, imobiliária, agregador ou anúncio; gera candidato e pistas, não confirmação final.
+- **D — Indício:** CNAE, CNPJ, notícia, obra pública próxima, menção social ou outra pista indireta.
+
+A publicação de empreendimento novo deve exigir evidência de identidade/localização e responsável, além de prova suficiente de que se trata de produto novo. Preço e disponibilidade devem ter data de observação recente e ser marcados como desatualizados quando vencer a janela de validade definida pelo produto. Estoque concluído só pode entrar quando houver evidência de que é novo e nunca foi vendido.
+
+## Próximas trilhas de consulta
+
+1. Completar a matriz de fontes por município: Diário Oficial, licenciamento urbano, alvará, habite-se, licenciamento ambiental, loteamentos/parcelamentos e geodados.
+2. Mapear os portfólios diretos das incorporadoras/construtoras e cruzar os projetos com os cinco municípios.
+3. Investigar fontes oficiais nacionais/estaduais para registros de incorporação, parcelamento do solo, obras e licenças, distinguindo acesso público de acesso autenticado.
+4. Só depois definir conectores específicos, frequência e automação permitida.
+5. Construir reconciliação de empreendimentos, unidades e ofertas com histórico, evidências e revisão humana.
+
+## Referências consultadas
+
+- João Pessoa — Aprova Digital: https://joaopessoa-app.aprova.com.br/
+- Campina Grande — Habite-se: https://campinagrande.pb.gov.br/servicos/habite-se/
+- Campina Grande — 1Doc: https://campinagrande.1doc.com.br/
+- Santa Rita — Licitações: https://santarita.pb.gov.br/portal-da-transparencia/licitacoes/
+- Santa Rita — despesas com obras: https://siteseticons.com.br/api/portal/MDkxNTk2NjYwMDAxNjE%3D/despesa_obras
+- Bayeux — licenciamento ambiental: https://bayeux.pb.gov.br/licenciamento-ambiental/
+- Bayeux — decreto de Habite-se: https://transparencia.bayeux.pb.gov.br/uploads/4808/1/atos-oficiais/2025/decretos/1760102276_decreto-municipal-n-546-de-04-de-setembro-de-2025--regulamenta-os-procedimentos-para-emissao-do-certificado-de-conclusao-de-obra.pdf
+- Patos — serviços: https://patos.pb.gov.br/servicos/
+- SUDEMA — SIGWEB: https://sig.sudema.pb.gov.br/mapas/
+- SUDEMA — dados do cidadão: https://sudema.pb.gov.br/informacoes-ao-cidadao-1
+- TCE-PB — GeoPB: https://geopb.tce.pb.gov.br/
+- CRECI-PB: https://creci-pb.gov.br/
+- Receita — CNO: https://www.gov.br/pt-br/servicos/consultar-cadastro-de-obra-de-construcao-civil
+- Mais Incorporadora: https://maisincorporadora.com/empreendimentos/
+- DVA Construtora: https://www.dvaconstrutora.com.br/
+- Fabrício Pereira: https://www.fabriciopereira.com/nossos-lancamentos-imobiliarios
+- Biocasa Imob: https://biocasaimob.com.br/lancamentos
