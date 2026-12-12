@@ -154,26 +154,73 @@ def municipality_map() -> dict[str, str]:
     return {digits(str(k)).zfill(4): digits(str(v)).zfill(7) for k, v in value.items()}
 
 
-def scan_zip(zip_path: Path, rfb_map: dict[str, str], max_rows: int | None = None):
-    selected = []
-    roots = set()
+def scan_zip_to_jsonl(
+    zip_path: Path,
+    rfb_map: dict[str, str],
+    output_path: Path,
+    max_rows: int | None = None,
+):
+    """Filtra em streaming e grava apenas linhas elegíveis em arquivo temporário."""
+    roots: set[str] = set()
     scanned = 0
-    for row in iter_csv_from_zip(zip_path):
-        scanned += 1
-        if len(row) < 27:
-            continue
-        ibge = rfb_map.get(digits(row[20]).zfill(4))
-        if not ibge:
-            continue
-        primary = normalize_cnae(row[11])
-        secondary = [normalize_cnae(x) for x in (row[12] or "").split(",")]
-        if primary not in RELEVANT_CNAES and not any(x in RELEVANT_CNAES for x in secondary):
-            continue
-        selected.append((row, ibge))
-        roots.add(alphanumeric(row[0]).zfill(8))
-        if max_rows and len(selected) >= max_rows:
-            break
-    return scanned, selected, roots
+    selected_count = 0
+    with output_path.open("w", encoding="utf-8") as output:
+        for row in iter_csv_from_zip(zip_path):
+            scanned += 1
+            if len(row) < 27:
+                continue
+            ibge = rfb_map.get(digits(row[20]).zfill(4))
+            if not ibge:
+                continue
+            primary = normalize_cnae(row[11])
+            secondary = [normalize_cnae(x) for x in (row[12] or "").split(",")]
+            if primary not in RELEVANT_CNAES and not any(x in RELEVANT_CNAES for x in secondary):
+                continue
+            output.write(json.dumps({"row": row, "ibge": ibge}, ensure_ascii=False) + "\\n")
+            roots.add(alphanumeric(row[0]).zfill(8))
+            selected_count += 1
+            if max_rows and selected_count >= max_rows:
+                break
+    return scanned, selected_count, roots
+
+
+def append_zip_to_jsonl(
+    zip_path: Path,
+    rfb_map: dict[str, str],
+    output_path: Path,
+    max_rows: int | None = None,
+):
+    """Acrescenta uma parte ZIP ao spool temporário, sem acumular linhas em RAM."""
+    roots: set[str] = set()
+    scanned = 0
+    selected_count = 0
+    with output_path.open("a", encoding="utf-8") as output:
+        for row in iter_csv_from_zip(zip_path):
+            scanned += 1
+            if len(row) < 27:
+                continue
+            ibge = rfb_map.get(digits(row[20]).zfill(4))
+            if not ibge:
+                continue
+            primary = normalize_cnae(row[11])
+            secondary = [normalize_cnae(x) for x in (row[12] or "").split(",")]
+            if primary not in RELEVANT_CNAES and not any(x in RELEVANT_CNAES for x in secondary):
+                continue
+            output.write(json.dumps({"row": row, "ibge": ibge}, ensure_ascii=False) + "\\n")
+            roots.add(alphanumeric(row[0]).zfill(8))
+            selected_count += 1
+            if max_rows and selected_count >= max_rows:
+                break
+    return scanned, selected_count, roots
+
+
+def iter_selected_jsonl(path: Path):
+    """Lê as linhas filtradas sem carregar o conjunto inteiro na memória."""
+    with path.open("r", encoding="utf-8") as source:
+        for line in source:
+            if line.strip():
+                item = json.loads(line)
+                yield item["row"], item["ibge"]
 
 
 def run(allow_write: bool, max_selected: int | None = None):
@@ -184,23 +231,29 @@ def run(allow_write: bool, max_selected: int | None = None):
         raise RuntimeError(f"Índice encontrado em {index}, mas não foram identificados ZIPs Empresas/Estabelecimentos. Links encontrados: {len(links)}")
 
     rfb_map = municipality_map()
-    selected = []
     roots = set()
     scanned = 0
+    selected_count = 0
     downloaded = []
-    # Processa um ZIP de estabelecimentos por vez. Os arquivos ficam somente no runner temporário.
+    # Apenas registros elegíveis são mantidos em disco temporário; o ZIP é removido
+    # após cada parte. Isso reduz o pico de memória durante a varredura nacional.
     with tempfile.TemporaryDirectory(prefix="radar-rfb-") as temp:
         tempdir = Path(temp)
+        selected_path = tempdir / "estabelecimentos_elegiveis.jsonl"
+        selected_path.touch()
         for i, url in enumerate(establishment_links, 1):
             local = tempdir / f"estabelecimentos_{i}.zip"
             download_to(url, local)
             downloaded.append(url)
-            n, rows, found_roots = scan_zip(local, rfb_map, None if max_selected is None else max(1, max_selected-len(selected)))
+            remaining = None if max_selected is None else max(1, max_selected - selected_count)
+            n, count, found_roots = append_zip_to_jsonl(
+                local, rfb_map, selected_path, remaining
+            )
             scanned += n
-            selected.extend(rows)
+            selected_count += count
             roots.update(found_roots)
             local.unlink(missing_ok=True)
-            if max_selected and len(selected) >= max_selected:
+            if max_selected and selected_count >= max_selected:
                 break
 
         # Busca somente os arquivos Empresas quando há raízes selecionadas.
@@ -224,10 +277,14 @@ def run(allow_write: bool, max_selected: int | None = None):
                 if not (roots - master.keys()):
                     break
 
-        entities = [e for row, ibge in selected if (e := build_establishment(row, ibge, master))]
+        entities = [
+            entity
+            for row, ibge in iter_selected_jsonl(selected_path)
+            if (entity := build_establishment(row, ibge, master))
+        ]
         print(f"Índice: {index}")
         print(f"ZIPs de estabelecimentos processados: {len([u for u in downloaded if 'estabelecimentos' in Path(urlparse(u).path).name.lower()])}")
-        print(f"Linhas lidas: {scanned}; estabelecimentos elegíveis: {len(selected)}")
+        print(f"Linhas lidas: {scanned}; estabelecimentos elegíveis: {selected_count}")
         print(f"Raízes CNPJ selecionadas: {len(roots)}; registros completos: {len(entities)}")
         print(f"Municípios encontrados: {sorted({e.municipality_ibge for e in entities})}")
         if not allow_write:
