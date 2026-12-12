@@ -1,5 +1,4 @@
 import csv
-import tempfile
 import unittest
 import zipfile
 from pathlib import Path
@@ -46,23 +45,20 @@ class MonthlyImportTests(unittest.TestCase):
         def fake_download(item, target, token):
             with zipfile.ZipFile(target, "w") as archive:
                 if item.name.startswith("Estabelecimentos"):
-                    archive.writestr("ESTABELE", ";".join(self.establishment_row()) + "\n")
+                    archive.writestr("ESTABELE", ";".join(self.establishment_row()) + "\\n")
                 else:
-                    archive.writestr("EMPRECSV", ";".join(self.company_row()) + "\n")
+                    archive.writestr("EMPRECSV", ";".join(self.company_row()) + "\\n")
 
         captured = {}
 
         def fake_run_import(directory, apply, competence, trigger_type):
             captured["apply"] = apply
-            captured["competence"] = competence\n            captured["trigger_type"] = trigger_type
-            captured["establishments"] = list(csv.reader(
-                (directory / "Estabelecimentos0.csv").open(encoding="latin-1"),
-                delimiter=";",
-            ))
-            captured["companies"] = list(csv.reader(
-                (directory / "Empresas0.csv").open(encoding="latin-1"),
-                delimiter=";",
-            ))
+            captured["competence"] = competence
+            captured["trigger_type"] = trigger_type
+            with (directory / "Estabelecimentos0.csv").open(encoding="latin-1", newline="") as source:
+                captured["establishments"] = list(csv.reader(source, delimiter=";"))
+            with (directory / "Empresas0.csv").open(encoding="latin-1", newline="") as source:
+                captured["companies"] = list(csv.reader(source, delimiter=";"))
             return {"new": 1, "changed": 0, "unchanged": 0}
 
         with patch.object(rfb_monthly_import, "discover", return_value=("2026-11", items)), \
@@ -74,7 +70,8 @@ class MonthlyImportTests(unittest.TestCase):
         self.assertEqual(result["establishments_imported"], 1)
         self.assertEqual(result["company_roots_resolved"], 1)
         self.assertTrue(captured["apply"])
-        self.assertEqual(captured["competence"], "2026-11")\n        self.assertEqual(captured["trigger_type"], "scheduled")
+        self.assertEqual(captured["competence"], "2026-11")
+        self.assertEqual(captured["trigger_type"], "scheduled")
         self.assertEqual(len(captured["establishments"]), 1)
         self.assertEqual(captured["companies"][0][0], "12345678")
 
