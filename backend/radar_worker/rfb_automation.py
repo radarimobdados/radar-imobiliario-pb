@@ -15,6 +15,7 @@ import re
 import tempfile
 import urllib.request
 import zipfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 from html.parser import HTMLParser
@@ -28,6 +29,7 @@ INDEX_URLS = [
     "https://dadosabertos.rfb.gov.br/CNPJ/",
     "https://arquivos.receitafederal.gov.br/index.php/s/YggdBLfdninEJX9",
 ]
+WEBDAV_ROOT = "https://arquivos.receitafederal.gov.br/public.php/dav/files/YggdBLfdninEJX9/Dados/Cadastros/CNPJ/"
 USER_AGENT = "RadarImobiliarioPB/1.0 (public-data research; contact: project operator)"
 
 
@@ -63,8 +65,57 @@ def discover_links(index_url: str) -> list[str]:
     return sorted(set(links))
 
 
+def propfind(url: str) -> bytes:
+    body = b"<?xml version='1.0'?><d:propfind xmlns:d='DAV:'><d:prop><d:resourcetype/></d:prop></d:propfind>"
+    req = urllib.request.Request(
+        url, data=body, method="PROPFIND",
+        headers={"User-Agent": USER_AGENT, "Depth": "1", "Content-Type": "application/xml"},
+    )
+    with urllib.request.urlopen(req, timeout=45) as response:
+        return response.read()
+
+
+def _webdav_hrefs(xml_body: bytes) -> list[str]:
+    root = ET.fromstring(xml_body)
+    return [
+        node.text.strip()
+        for node in root.findall(".//{DAV:}href")
+        if node.text and node.text.strip()
+    ]
+
+
+def discover_webdav_source() -> tuple[str, list[str]]:
+    month_hrefs = _webdav_hrefs(propfind(WEBDAV_ROOT))
+    months = []
+    for href in month_hrefs:
+        path = urlparse(href).path.rstrip("/")
+        month = path.rsplit("/", 1)[-1]
+        if re.fullmatch(r"20\\d{2}-(0[1-9]|1[0-2])", month):
+            months.append((month, href))
+    if not months:
+        raise RuntimeError("A listagem WebDAV não retornou pastas de competência AAAA-MM.")
+    month, href = sorted(months)[-1]
+    month_url = href if href.startswith("http") else urljoin(WEBDAV_ROOT, href)
+    if not month_url.endswith("/"):
+        month_url += "/"
+    files = _webdav_hrefs(propfind(month_url))
+    links = []
+    for file_href in files:
+        absolute = file_href if file_href.startswith("http") else urljoin(month_url, file_href)
+        name = Path(urlparse(absolute).path).name.lower()
+        if name.endswith(".zip") and (name.startswith("estabelecimentos") or name.startswith("empresas")):
+            links.append(absolute)
+    if not links:
+        raise RuntimeError(f"Nenhum ZIP de Empresas/Estabelecimentos encontrado na competência {month}.")
+    return month_url, sorted(set(links))
+
+
 def discover_source() -> tuple[str, list[str]]:
     errors = []
+    try:
+        return discover_webdav_source()
+    except Exception as exc:
+        errors.append(f"WebDAV: {type(exc).__name__}: {exc}")
     for index in INDEX_URLS:
         try:
             links = discover_links(index)
@@ -87,7 +138,7 @@ def download_to(url: str, target: Path) -> None:
 
 def iter_csv_from_zip(zip_path: Path):
     with zipfile.ZipFile(zip_path) as archive:
-        members = [n for n in archive.namelist() if n.lower().endswith(".csv")]
+        members = [n for n in archive.namelist() if not n.endswith("/") and not Path(n).name.startswith(".")]
         for member in members:
             with archive.open(member) as raw:
                 import io
