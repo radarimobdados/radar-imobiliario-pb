@@ -250,7 +250,7 @@ def _plan_cnae_reconciliation(
     return {"insert": inserts, "update": updates, "delete_ids": deletes}
 
 
-def run_import(directory: Path, apply: bool, limit: int | None = None):
+def run_import(directory: Path, apply: bool, limit: int | None = None, competence: str | None = None):
     establishment_files = find_csv(directory, "Estabelecimentos")
     company_files = find_csv(directory, "Empresas")
     if not establishment_files or not company_files:
@@ -299,7 +299,7 @@ def run_import(directory: Path, apply: bool, limit: int | None = None):
     run = sb.table("collection_runs").insert({
         "source_id": source["id"], "trigger_type": "manual_import",
         "status": "running", "started_at": datetime.now(timezone.utc).isoformat(),
-        "metadata": {"connector": "rfb_cnpj_bulk", "input_directory": directory.name, "eligible_establishments": len(entities)}
+        "metadata": {"connector": "rfb_cnpj_bulk", "input_directory": directory.name, "eligible_establishments": len(entities), "rfb_competence": competence, "data_imported": False}
     }).execute().data[0]
 
     totals = {"new": 0, "changed": 0, "unchanged": 0, "cnaes": 0, "raw": 0}
@@ -414,7 +414,7 @@ def run_import(directory: Path, apply: bool, limit: int | None = None):
             "records_seen": len(selected), "records_new": totals["new"],
             "records_changed": totals["changed"],
             "metadata": {
-                "connector": "rfb_cnpj_bulk", "companies_new": totals["new"],
+                "connector": "rfb_cnpj_bulk", "rfb_competence": competence, "data_imported": True, "companies_new": totals["new"],
                 "companies_changed": totals["changed"], "companies_unchanged": totals["unchanged"],
                 "cnae_rows_seen": totals["cnaes"], "raw_records_new": totals["raw"],
                 "idempotency": "cnpj + source/external_id/record_type/payload_hash",
