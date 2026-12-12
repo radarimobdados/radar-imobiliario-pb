@@ -4,7 +4,7 @@ with src as (
 ), mun as (
   select id from public.municipalities where ibge_code='2507507'
 ), leads(external_id,candidate_name,neighborhood,area_hint,bedrooms_hint,delivery_hint) as (
-  values ('elo y','Eloy Residence','Bancários','55 a 89 m²','2 a 3','2029-01-31'),
+  values ('eloy-residence','Eloy Residence','Bancários','55 a 89 m²','2 a 3','2029-01-31'),
 ('sama-poesia','Samá Poesia','Bessa','75 m²','3','2027-12-31'),
 ('hausen-mares','Hausen Mares','Bessa','73 a 115 m²','2 a 3','2028-06-30'),
 ('versa','Versa','Bessa','21 m²','1','2028-11-28'),
