@@ -247,20 +247,23 @@ def run(allow_write: bool, max_selected: int | None = None):
                 if not (roots - master.keys()):
                     break
 
-        entities = [
-            entity
-            for row, ibge in iter_selected_jsonl(selected_path)
-            if (entity := build_establishment(row, ibge, master))
-        ]
+        entities_count = 0
+        municipalities_found = set()
+        # Materializa apenas contadores: não mantém objetos de todos os CNPJs na RAM.
+        for row, ibge in iter_selected_jsonl(selected_path):
+            if build_establishment(row, ibge, master):
+                entities_count += 1
+                municipalities_found.add(ibge)
+
         print(f"Índice: {index}")
         print(f"ZIPs de estabelecimentos processados: {len([u for u in downloaded if 'estabelecimentos' in Path(urlparse(u).path).name.lower()])}")
         print(f"Linhas lidas: {scanned}; estabelecimentos elegíveis: {selected_count}")
-        print(f"Raízes CNPJ selecionadas: {len(roots)}; registros completos: {len(entities)}")
-        print(f"Municípios encontrados: {sorted({e.municipality_ibge for e in entities})}")
+        print(f"Raízes CNPJ selecionadas: {len(roots)}; registros completos: {entities_count}")
+        print(f"Municípios encontrados: {sorted(municipalities_found)}")
         if not allow_write:
             print("SIMULAÇÃO: nenhum dado gravado no Supabase.")
             return
-        if not entities:
+        if not entities_count:
             raise RuntimeError("Nenhum registro elegível completo; gravação cancelada.")
         # Reutiliza a rotina de importação V003 através de CSVs temporários compatíveis
         # não é seguro improvisar o mapeamento de gravação. A V004 só ativa escrita após
