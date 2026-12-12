@@ -176,7 +176,7 @@ def append_zip_to_jsonl(
             secondary = [normalize_cnae(x) for x in (row[12] or "").split(",")]
             if primary not in RELEVANT_CNAES and not any(x in RELEVANT_CNAES for x in secondary):
                 continue
-            output.write(json.dumps({"row": row, "ibge": ibge}, ensure_ascii=False) + "\\n")
+            output.write(json.dumps({"row": row, "ibge": ibge}, ensure_ascii=False) + "\n")
             roots.add(alphanumeric(row[0]).zfill(8))
             selected_count += 1
             if max_rows and selected_count >= max_rows:
