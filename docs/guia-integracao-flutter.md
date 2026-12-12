@@ -86,3 +86,8 @@ No Flutter, usar paginação e filtros por `municipality_ibge_code`, `developmen
 - `app_public_development_offers`: preços/condições observados nos últimos 30 dias para empreendimentos publicados e verificados.
 
 Ofertas com mais de 30 dias não aparecem na vitrine pública; a equipe ainda pode consultar o histórico interno. Sempre mostrar a data de observação junto ao preço. A disponibilidade é uma informação comercial sujeita a confirmação, não uma reserva garantida.
+
+
+### Fila de revisão interna
+
+A view `app_candidate_review_queue` reúne candidatos, município, fonte, URL, confiança, data observada, pistas de bairro/empresa e validações pendentes. Ela é exclusiva para usuários autenticados da equipe e respeita RLS. A tela de revisão deve permitir aceitar, rejeitar, marcar duplicidade e vincular a empresa/empreendimento; a promoção deve manter a evidência original e registrar usuário/data/notas da revisão.
