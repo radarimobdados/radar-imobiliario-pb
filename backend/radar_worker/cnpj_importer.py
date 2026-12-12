@@ -212,6 +212,7 @@ def _raw_payload(e: Establishment, competence: str | None = None) -> dict:
         "primary_cnae": e.primary_cnae, "secondary_cnaes": e.secondary_cnaes,
         "address": e.address, "municipality_ibge": e.municipality_ibge,
         "opening_date": e.opening_date, "legal_nature": e.legal_nature,
+        **({"rfb_competence": competence} if competence else {}),
     }
 
 
