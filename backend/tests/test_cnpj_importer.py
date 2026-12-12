@@ -117,7 +117,8 @@ class CnpjImporterTests(unittest.TestCase):
     def test_raw_payload_is_stable_and_has_source_identity(self):
         payload = _raw_payload(self.entity)
         self.assertEqual(payload["cnpj"], "12345678000199")
-        self.assertEqual(payload["municipality_ibge"], "2507507")\n        versioned = _raw_payload(self.entity, "2026-11")\n        self.assertEqual(versioned["rfb_competence"], "2026-11")
+        self.assertEqual(payload["municipality_ibge"], "2507507")
+        versioned = _raw_payload(self.entity, "2026-11")\n        self.assertEqual(versioned["rfb_competence"], "2026-11")
 
 
 if __name__ == "__main__":
