@@ -187,3 +187,11 @@ Fonte de descoberta: https://biocasaimob.com.br/lancamentos?cidade=Campina+Grand
 ### Fonte separada — Biocasa Imob em Campina Grande
 
 A consulta específica de Campina Grande revelou uma listagem distinta da página de João Pessoa. Foi cadastrada uma fonte separada (`BIOCASA_CG_WEB`) com endpoint próprio e conector planejado, ambos desabilitados. A busca mostrou três pistas: Inspire Itararé Residence e Trend Residence em obras, e Life Jardim Tavares Residence na planta. Os dois primeiros já têm candidatos de outras fontes; Life Jardim Tavares foi adicionado como candidato C. A listagem não comprova preço nem disponibilidade.
+
+
+### Campina Grande — 12 pistas secundárias de incorporadoras
+
+A consulta a um diretório secundário de empresas com CNAE 4110-7/00 em Campina Grande apontou 12 nomes de SPEs/filiais e empreendimentos: W Smart Parque, Inspire Itararé Residence II, Residencial Solar dos Bosques, Residencial Alpha das Figueiras I, Paradise Residence, Residencial Casa Nova VI, Residencial Nossa Senhora das Mercês, Residencial Novo Bosque XV, Condomínio Residencial Vibe 02, Residencial Executar XXII, Residencial Mirante dos Bosques 2 e Reserva do Vale Unita.
+
+Os 12 foram cadastrados com confiança D, sem CNPJ ou situação cadastral importados do agregador. As pistas de empresa e bairro são apenas orientações para validação na Receita e em documentos primários. A fonte secundária foi separada da Receita oficial e seu conector permanece desabilitado:
+https://cnpjdato.com/municipio/pb/campina-grande/cnae/4110700
