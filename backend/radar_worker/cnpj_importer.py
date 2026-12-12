@@ -290,6 +290,13 @@ def run_import(directory: Path, apply: bool, limit: int | None = None, competenc
         "notes": "Dados cadastrais públicos. CNAE indica atividade declarada, não comprova incorporação, estoque ou venda de imóveis novos."
     }, on_conflict="code").execute().data[0]
 
+    endpoint_rows = sb.table("source_endpoints").select("id").eq(
+        "source_id", source["id"]
+    ).eq("code", "public_webdav_metadata").limit(1).execute().data or []
+    if not endpoint_rows:
+        raise RuntimeError("Endpoint público WebDAV da RFB não cadastrado; importação cancelada.")
+    endpoint_id = endpoint_rows[0]["id"]
+
     sb.table("connector_registry").upsert({
         "code": "rfb_cnpj_bulk", "name": "Importador de arquivos públicos CNPJ",
         "source_id": source["id"], "connector_type": "bulk_download",
@@ -298,7 +305,7 @@ def run_import(directory: Path, apply: bool, limit: int | None = None, competenc
     }, on_conflict="code").execute()
 
     run = sb.table("collection_runs").insert({
-        "source_id": source["id"], "trigger_type": trigger_type,
+        "source_id": source["id"], "endpoint_id": endpoint_id, "trigger_type": trigger_type,
         "status": "running", "started_at": datetime.now(timezone.utc).isoformat(),
         "metadata": {"connector": "rfb_cnpj_bulk", "input_directory": directory.name, "eligible_establishments": len(entities), "rfb_competence": competence, "data_imported": False}
     }).execute().data[0]
