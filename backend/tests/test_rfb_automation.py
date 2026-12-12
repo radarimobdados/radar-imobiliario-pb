@@ -52,7 +52,7 @@ class RfbAutomationTests(unittest.TestCase):
             with zipfile.ZipFile(zip_path, "w") as archive:
                 archive.writestr(
                     "K3241.K03200Y0.D60711.ESTABELE",
-                    ";".join(row) + "\\n" + ";".join(irrelevant) + "\\n",
+                    ";".join(row) + "\n" + ";".join(irrelevant) + "\n",
                 )
             scanned, selected, roots = append_zip_to_jsonl(
                 zip_path, DEFAULT_RFB_MUNICIPALITIES, spool_path
