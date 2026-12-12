@@ -1,0 +1,37 @@
+name: Radar PB - testes do backend
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/radar-backend-tests.yml"
+  push:
+    branches: [v006-idempotent-ingestion]
+    paths:
+      - "backend/**"
+      - ".github/workflows/radar-backend-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependências
+        working-directory: backend
+        run: python -m pip install -r requirements.txt
+      - name: Executar testes
+        working-directory: backend
+        run: python -m unittest discover -s tests -v
+      - name: Verificar compilação
+        working-directory: backend
+        run: python -m compileall -q radar_worker tests
