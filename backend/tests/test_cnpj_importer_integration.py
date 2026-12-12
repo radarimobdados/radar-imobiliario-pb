@@ -194,5 +194,25 @@ class ImporterIntegrationTests(unittest.TestCase):
         self.assertEqual(self.db.rows["raw_records"][0]["payload"]["rfb_competence"], "2026-11")
 
 
+    def test_new_competence_keeps_a_new_raw_snapshot(self):
+        with patch.object(cnpj_importer, "supabase_client", return_value=self.db):
+            cnpj_importer.run_import(
+                self.directory, apply=True, competence="2026-10", trigger_type="scheduled"
+            )
+            second = cnpj_importer.run_import(
+                self.directory, apply=True, competence="2026-11", trigger_type="scheduled"
+            )
+
+        self.assertEqual(second["new"], 0)
+        self.assertEqual(second["unchanged"], 1)
+        self.assertEqual(len(self.db.rows["companies"]), 1)
+        self.assertEqual(len(self.db.rows["raw_records"]), 2)
+        self.assertEqual(len(self.db.rows["company_source_records"]), 2)
+        competences = {
+            row["payload"]["rfb_competence"] for row in self.db.rows["raw_records"]
+        }
+        self.assertEqual(competences, {"2026-10", "2026-11"})
+
+
 if __name__ == "__main__":
     unittest.main()
