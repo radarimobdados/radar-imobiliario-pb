@@ -1,7 +1,7 @@
 import unittest
 from radar_worker.cnpj_importer import (
     normalize_cnae, parse_date, build_establishment,
-    _company_payload, _raw_payload, _changed_fields, _plan_cnae_reconciliation,
+    _company_payload, _raw_payload, _changed_fields, _plan_cnae_reconciliation, RELEVANT_CNAES,
 )
 
 
@@ -18,6 +18,12 @@ class CnpjImporterTests(unittest.TestCase):
             row, "2507507",
             {"12345678": {"legal_name": "EMPRESA TESTE LTDA", "legal_nature": "2062", "company_size": "05"}},
         )
+
+    def test_cnae_filter_includes_land_subdivision_and_excludes_rental(self):
+        self.assertIn("6810203", RELEVANT_CNAES)
+        self.assertIn("6810201", RELEVANT_CNAES)
+        self.assertNotIn("6810202", RELEVANT_CNAES)
+        self.assertNotIn("6821802", RELEVANT_CNAES)
 
     def test_normalize_cnae(self):
         self.assertEqual(normalize_cnae("41.10-7/00"), "4110700")
