@@ -90,7 +90,7 @@ def discover_webdav_source() -> tuple[str, list[str]]:
     for href in month_hrefs:
         path = urlparse(href).path.rstrip("/")
         month = path.rsplit("/", 1)[-1]
-        if re.fullmatch(r"20\\d{2}-(0[1-9]|1[0-2])", month):
+        if re.fullmatch(r"20\d{2}-(0[1-9]|1[0-2])", month):
             months.append((month, href))
     if not months:
         raise RuntimeError("A listagem WebDAV não retornou pastas de competência AAAA-MM.")
