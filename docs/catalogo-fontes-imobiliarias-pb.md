@@ -155,3 +155,15 @@ O diretório apresenta, por exemplo, Ipanema Residence, Residencial Rubi, Plano 
 - A prefeitura expõe catálogo público 1Doc com Certidões e Alvarás, Licenciamento Ambiental e serviços da SEPLAN; processos individuais permanecem fora da coleta automatizada: https://santarita.1doc.com.br/verificacao/b.php?pg=o%2Fwp
 - O SAPL da Câmara permite pesquisar legislação por assunto, vigência e texto, criando uma trilha para localizar regras de parcelamento, uso do solo, alvarás e Habite-se: https://sapl.santarita.pb.leg.br/
 - Patos mantém páginas mensais do Diário Oficial com links aos PDFs de cada publicação; a rotina futura pode indexar documentos públicos, sem consultar processos privados: https://patos.pb.gov.br/servicos/diario-oficial
+
+
+### Patos — licença ambiental oficial com pista de empreendimento residencial
+
+O relatório municipal de licenças ambientais emitidas em 2025 contém a **Licença Municipal de Prévia LMP-002/2025**, protocolo SEMADS 2025/344, em nome de **Construtora Almeida Incorporação e Serviços Ltda.** O documento descreve a construção de um edifício residencial de nove pavimentos, com garagem, seis pavimentos de apartamentos e lazer na cobertura, no bairro Belo Horizonte, referência Av. Juvenal Lúcio, quadra Fusão 11-12, CEP 58.704-500.
+
+- Requerimento: 25/09/2025; emissão: 21/10/2025; validade indicada até 10/04/2026.
+- O documento comprova que houve uma licença ambiental prévia para a atividade descrita, não comprova licença de instalação, alvará de construção vigente, conclusão da obra, comercialização ou disponibilidade atual.
+- Foi cadastrado um candidato em Patos com confiança B, status `needs_review`, e lista explícita de validações pendentes.
+- Fonte primária: [Relatório oficial SEMADS — Licenças Ambientais emitidas em 2025 (PDF)](https://patos.pb.gov.br/images/arquivos/documentos/1769172529.pdf), páginas 30–31.
+
+A pesquisa textual do relatório também encontrou referências a condomínios/loteamentos em autorizações de eventos, mas elas não foram convertidas em candidatos imobiliários: autorização para festa em loteamento não comprova aprovação ou venda de unidades.
