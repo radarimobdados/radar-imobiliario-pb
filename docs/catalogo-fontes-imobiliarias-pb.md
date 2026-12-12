@@ -182,3 +182,8 @@ Cada candidato deve ser reconciliado com a incorporadora, CNPJ na Receita, licen
 
 A consulta da Biocasa filtrada para lançamentos na planta em Campina Grande listou o **Life Jardim Tavares Residence**, no Jardim Tavares, com previsão de entrega indicada para maio de 2028. O empreendimento já possui uma pista de incorporadora associada à Plano Incorporações em material comercial de terceiros, mas a confirmação do responsável, registro de incorporação e estoque depende de fonte primária. Foi cadastrado como candidato C, sem preço ou disponibilidade promovidos.
 Fonte de descoberta: https://biocasaimob.com.br/lancamentos?cidade=Campina+Grande&estagio=planta&uf=PB
+
+
+### Fonte separada — Biocasa Imob em Campina Grande
+
+A consulta específica de Campina Grande revelou uma listagem distinta da página de João Pessoa. Foi cadastrada uma fonte separada (`BIOCASA_CG_WEB`) com endpoint próprio e conector planejado, ambos desabilitados. A busca mostrou três pistas: Inspire Itararé Residence e Trend Residence em obras, e Life Jardim Tavares Residence na planta. Os dois primeiros já têm candidatos de outras fontes; Life Jardim Tavares foi adicionado como candidato C. A listagem não comprova preço nem disponibilidade.
