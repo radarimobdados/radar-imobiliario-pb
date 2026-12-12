@@ -154,36 +154,6 @@ def municipality_map() -> dict[str, str]:
     return {digits(str(k)).zfill(4): digits(str(v)).zfill(7) for k, v in value.items()}
 
 
-def scan_zip_to_jsonl(
-    zip_path: Path,
-    rfb_map: dict[str, str],
-    output_path: Path,
-    max_rows: int | None = None,
-):
-    """Filtra em streaming e grava apenas linhas elegíveis em arquivo temporário."""
-    roots: set[str] = set()
-    scanned = 0
-    selected_count = 0
-    with output_path.open("w", encoding="utf-8") as output:
-        for row in iter_csv_from_zip(zip_path):
-            scanned += 1
-            if len(row) < 27:
-                continue
-            ibge = rfb_map.get(digits(row[20]).zfill(4))
-            if not ibge:
-                continue
-            primary = normalize_cnae(row[11])
-            secondary = [normalize_cnae(x) for x in (row[12] or "").split(",")]
-            if primary not in RELEVANT_CNAES and not any(x in RELEVANT_CNAES for x in secondary):
-                continue
-            output.write(json.dumps({"row": row, "ibge": ibge}, ensure_ascii=False) + "\\n")
-            roots.add(alphanumeric(row[0]).zfill(8))
-            selected_count += 1
-            if max_rows and selected_count >= max_rows:
-                break
-    return scanned, selected_count, roots
-
-
 def append_zip_to_jsonl(
     zip_path: Path,
     rfb_map: dict[str, str],
