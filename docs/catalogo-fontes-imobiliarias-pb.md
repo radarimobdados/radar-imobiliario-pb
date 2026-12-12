@@ -176,3 +176,9 @@ A listagem da Biocasa Imob, filtrada para João Pessoa e imóveis em obras, apre
 Fonte de descoberta: https://biocasaimob.com.br/lancamentos?cidade=Jo%C3%A3o+Pessoa&estagio=obras&uf=PB
 
 Cada candidato deve ser reconciliado com a incorporadora, CNPJ na Receita, licenciamento/alvará e material comercial primário. Nenhum preço ou estoque foi promovido para a base operacional.
+
+
+### Campina Grande — Life Jardim Tavares Residence
+
+A consulta da Biocasa filtrada para lançamentos na planta em Campina Grande listou o **Life Jardim Tavares Residence**, no Jardim Tavares, com previsão de entrega indicada para maio de 2028. O empreendimento já possui uma pista de incorporadora associada à Plano Incorporações em material comercial de terceiros, mas a confirmação do responsável, registro de incorporação e estoque depende de fonte primária. Foi cadastrado como candidato C, sem preço ou disponibilidade promovidos.
+Fonte de descoberta: https://biocasaimob.com.br/lancamentos?cidade=Campina+Grande&estagio=planta&uf=PB
