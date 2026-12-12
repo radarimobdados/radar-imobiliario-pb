@@ -1,7 +1,7 @@
 import unittest
 from radar_worker.cnpj_importer import (
     normalize_cnae, parse_date, build_establishment,
-    _company_payload, _raw_payload, _changed_fields,
+    _company_payload, _raw_payload, _changed_fields, _plan_cnae_reconciliation,
 )
 
 
@@ -44,6 +44,34 @@ class CnpjImporterTests(unittest.TestCase):
         self.assertEqual(_changed_fields(payload, payload), {})
         changed = dict(payload, phone="(83) 99999-0000")
         self.assertEqual(_changed_fields(payload, changed), {"phone": "(83) 99999-0000"})
+
+
+    def test_cnae_reconciliation_changes_primary_and_removes_stale_codes(self):
+        existing = [
+            {"id": "old-primary", "company_id": "company-1", "cnae_code": "4110700",
+             "is_primary": True, "source_id": "source-1"},
+            {"id": "stale", "company_id": "company-1", "cnae_code": "6810201",
+             "is_primary": False, "source_id": "source-1"},
+        ]
+        desired = [
+            {"company_id": "company-1", "cnae_code": "4110700",
+             "is_primary": False, "source_id": "source-1"},
+            {"company_id": "company-1", "cnae_code": "4120400",
+             "is_primary": True, "source_id": "source-1"},
+        ]
+        plan = _plan_cnae_reconciliation(existing, desired)
+        self.assertEqual(plan["update"], [{"id": "old-primary", "is_primary": False}])
+        self.assertEqual(plan["delete_ids"], ["stale"])
+        self.assertEqual(plan["insert"], [desired[1]])
+
+    def test_cnae_reconciliation_is_empty_when_unchanged(self):
+        rows = [{"id": "row-1", "company_id": "company-1", "cnae_code": "4110700",
+                 "is_primary": True, "source_id": "source-1"}]
+        plan = _plan_cnae_reconciliation(rows, [
+            {"company_id": "company-1", "cnae_code": "4110700",
+             "is_primary": True, "source_id": "source-1"}
+        ])
+        self.assertEqual(plan, {"insert": [], "update": [], "delete_ids": []})
 
     def test_raw_payload_is_stable_and_has_source_identity(self):
         payload = _raw_payload(self.entity)
