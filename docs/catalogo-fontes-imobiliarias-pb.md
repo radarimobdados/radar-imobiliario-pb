@@ -92,3 +92,28 @@ A publicação de empreendimento novo deve exigir evidência de identidade/local
 - Patos Online — Loteamento Gustavo Cunha: https://patosonline.com/noticia/282069/loteamento-gustavo-cunha-e-inaugurado-em-patos-com-mais-de-170-lotes-e-infraestrutura-completa
 - SUDEMA — SIGWEB: https://sig.sudema.pb.gov.br/mapas/
 - CRECI-PB: https://creci-pb.gov.br/
+
+
+## Complemento de pesquisa — 12/12/2026
+
+A base operacional passou a conter **23 fontes e 23 endpoints**. Os três registros abaixo foram adicionados com coleta desabilitada e revisão pendente:
+
+| Fonte adicionada | Uso | Confiança inicial | Regra |
+|---|---|---:|---|
+| Patos — Diário Oficial | Pesquisar atos municipais sobre alvarás, habite-se, parcelamento do solo, licenças e notificações de construção | A para o ato publicado | Extrair o documento e sua data; o ato não prova disponibilidade comercial |
+| Patos — Código de Urbanismo | Identificar exigências legais de licença/alvará e vistoria/Habite-se | A para o texto consultado, vigência a confirmar | O PDF localizado é antigo; verificar alterações e texto consolidado antes de automatizar regras |
+| Santa Rita — diretório secundário de incorporadoras | Gerar pistas de nomes e bairros a conferir na base oficial da Receita | D | Não importar os registros do diretório como empresas confirmadas nem usá-los como evidência comercial |
+
+### Novas evidências consultadas
+
+- O portal da Prefeitura de Patos mantém uma área de Jornais Oficiais/Publicações, com edições municipais de 2026: https://patos.pb.gov.br/servicos/diario-oficial
+- O Código de Urbanismo de Patos consultado determina licença/alvará antes do início de construção e prevê vistoria para Habite-se; como o arquivo é antigo, a vigência e as alterações precisam ser conferidas: https://camarapatos.pb.gov.br/files/1979/xm3lntur.pdf
+- O próprio Diário Oficial de Patos publicou notificação tributária relativa a taxas de alvará de construção e Habite-se, indicando uma trilha documental de fiscalização da construção civil: https://patos.pb.gov.br/images/arquivos/documentos/1760024531.pdf
+- Um diretório secundário aponta empresas com CNAE de incorporação em Santa Rita, especialmente em Portal de Tibiri e Plano de Vida. Isso é somente pista para cruzamento com a Receita Federal, nunca validação: https://cnpjdados.com/empresas/pb/santa-rita/incorporadoras
+
+### Lacunas ainda abertas
+
+1. Patos: localizar e testar, sem autenticação indevida, o serviço municipal específico de alvará, aprovação de projeto e Habite-se; indexar PDFs do Diário Oficial por termos e competência.
+2. Santa Rita: encontrar a rota oficial vigente de licenciamento urbano, alvará, Habite-se e aprovação de loteamento; a página de licitações não substitui esses dados.
+3. Santa Rita: cruzar os CNPJs de filiais com CNAEs relevantes diretamente com a base oficial RFB e procurar portfólios primários dos responsáveis.
+4. Não promover os indícios de Santa Rita ou Patos a empreendimentos verificados sem documento primário, responsável, localização e evidência de produto novo.
