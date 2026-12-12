@@ -95,7 +95,7 @@ def run() -> dict:
     sb.table("collection_runs").update({
         "status": "success",
         "finished_at": datetime.now(timezone.utc).isoformat(),
-        "records_seen": len(items),
+        "records_seen": 0,
         "metadata": metadata,
     }).eq("id", run_row["id"]).execute()
 
