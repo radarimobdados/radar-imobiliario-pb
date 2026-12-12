@@ -207,6 +207,30 @@ def _changed_fields(existing: dict, incoming: dict) -> dict:
     return {key: value for key, value in incoming.items() if existing.get(key) != value}
 
 
+
+def _plan_cnae_reconciliation(existing_rows: list[dict], desired_rows: list[dict]) -> dict:
+    """Planeja a sincronização do conjunto atual de CNAEs de cada empresa."""
+    existing = {(r["company_id"], r["cnae_code"]): r for r in existing_rows}
+    desired = {(r["company_id"], r["cnae_code"]): r for r in desired_rows}
+    inserts = [row for key, row in desired.items() if key not in existing]
+    updates = []
+    deletes = []
+    for key, row in existing.items():
+        wanted = desired.get(key)
+        if wanted is None:
+            if row.get("id"):
+                deletes.append(row["id"])
+            continue
+        changes = {}
+        if row.get("is_primary") != wanted.get("is_primary"):
+            changes["is_primary"] = wanted.get("is_primary")
+        if row.get("source_id") != wanted.get("source_id"):
+            changes["source_id"] = wanted.get("source_id")
+        if changes and row.get("id"):
+            updates.append({"id": row["id"], **changes})
+    return {"insert": inserts, "update": updates, "delete_ids": deletes}
+
+
 def run_import(directory: Path, apply: bool, limit: int | None = None):
     establishment_files = find_csv(directory, "Estabelecimentos")
     company_files = find_csv(directory, "Empresas")
@@ -322,10 +346,18 @@ def run_import(directory: Path, apply: bool, limit: int | None = None):
                     "payload": payload, "payload_hash": payload_hash,
                 })
 
-            if cnae_rows:
-                sb.table("company_cnaes").upsert(
-                    cnae_rows, on_conflict="company_id,cnae_code", ignore_duplicates=True
-                ).execute()
+            if cnae_rows or company_ids:
+                existing_cnaes = sb.table("company_cnaes").select(
+                    "id,company_id,cnae_code,is_primary,source_id"
+                ).in_("company_id", list(company_ids.values())).execute().data or []
+                cnae_plan = _plan_cnae_reconciliation(existing_cnaes, cnae_rows)
+                if cnae_plan["delete_ids"]:
+                    sb.table("company_cnaes").delete().in_("id", cnae_plan["delete_ids"]).execute()
+                for change in cnae_plan["update"]:
+                    row_id = change.pop("id")
+                    sb.table("company_cnaes").update(change).eq("id", row_id).execute()
+                if cnae_plan["insert"]:
+                    sb.table("company_cnaes").insert(cnae_plan["insert"]).execute()
             raw_result = sb.table("raw_records").upsert(
                 raw_rows,
                 on_conflict="source_id,external_id,record_type,payload_hash",
