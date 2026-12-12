@@ -130,3 +130,28 @@ A matriz municipal foi ampliada após localizar os seguintes pontos oficiais:
 - **Patos — serviços municipais:** o portal lista Diário Oficial, Portal da Transparência, renovação de alvará e acesso à informação. O catálogo não prova que exista consulta pública de processos de licenciamento individuais: https://patos.pb.gov.br/servicos/
 
 Os endpoints correspondentes foram cadastrados no Supabase e permanecem desabilitados, com conectores em estado `planned`. A automação só deve ser ativada depois de validar acesso público, formato, estabilidade, limites e escopo de dados. O catálogo de serviços 1Doc é público; conteúdo de processo e dados pessoais não entram no coletor.
+
+
+### Leads de Santa Rita identificados para revisão (confiança D)
+
+A consulta a diretórios empresariais secundários apontou nomes associados a filiais/SPEs com CNAE de incorporação em Santa Rita. Foram registrados 12 candidatos em `discovery_candidates`, todos em `needs_review` e com validação obrigatória na Receita e em documentos primários:
+
+- Ipanema Residence — Loteamento Nice.
+- Residencial Rubi — Conjunto Eytel Santiago.
+- Plano de Vida VII — Portal de Tibiri.
+- Residencial Aretha — município de Santa Rita; localização exata pendente.
+- Residencial Solar do Tibiri II — referência a Tibiri.
+- Condomínio Residencial Edifique IV — Plano de Vida 5ª Etapa / Portal de Tibiri.
+- Condomínio Vista do Vale IV, Vista do Vale V e Condomínio Vista do Vale VI — Vista do Vale.
+- Loteamento Vista do Vale II — Loteamento Vista do Vale.
+- Residencial Ushuaia — Portal de Tibiri.
+- Residencial Alpha IV — Plano de Vida 5.
+
+O diretório apresenta, por exemplo, Ipanema Residence, Residencial Rubi, Plano de Vida VII e outras SPEs/filiais, mas a abertura de CNPJ ou CNAE não comprova que o nome corresponda a empreendimento novo, aprovado ou disponível para venda. Não usar endereços, sócios ou telefones desses agregadores como dados confirmados. Fonte secundária de descoberta: https://cnpjdados.com/empresas/pb/santa-rita/incorporadoras. Listagens cruzadas de CNPJ também indicam outras pistas, mas devem ser verificadas na base oficial: https://cnpj.publicdato.com/municipio/pb/santa-rita
+
+### Situação municipal atualizada
+
+- Santa Rita agora tem 12 candidatos em revisão, todos de confiança D, para conferência documental.
+- A prefeitura expõe catálogo público 1Doc com Certidões e Alvarás, Licenciamento Ambiental e serviços da SEPLAN; processos individuais permanecem fora da coleta automatizada: https://santarita.1doc.com.br/verificacao/b.php?pg=o%2Fwp
+- O SAPL da Câmara permite pesquisar legislação por assunto, vigência e texto, criando uma trilha para localizar regras de parcelamento, uso do solo, alvarás e Habite-se: https://sapl.santarita.pb.leg.br/
+- Patos mantém páginas mensais do Diário Oficial com links aos PDFs de cada publicação; a rotina futura pode indexar documentos públicos, sem consultar processos privados: https://patos.pb.gov.br/servicos/diario-oficial
