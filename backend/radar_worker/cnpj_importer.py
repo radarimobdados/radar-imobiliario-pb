@@ -188,9 +188,9 @@ def supabase_client():
     from supabase import create_client
     load_dotenv()
     url = os.getenv("SUPABASE_URL")
-    key = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+    key = os.getenv("SUPABASE_SECRET_KEY") or os.getenv("SUPABASE_SERVICE_ROLE_KEY")
     if not url or not key:
-        raise RuntimeError("Configure SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY no .env do backend. Nunca use essa chave no Flutter.")
+        raise RuntimeError("Configure SUPABASE_URL e SUPABASE_SECRET_KEY no ambiente do backend. Nunca use essa chave no Flutter.")
     return create_client(url, key)
 
 
