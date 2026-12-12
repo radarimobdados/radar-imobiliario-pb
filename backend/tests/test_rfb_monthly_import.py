@@ -52,9 +52,9 @@ class MonthlyImportTests(unittest.TestCase):
 
         captured = {}
 
-        def fake_run_import(directory, apply, competence):
+        def fake_run_import(directory, apply, competence, trigger_type):
             captured["apply"] = apply
-            captured["competence"] = competence
+            captured["competence"] = competence\n            captured["trigger_type"] = trigger_type
             captured["establishments"] = list(csv.reader(
                 (directory / "Estabelecimentos0.csv").open(encoding="latin-1"),
                 delimiter=";",
@@ -74,7 +74,7 @@ class MonthlyImportTests(unittest.TestCase):
         self.assertEqual(result["establishments_imported"], 1)
         self.assertEqual(result["company_roots_resolved"], 1)
         self.assertTrue(captured["apply"])
-        self.assertEqual(captured["competence"], "2026-11")
+        self.assertEqual(captured["competence"], "2026-11")\n        self.assertEqual(captured["trigger_type"], "scheduled")
         self.assertEqual(len(captured["establishments"]), 1)
         self.assertEqual(captured["companies"][0][0], "12345678")
 
