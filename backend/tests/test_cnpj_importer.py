@@ -34,6 +34,21 @@ class CnpjImporterTests(unittest.TestCase):
         self.assertNotIn("4110700", self.entity.secondary_cnaes)
         self.assertEqual(self.entity.email, "contato@exemplo.com")
 
+    def test_build_establishment_supports_alphanumeric_cnpj(self):
+        row = [
+            "AB345678", "000A", "08", "1", "NOME FANTASIA", "02",
+            "20240101", "00", "", "", "20200101", "4110700",
+            "4120400", "RUA", "DAS FLORES", "10", "SALA 2",
+            "CENTRO", "58000000", "PB", "2051", "83", "33334444",
+            "", "", "", "CONTATO@EXEMPLO.COM", "", "",
+        ]
+        entity = build_establishment(
+            row, "2507507",
+            {"AB345678": {"legal_name": "EMPRESA ALFANUMERICA LTDA", "legal_nature": "2062", "company_size": "05"}},
+        )
+        self.assertEqual(entity.cnpj, "AB345678000A08")
+        self.assertEqual(entity.cnpj_root, "AB345678")
+
     def test_company_payload_does_not_contain_manual_review_fields(self):
         payload = _company_payload(self.entity, "municipality-uuid")
         self.assertNotIn("discovery_status", payload)
