@@ -26,13 +26,13 @@ No repositório, acesse **Settings → Secrets and variables → Actions → New
 - `SUPABASE_URL`: URL do projeto Supabase.
 - `SUPABASE_SECRET_KEY`: chave de backend do projeto. Nunca colocar em Flutter, código versionado ou mensagens.
 
-`RFB_SHARE_TOKEN`: token do compartilhamento WebDAV público da Receita. Obrigatório para consulta e download; fica somente nos secrets do GitHub Actions e não existe fallback gravado no código.
+`RFB_SHARE_TOKEN`: token do compartilhamento WebDAV público da Receita. A raiz de navegação do compartilhamento é `https://arquivos.receitafederal.gov.br/public.php/webdav/`; não acrescentar pastas internas fixas à raiz. Obrigatório para consulta e download; fica somente nos secrets do GitHub Actions e não existe fallback gravado no código.
 
 A chave secreta do Supabase tem privilégios elevados. Restrinja acesso administrativo ao repositório e nunca a exponha em logs. A automação falha explicitamente se qualquer um dos três secrets obrigatórios não estiver configurado.
 
 ## Ativação
 
-O agendamento do GitHub Actions só passa a funcionar depois que o workflow estiver na branch padrão do repositório. Enquanto a alteração estiver apenas no branch de trabalho/PR, o cron não dispara automaticamente. Depois de integrar o PR, confirme a presença do workflow **Radar PB - atualização semanal de fontes** em Actions e faça uma execução manual controlada.
+O workflow **Radar PB - atualização semanal de fontes** já está integrado à branch `main`. A execução semanal está agendada para segunda-feira às 09h15 (Brasília), e o workflow permite execução manual em **Actions → Radar PB - atualização semanal de fontes → Run workflow**. A primeira execução de produção deve confirmar a rota WebDAV e a importação antes de considerar a automação operacional.
 
 ## Histórico no banco
 
@@ -45,3 +45,11 @@ O agendamento do GitHub Actions só passa a funcionar depois que o workflow esti
 ## Critério de atualização do produto
 
 A cadência semanal é para descobrir alterações. A carga cadastral da Receita é mensal e só roda quando a competência muda. Preços e disponibilidade de unidades devem ter cadência própria, mais curta, mas só poderão ser automatizados quando houver fonte comercial autorizada e estrutura estável. Não marcar disponibilidade como confirmada com base apenas em anúncio antigo.
+
+
+## Estado da implantação em 2026-12-12
+
+- V006 foi integrada à branch `main`.
+- O workflow semanal foi incluído na branch padrão e a execução automática está configurada.
+- A primeira execução real confirmou que os três secrets estão disponíveis, mas a rota WebDAV antiga retornou HTTP 404. A raiz foi corrigida para `/public.php/webdav/` e os testes foram ajustados; executar novamente manualmente para validar o endpoint real.
+- Não considerar a coleta RFB concluída até uma execução manual terminar com sucesso e `collection_runs`/`companies`/`raw_records` confirmarem a gravação.
