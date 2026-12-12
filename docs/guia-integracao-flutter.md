@@ -78,3 +78,11 @@ O PostgreSQL rejeita publicação de empreendimento marcado como imóvel usado, 
 A view `app_published_developments` é a leitura recomendada para a vitrine pública. Ela já retorna o empreendimento com nome do município e código IBGE, localização, tipologia, situação comercial/obra, áreas, quartos, vagas e datas relevantes. A view usa `security_invoker`, respeita RLS e só contém empreendimentos publicados, novos e verificados.
 
 No Flutter, usar paginação e filtros por `municipality_ibge_code`, `development_type`, `sales_status` e `neighborhood`. Não consultar tabelas de candidatos ou dados internos na experiência pública.
+
+
+### Unidades e ofertas na vitrine pública
+
+- `app_public_development_units`: unidades novas de empreendimentos publicados e verificados.
+- `app_public_development_offers`: preços/condições observados nos últimos 30 dias para empreendimentos publicados e verificados.
+
+Ofertas com mais de 30 dias não aparecem na vitrine pública; a equipe ainda pode consultar o histórico interno. Sempre mostrar a data de observação junto ao preço. A disponibilidade é uma informação comercial sujeita a confirmação, não uma reserva garantida.
