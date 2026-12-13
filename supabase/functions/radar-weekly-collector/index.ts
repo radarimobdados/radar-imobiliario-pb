@@ -37,10 +37,14 @@ Deno.serve(async (req: Request) => {
     const { data: source, error: sourceError } = await admin
       .from("data_sources").select("id").eq("name","OpenStreetMap Overpass API").single();
     if (sourceError || !source) throw new Error("Fonte OpenStreetMap não cadastrada.");
-    const { data: lastRun } = await admin.from("data_sources").select("last_success_at").eq("id", source.id).single();
+    const { data: lastRun } = await admin.from("data_sources").select("last_success_at,last_attempt_at").eq("id", source.id).single();
     if (lastRun?.last_success_at && Date.now() - new Date(lastRun.last_success_at).getTime() < 6 * 24 * 60 * 60 * 1000) {
       return new Response(JSON.stringify({ ok: true, skipped: true, reason: "Weekly refresh already completed in the last six days." }), { status: 200, headers: cors });
     }
+    if (lastRun?.last_attempt_at && Date.now() - new Date(lastRun.last_attempt_at).getTime() < 24 * 60 * 60 * 1000) {
+      return new Response(JSON.stringify({ ok: true, skipped: true, reason: "A collection attempt was already made in the last 24 hours." }), { status: 200, headers: cors });
+    }
+    await admin.from("data_sources").update({ last_attempt_at: started }).eq("id", source.id);
     const { data: municipality, error: municipalityError } = await admin
       .from("municipalities").select("id").eq("name","Campina Grande").eq("state_code","PB").single();
     if (municipalityError || !municipality) throw new Error("Município Campina Grande não cadastrado.");
