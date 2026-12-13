@@ -68,3 +68,8 @@ O app deve separar:
 - índice FipeZAP por m² (cidade/período);
 - estimativa comparável própria (faixa, método, amostra, data e confiança).
 Não calcular preço de unidade individual sem área, tipologia, bairro e amostra comparável suficiente. Não criar ofertas a partir de médias municipais.
+
+
+## Prospects de construtoras identificados
+Foram acrescentados 36 candidatos de empresas a partir dos rankings municipais agregados da Gruvia, distribuídos pelos cinco municípios. Exemplos: João Pessoa (Construpav, Hope, Mrdelta, Gold, Aguiar Farias), Campina Grande (Plano Incorporações, RL Construção, Rocha Cavalcante, Colinas), Santa Rita (Plano Urbanismo, Start, Moura e Andrade), Bayeux (Serra, Âncora, Rekomende) e Patos (Adelmo Junior, Rocha Cavalcante, LCM).
+Esses nomes são leads de atividade de construção, não empresas já validadas no cadastro oficial. Não foram promovidos à tabela companies e não receberam CNPJ inventado. O banco guarda a fonte, município e número agregado de obras informado, com CNPJ e situação cadastral pendentes.
