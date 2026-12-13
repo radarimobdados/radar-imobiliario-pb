@@ -1,3 +1,5 @@
+> **Escopo operacional vigente (13/12/2026):** exclusivamente Campina Grande–PB (IBGE 2504009). Os snapshots multicípio abaixo são registros históricos da fase anterior e não descrevem a base ativa após a limpeza. No estado atual há 3 empreendimentos, 7 empresas, 89 candidatos e 7 observações de indicadores vinculados a Campina Grande. As demais quatro cidades estão inativas e seus registros operacionais foram removidos da base ativa. Backup: schema radar_backup_20261213.
+
 # Radar Imobiliário PB — contrato de dados do aplicativo
 
 ## Projeto e integração
