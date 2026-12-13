@@ -9,7 +9,13 @@ function clean(value:string):string{
  .replace(/&gt;/gi,">").replace(/\s+/g," ").trim();
 }
 function money(value:string):number|null{
- const normalized=value.replace(/[^0-9,.-]/g,"").replace(/\./g,"").replace(",",".");
+ const cleaned=value.replace(/[^0-9,.-]/g,"");
+ let normalized=cleaned;
+ if(cleaned.includes(",")&&cleaned.includes(".")){
+  normalized=cleaned.lastIndexOf(".")>cleaned.lastIndexOf(",")?cleaned.replace(/,/g,""):cleaned.replace(/\./g,"").replace(",",".");
+ }else if(cleaned.includes(",")){
+  normalized=cleaned.replace(",",".");
+ }
  const parsed=Number(normalized);
  return Number.isFinite(parsed)&&parsed>0?parsed:null;
 }
@@ -59,7 +65,7 @@ Deno.serve(async(req:Request)=>{
     const statusText=match(text,/Situa[cç][aã]o do Empreendimento\s*:\s*([^.;]+)/i);
     const crmDate=source.configuration?.price_table_date??match(text,/(?:Atualizada em|Atualizado em)\s*:\s*(\d{4}-\d{2}-\d{2})/i);
     const observedAt=crmDate?new Date(crmDate+"T12:00:00-03:00").toISOString():now.toISOString();
-    const priceText=match(text,/A partir de\s*:\s*(?:R\$\s*)?([\d.,]+)/i);
+    const priceText=match(text,/A partir de\\s*:?\\s*(?:R\\$|\\$)?\\s*([\\d.,]+)/i);
     const price=priceText?money(priceText):null;
     const areaText=match(text,/Área Privativa\s*:\s*([\d.,]+)\s*m²/i);
     const area=areaText?decimalNumber(areaText):null;
