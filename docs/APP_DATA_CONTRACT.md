@@ -1,153 +1,158 @@
-# Radar Imobiliário PB — contrato de dados do aplicativo
+# Contrato de dados do Radar Imobiliário PB
 
-## Projeto e integração
+**Fonte de verdade:** Supabase do projeto Radar Imobiliário PB  
+**Última conferência:** 13/12/2026  
+**Escopo territorial:** exclusivamente Campina Grande, Paraíba — IBGE 2504009.
 
-- Supabase URL: https://eftakdnrioyeuwtxbpzv.supabase.co
-- Project ref: eftakdnrioyeuwtxbpzv
-- Tipos TypeScript gerados: `src/types/supabase.ts`
-- Use somente a publishable/anon key no cliente. Nunca inclua `service_role`, segredo de cron ou tokens em app web/mobile.
+## 1. Regra de produto
 
-## Views de leitura
+O Radar reúne somente empreendimentos novos e imóveis novos destinados à venda em Campina Grande. Não é um portal de revenda de imóveis usados, aluguel ou uma base estadual.
 
-### Para a área interna autenticada (staff/admin)
-As views abaixo têm `security_invoker=true`; as políticas RLS das tabelas-base continuam valendo. O acesso SELECT foi concedido a `authenticated`.
+A missão de qualidade é buscar 100% dos campos relevantes e manter cada afirmação ligada a uma fonte e a uma evidência. “100%” é uma meta de completude, não autorização para preencher lacunas por inferência. Quando uma informação não está publicada ou não foi confirmada, o valor deve permanecer desconhecido e a pendência deve aparecer.
 
-| View | Uso |
+## 2. Superfícies de leitura
+
+### Catálogo público
+
+A única superfície de publicação para clientes é a view **public_development_catalog**. Ela aplica o gate de publicação do banco. Na última conferência, a view tinha **0 empreendimentos**. Portanto, ainda não existe catálogo público liberado para venda.
+
+Não consultar diretamente tabelas internas para montar o catálogo público e não contornar os critérios da view para fazer um empreendimento incompleto parecer disponível.
+
+### Área interna de corretores e operação
+
+As principais views de leitura interna são:
+
+- **internal_development_catalog**
+- **development_broker_readiness**
+- **development_data_quality**
+- **internal_developer_directory**
+- **developer_contact_directory**
+- **developer_cnpj_latest**
+- **development_unit_type_catalog**
+- **development_poi_summary_1km**
+- **development_poi_within_1km**
+- **discovery_candidate_rollup**
+- **development_candidate_cluster_summary**
+- **data_source_health**
+
+A área interna deve mostrar também as pendências, a data da última observação, a fonte e o nível de confiança. Não deve ocultar os registros incompletos.
+
+## 3. Entidades e tabelas principais
+
+| Domínio | Tabelas |
 |---|---|
-| `app_radar_city_summary` | KPIs por cidade, candidatos, empreendimentos, unidades individualizadas, total de unidades declaradas, ofertas, última coleta e indicadores. |
-| `app_radar_candidates` | Fila de prospecção, fonte, link original, payload bruto, status de revisão. |
-| `app_radar_developments` | Cadastro de empreendimentos com contagem de evidências. |
-| `app_radar_market_indicators` | Série de indicadores, período, valor, abrangência, fonte, confiança, permissão da fonte e `is_publishable`. |
-| `app_radar_source_coverage` | Cobertura e situação das fontes por município. |
-| `app_radar_collector_health` | Saúde dos coletores/endpoints e últimas execuções. |
+| Território | municipalities, municipality_boundaries |
+| Incorporadoras e responsáveis | developers, developer_aliases, developer_relationships, cnpj_verifications |
+| Empreendimentos | developments |
+| Tipologias e unidades individuais | development_unit_types, development_units |
+| Preços e estoque | price_observations, availability_observations |
+| Estrutura e lazer | amenity_catalog, development_amenities |
+| Mídia | media_assets |
+| Localização e entorno | points_of_interest, poi_categories |
+| Fontes e auditoria | data_sources, source_records, evidence_records, collection_runs, collection_schedules |
+| Descoberta e deduplicação | discovery_candidates, development_candidate_matches, development_candidate_clusters, development_candidate_cluster_members |
 
-Acesso interno depende de `is_staff()` / `is_admin()` nas tabelas-base. Usuário autenticado comum não deve receber acesso a candidatos, payloads brutos ou fontes internas.
+Todas as 25 tabelas públicas estavam com RLS habilitado na auditoria de referência. A aplicação deve respeitar as políticas existentes; RLS habilitado não significa que todos os papéis de usuário já estejam configurados para produção.
 
-### Para a experiência pública
-- `app_published_developments` é a view pública de empreendimentos liberados.
-- A publicação exige `is_published=true`, `is_new_property=true` e `verification_status='verified'`.
-- Unidades e ofertas seguem políticas que só permitem leitura pública quando associadas a empreendimento publicado e verificado.
-- Não consultar diretamente `developments` para contornar a view pública.
+## 4. Semântica obrigatória dos dados
 
-## Consultas TypeScript
+- **Empreendimento canônico:** identidade consolidada de um projeto. Não criar um empreendimento só porque apareceu um anúncio.
+- **Candidato:** descoberta ainda em validação. Não publicar como empreendimento confirmado.
+- **verification_status:** confiança na identidade e nos dados do empreendimento. Não representa disponibilidade comercial.
+- **sales_status:** disponibilidade comercial do empreendimento. Valores desconhecidos permanecem unknown.
+- **construction_stage:** pré-lançamento, lançamento, em construção ou concluído, conforme evidência.
+- **development_unit_types:** tipologias, plantas e configurações. Não representam unidades individuais.
+- **development_units:** unidade individual com código, andar, área, vaga, preço e situação própria, quando a fonte publica esses dados.
+- **price_observations:** histórico de preço. Não tratar preço antigo como preço atual.
+- **availability_observations:** observação datada de estoque. Um anúncio de planta ou tabela de preços não prova que uma unidade específica continua disponível.
+- **development_amenities:** cada item deve apontar para uma evidência.
+- **media_assets:** fotos, vídeos, plantas e documentos com origem identificável.
+- **points_of_interest:** pontos do entorno; a view de 1 km depende de coordenadas válidas do empreendimento.
+- **evidence_records:** evidência rastreável por campo, fonte, data e confiança.
 
-```ts
-import { createClient } from '@supabase/supabase-js'
-import type { Database } from './types/supabase'
+## 5. Gate mínimo para corretor
 
-export const supabase = createClient<Database>(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_ANON_KEY
-)
+Um empreendimento só pode ser considerado pronto para atendimento comercial quando a view development_broker_readiness confirmar os requisitos mínimos, incluindo:
 
-// Painel por município — exige sessão staff/admin.
-const { data: cities, error: citiesError } = await supabase
-  .from('app_radar_city_summary')
-  .select('*')
-  .order('municipality_name')
+1. Identidade do empreendimento confirmada.
+2. Endereço e localização utilizáveis.
+3. Incorporadora identificada, com contato comercial.
+4. Referência legal/registro de incorporação quando aplicável.
+5. Etapa da obra documentada.
+6. Tipologias e áreas identificadas.
+7. Preço primário recente.
+8. Disponibilidade comercial confirmada por fonte primária recente.
+9. Evidências suficientes para sustentar as informações apresentadas.
 
-// Indicadores históricos com rastreabilidade.
-const { data: indicators, error: indicatorsError } = await supabase
-  .from('app_radar_market_indicators')
-  .select('*')
-  .eq('municipality_name', 'João Pessoa')
-  .order('observed_date', { ascending: false })
+A situação individual de cada unidade é separada da disponibilidade geral do empreendimento. Não marcar todas as unidades como disponíveis só porque o empreendimento está vendendo.
 
-// Fila de revisão — somente equipe autorizada.
-const { data: candidates, error: candidatesError } = await supabase
-  .from('app_radar_candidates')
-  .select('candidate_id,candidate_name,candidate_type,municipality_name,review_status,source_name,source_url,candidate_payload')
-  .eq('municipality_name', 'Campina Grande')
-  .eq('review_status', 'needs_review')
-  .order('created_at', { ascending: false })
+## 6. Estado verificado em 13/12/2026
 
-// Catálogo público.
-const { data: published, error: publishedError } = await supabase
-  .from('app_published_developments')
-  .select('*')
-  .order('municipality_name')
-```
+| Indicador | Quantidade |
+|---|---:|
+| Municípios cadastrados | 1 — Campina Grande |
+| Empreendimentos canônicos | 25 |
+| Empreendimentos prontos para corretor | 0 |
+| Registros no catálogo público | 0 |
+| Incorporadoras/desenvolvedores | 56 |
+| CNPJs com verificação registrada | 42 |
+| Fontes cadastradas / habilitadas | 80 / 72 |
+| Candidatos de descoberta | 377 |
+| Matches confirmados | 68 |
+| Registros de fonte | 559 |
+| Evidências | 2.018 |
+| Execuções de coleta | 171 |
+| Execuções concluídas com sucesso / falha | 143 / 28 |
+| Tipologias | 131 |
+| Unidades individuais | 119 |
+| Observações de preço | 147 |
+| Observações de disponibilidade | 36 |
+| Associações de lazer/amenidades | 320 |
+| Ativos de mídia | 118 |
+| POIs cadastrados | 2.135 |
+| Associações de POI em até 1 km | 276, distribuídas por 3 empreendimentos |
+| Empreendimentos com coordenadas | 3 |
 
-## Definições que o app deve preservar
+Os 119 registros de unidades individuais incluem 116 unidades do Residencial Leidson Farias, com preços extraídos da tabela oficial de 25/11/2026, e 3 unidades de outro empreendimento. A tabela do Leidson não informa quais unidades estão disponíveis, reservadas ou vendidas; por isso, a situação dessas unidades permanece desconhecida.
 
-- `verified`: confirmação documental suficiente para os campos específicos registrados; não significa estoque atual.
-- `partially_verified`: há evidência primária, mas faltam campos ou há divergência a resolver.
-- `needs_review`: pista/candidato; não exibir como lançamento confirmado.
-- `total_units`: total declarado para o empreendimento, não linhas de unidades individualizadas. No resumo municipal, `declared_unit_count` soma esses totais; `unit_count` conta apenas unidades individualizadas cadastradas.
-- `units`: cadastro de unidades individuais. Não gerar unidades fictícias a partir de um total agregado.
-- `unit_offers`: oferta observada com preço e data; preço sem data/fonte não deve ser tratado como atual.
-- `source_url` e `metadata`: manter no detalhe do registro para auditoria.
-- Indicadores com município nulo são agregados multi-cidade e não podem ser distribuídos artificialmente por município.\n- Para mostrar um indicador como dado confiável, filtrar `is_publishable=true`; fontes em `to_review` ficam visíveis apenas para análise interna, mesmo que tenham valores preenchidos.\n- `indicator_count` conta observações totais; `verified_indicator_count` conta observações de fonte pública ativa com confiança oficial/alta; `pending_indicator_count` indica observações cuja fonte ainda precisa de revisão.
-- Contratações públicas, CNPJs e anúncios são pistas; não são prova automática de lançamento privado, alvará ou disponibilidade.
+## 7. Automação semanal
 
-## Estado da base em 13/12/2026
+A rotina está configurada para segunda-feira, no fuso America/Fortaleza. Os cron jobs ativos verificados são:
 
-| Município | Candidatos | Empreendimentos cadastrados | Verificados | Última coleta PNCP |
-|---|---:|---:|---:|---|
-| João Pessoa | 81 | 1 | 0 | sucesso; 30 registros vistos |
-| Campina Grande | 82 | 0 | 0 | sucesso; 5 registros vistos |
-| Santa Rita | 36 | 0 | 0 | sucesso; 3 registros vistos |
-| Bayeux | 14 | 2 | 2 | sucesso; 1 registro visto |
-| Patos | 22 | 2 | 2 | sucesso; 0 registros vistos |
+| Horário local | Processo |
+|---|---|
+| 06:30 | Descoberta de fontes e empreendimentos |
+| 07:00 | Detalhamento Yincorp |
+| 07:15 | Detalhamento Kenlo |
+| 07:20 | Projeção de detalhes Kenlo confirmados |
+| 07:30 | Verificação de CNPJ |
+| 07:35 | Atualização de CRM comercial Colinas |
+| 07:45 | Agrupamento de candidatos |
+| 07:55 | Tabela de preços e unidades Leidson/Ourovel |
+| 08:00 | Documentos CEHAP e vínculo entre fontes |
+| 08:05 | Geocodificação de endereços |
+| 08:15 | Consolidação geral de candidatos |
+| 08:20 | Materialização do catálogo interno |
+| 08:25 | Projeção final do catálogo público |
+| 08:30 | Auditoria de qualidade dos POIs |
+| 09:00 | Semanário Oficial de Campina Grande |
 
-Os dois empreendimentos de Patos somam 688 unidades habitacionais públicas MCMV-FAR. Bayeux tem 144 unidades do Residencial Top Life I (CEHAP) e 96 do DVA Bayeux Residence Club (pré-lançamento privado), totalizando 240 unidades declaradas; apenas o DVA está publicado na view pública, com status pré-lançamento e sem preço/estoque individual confirmado. João Pessoa tem Atlantis Reserva Cabo Branco com evidência de licença municipal e página da incorporadora; o cadastro está parcialmente verificado por divergência de numeração do endereço. Os totais agregados não são estoque individual disponível. No momento há 928 unidades declaradas em empreendimentos verificados de Patos e Bayeux, mas zero unidades individualizadas e zero ofertas cadastradas.
+Há 16 cron jobs ativos e 16 definições de agenda habilitadas após a reconciliação. A auditoria de execução deve continuar verificando status, duração, registros inseridos/atualizados e erros; agenda habilitada, isoladamente, não prova que uma coleta concluiu.
 
-## Coletores e cobertura
+## 8. Limitações conhecidas
 
-- PNCP público: cinco endpoints municipais, um por cidade, execução semanal escalonada; registros são leads de obras/contratações públicas, não confirmação de empreendimentos privados.
-- Banco Central SGS: IPCA mensal validado; a série Selic apresentou retorno futuro inválido em teste e não deve ser exibida como observação válida até corrigida.
-- CRECI 360: dados públicos de João Pessoa/Cabedelo carregados para setembro e outubro/2026. O PDF público consultado não desagrega Campina Grande, Santa Rita, Bayeux ou Patos. Campina Grande tem anúncio institucional de expansão do índice, mas não foram encontrados dados mensais públicos desagregados no relatório acessível. Indicadores municipais da Gruvia permanecem em `to_review` e não devem ser apresentados como dados validados.
-- Fontes que exigem autenticação, CAPTCHA ou permissão permanecem fora da automação.
+- Apenas 3 dos 25 empreendimentos possuem coordenadas; por isso, a cobertura de POIs em 1 km ainda é parcial.
+- A coleta de POIs tem 2.135 registros existentes, mas a fonte Overpass anterior foi desabilitada após bloqueios. A auditoria de POIs não equivale a uma coleta nova.
+- O geocodificador Nominatim recebeu HTTP 403 no ambiente de coleta. Foi substituído por tentativa de coordenadas em mapas oficiais e fallback Photon; a conclusão dessa rotina ainda precisa ser confirmada por execução bem-sucedida.
+- Há empreendimentos com preço, mas sem estoque primário recente. Preço publicado não comprova disponibilidade.
+- O catálogo público permanece vazio enquanto nenhum registro cumprir o gate.
+- O código de interface ainda não está implementado: o repositório contém apenas arquivos estáticos de bootstrap em app/web; não há projeto Flutter, pubspec.yaml, telas ou pipeline de build. Este contrato descreve a integração que deverá ser construída, não uma aplicação já entregue.
 
-## Critério para liberar a versão pública
+## 9. Regras de segurança e publicação
 
-Antes de publicar um empreendimento, confirmar identidade, município, endereço, incorporador, evidência documental primária, status de obra, tipologia e autorização de uso das imagens/dados. Estoque e preço exigem observação recente, fonte comercial identificada e data de captura.
-
-
-## Atualização operacional — expansão do catálogo e integração Flutter
-
-Snapshot após a rodada de enriquecimento desta conversa (12/12/2026; contagens consultadas diretamente no PostgreSQL):
-
-| Município | Candidatos | Em revisão | Empreendimentos | Verificados | Unidades declaradas |
-|---|---:|---:|---:|---:|---:|
-| João Pessoa | 104 | 102 | 2 | 0 | 576 |
-| Campina Grande | 89 | 81 | 3 | 0 | 1.032 |
-| Santa Rita | 39 | 39 | 0 | 0 | 0 |
-| Bayeux | 16 | 15 | 2 | 2 | 240 |
-| Patos | 25 | 20 | 2 | 2 | 688 |
-| **Total** | **273** | **257** | **9** | **4** | **2.536** |
-
-A fila contém 14 candidatos aceitos e 2 marcados como duplicados, além dos 257 em revisão. O total de candidatos não representa número de empreendimentos únicos: um mesmo projeto pode ter referências de fontes diferentes. A deduplicação deve usar município, projeto, empresa e endereço, preservando a linhagem das fontes.
-
-### Novos empreendimentos registrados com evidência CEHAP
-
-Foram adicionados quatro empreendimentos em estado `partially_verified`, não publicados, com quatro evidências ligadas ao documento oficial de homologação do Chamamento Público CEHAP 001/2026:
-
-- Campina Grande — Condomínio Residencial Vibe 01, Dinamérica, 216 unidades declaradas; empresa indicada: VIBE 01 AM LMF CONSTRUÇÕES SPE LTDA.
-- Campina Grande — Campina Residence Club II, Aluízio Campos, 560 unidades declaradas; empresa indicada: Construtora Rocha Cavalcante Ltda.
-- Campina Grande — Inspire Itararé Residence I, Jardim Itararé, 256 unidades declaradas; empresa indicada: Plano Incorporações Ltda.
-- João Pessoa — Residencial Cidade Jardim I — Módulos I e II, Gramame, 576 unidades declaradas; empresa indicada: MRDelta Empreendimentos Ltda.
-
-As quatro empresas foram incluídas em `companies` com CNPJ e ligadas aos empreendimentos por `development_companies`. Os vínculos refletem a homologação CEHAP e permanecem sujeitos à validação cadastral e documental complementar. A homologação não substitui alvará, registro de incorporação, vistoria de obra ou confirmação de estoque.
-
-### Novas descobertas comerciais e empresariais
-
-Foram inseridos 40 candidatos idempotentes na fila `discovery_candidates`, vinculados às fontes e municípios correspondentes. Incluem anúncios do catálogo BIOCASA em João Pessoa, lançamentos de Fabrício Pereira em Campina Grande, homologações CEHAP, pistas empresariais de Santa Rita e Bayeux, e referências da JPS e de diretórios empresariais em Patos. Preços e áreas em anúncios são valores publicitários observados; não são preços de transação nem disponibilidade confirmada. Diretórios de CNPJ permanecem como fontes secundárias de prospecção.
-
-### Estado do catálogo público
-
-A view `app_published_developments` retornou somente DVA Bayeux Residence Club (Bayeux, Centro, 96 unidades declaradas). Os quatro empreendimentos CEHAP recém-inseridos permanecem fora do catálogo público. No banco, continuam zero unidades individualizadas e zero ofertas individualizadas. Não gerar unidades fictícias a partir de totais agregados.
-
-### Aplicativo Flutter
-
-- Criada a tela `app/lib/features/catalog/catalog_screen.dart`, que consulta somente `app_published_developments`, com busca textual, filtro por município, atualização manual e estados de erro/vazio.
-- A navegação principal conecta o item Empreendimentos ao catálogo público.
-- O dashboard passou a consultar `app_radar_city_summary` para métricas municipais, candidatos, revisão, empreendimentos, unidades declaradas e ofertas. O painel interno depende de sessão autorizada staff/admin; clientes comuns não devem obter dados operacionais.
-
-### Próximos controles de qualidade
-
-1. Executar `flutter pub get`, `flutter analyze` e `flutter test` no CI antes de publicar o app.
-2. Validar os acessos staff/admin às views internas e a leitura anônima/autenticada da view pública.
-3. Não ampliar o catálogo público sem evidência documental e revisão de endereço, incorporador, município, status e uso autorizado de mídia.
-4. Construir coletores por fonte somente após confirmar acesso, termos, estabilidade do parser, idempotência e cron; o agendamento semanal de pesquisa não significa que todas as 71 fontes tenham coleta automática operacional.
-5. Revisar os alertas do Supabase Advisor antes de produção: há avisos de funções SECURITY DEFINER executáveis por roles expostas e políticas permissivas duplicadas; não alterar permissões sem revisar os fluxos de autorização e testes RLS.
+- Não expor service_role key no cliente.
+- Usar somente a chave publishable/anon no frontend, com RLS e políticas testadas.
+- Clientes leem exclusivamente public_development_catalog.
+- Corretores e administradores usam superfícies internas após autenticação e autorização de papel.
+- Nunca expor candidatos, evidências internas ou contatos privados no catálogo público.
+- Preservar histórico e não apagar observações antigas quando preço ou estoque mudar.
