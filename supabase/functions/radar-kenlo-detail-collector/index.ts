@@ -70,8 +70,8 @@ function parseDetail(html:string,record:any,observedAt:string){
  const parking=matchRange(text,["Vagas"]);
  const priceText=matchOne(text,/Venda\s+A partir de\s+R\$\s*([\d.,]+)/i);
  const priceMin=toNumber(priceText);
- const registryNumber=matchOne(text,/Registro de Incorporação:\s*(.*?)(?=\s+Entrega em|\s+Forma de pagamento:|\s+Correção:|$)/i);
- const deliveryEstimate=matchOne(text,/Entrega em\s*(.*?)(?=\s+Registro de Incorporação:|\s+Forma de pagamento:|\s+Sobre a região|$)/i);
+ const registryNumber=matchOne(text,/Registro de Incorporação:\s*([A-Z0-9][A-Z0-9 .–/-]{1,30}?)(?=,|\.|\s+no cartório|\s+registrado|$)/i);
+ const deliveryEstimate=matchOne(text,/(?:Entrega em|Data de Entrega|Previsão de entrega)\s*:?\s*([^.;]+)/i);
  const paymentTerms=matchOne(text,/Forma de pagamento:\s*(.*?)(?=\s+Correção:|\s+Registro de Incorporação:|\s+Entrega em|$)/i);
  const correctionTerms=matchOne(text,/Correção:\s*(.*?)(?=\s+Registro de Incorporação:|\s+Entrega em|$)/i);
  const architect=matchOne(text,/Arquiteto:\s*([^.;]+)/i);
@@ -108,11 +108,19 @@ function parseDetail(html:string,record:any,observedAt:string){
  const description=matchOne(text,/Condomínio\s+(.*?)(?=\s+TIPOLOGIAS:|\s+Arquiteto:|\s+Forma de pagamento:|\s+Registro de Incorporação:)/i);
  const regionDescription=matchOne(text,/Sobre a região\s+(.*?)(?=\s+Fale com a imobiliária|$)/i);
 
- const mediaUrls=[...new Set([
-  ...[...html.matchAll(/(?:src|data-src|data-lazy-src)=["']([^"']+)["']/gi)].map(m=>m[1]),
-  ...[...html.matchAll(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/gi)].map(m=>m[1])
- ].map(u=>u.startsWith("//")?"https:"+u:u).filter(u=>/^https?:\/\//i.test(u)&&/(kenlo|valuegaia|img\.|storage\.googleapis)/i.test(u)))].slice(0,50);
-
+ const rawMedia=[...html.matchAll(/<img\b([^>]*?)>/gi)].map(m=>{
+  const attrs=m[1];
+  const url=(attrs.match(/(?:src|data-src|data-lazy-src)=["']([^"']+)["']/i)??[])[1]??null;
+  const alt=(attrs.match(/alt=["']([^"']*)["']/i)??[])[1]??null;
+  return {url,alt};
+ }).filter((x:any)=>!!x.url);
+ const ogImage=(html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)??[])[1]??null;
+ if(ogImage)rawMedia.push({url:ogImage,alt:"Imagem principal do anúncio"});
+ const mediaItems=[...new Map(rawMedia.map((item:any)=>{
+  const url=item.url.startsWith("//")?"https:"+item.url:new URL(item.url,record.payload.detail_url).toString();
+  return [url,{url,alt:item.alt,media_type:/planta|floor.?plan|layout/i.test(item.alt??"")?"floor_plan":/fachada|perspectiva|render|maquete|implantação/i.test(item.alt??"")?"render":"photo"}];
+ })).values()].filter((item:any)=>/\.(?:jpe?g|png|webp|gif|avif)(?:[?#].*)?$/i.test(item.url)).slice(0,50);
+ const mediaUrls=mediaItems.map((item:any)=>item.url);
  const brokerName=matchOne(text,/(?:Fale com a imobiliária|Contato por WhatsApp)[\s\S]{0,450}?([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L} .'-]{4,90}(?:Corretor|Corretora|Imóveis|Imobiliária))/iu);
  const whatsappHref=[...html.matchAll(/href=["']([^"']*(?:wa\.me|api\.whatsapp)[^"']*)["']/gi)].map(m=>m[1]).find(x=>x.includes("phone=")||x.includes("wa.me"))??null;
  const whatsappPhone=whatsappHref?.match(/(?:phone=|wa\.me\/)(\+?\d{10,15})/i)?.[1]??null;
@@ -128,7 +136,7 @@ function parseDetail(html:string,record:any,observedAt:string){
   architect,tower_count:towerCount,floors_per_tower:floorsPerTower,unit_table_rows:unitRows,unit_table_row_count:unitRows.length,
   typology_text:typologyText,amenities,amenity_count:amenities.length,description:description?.slice(0,5000)??null,
   region_description:regionDescription?.slice(0,3000)??null,broker_name:brokerName,broker_whatsapp_url:whatsappHref,broker_whatsapp_phone:whatsappPhone,
-  developer_claim:developerClaim,media_urls:mediaUrls,media_count:mediaUrls.length,source_disclaimer:sourceDisclaimer,
+  developer_claim:developerClaim,media_urls:mediaUrls,media_items:mediaItems,media_count:mediaUrls.length,source_disclaimer:sourceDisclaimer,
   source_updated_label:updatedLabel,source_confidence:70,availability_status:"not_confirmed",
   observed_at:observedAt,html_length:html.length,text_excerpt:text.slice(0,8000)
  };
