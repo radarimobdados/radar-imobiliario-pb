@@ -72,17 +72,9 @@ Todas as 25 tabelas públicas estavam com RLS habilitado na auditoria de referê
 
 ## 5. Gate mínimo para corretor
 
-Um empreendimento só pode ser considerado pronto para atendimento comercial quando a view development_broker_readiness confirmar os requisitos mínimos, incluindo:
+A ficha interna de corretor é liberada quando development_broker_readiness confirma: (1) identidade partially_verified ou verified com last_verified_at preenchido; (2) endereço textual; (3) construtora vinculada; (4) ao menos um canal de contato; (5) ao menos uma tipologia. Preço, registro legal, coordenadas, POIs, mídia e estoque são alertas, não bloqueios da ficha. Preços devem permanecer datados e só podem ser apresentados como atuais se observados nos últimos 30 dias, confiança >=85 e fonte primária ou corretor responsável. A situação comercial do empreendimento é distinta do estoque individual.
 
-1. Identidade do empreendimento confirmada.
-2. Endereço e localização utilizáveis.
-3. Incorporadora identificada, com contato comercial.
-4. Referência legal/registro de incorporação quando aplicável.
-5. Etapa da obra documentada.
-6. Tipologias e áreas identificadas.
-7. Preço primário recente.
-8. Disponibilidade comercial confirmada por fonte primária recente.
-9. Evidências suficientes para sustentar as informações apresentadas.
+O catálogo público exige public_listing=true, sales_status available/limited, verification_status=verified, last_verified_at preenchido, endereço, contato comercial e evidência oficial atual do registro de incorporação com confiança >=90. A publicação de uma unidade individual exige observação de disponibilidade available vinculada à própria unidade, nos últimos 14 dias, confiança >=85 e fonte primária ou CRM de vendas autorizado.
 
 A situação individual de cada unidade é separada da disponibilidade geral do empreendimento. Não marcar todas as unidades como disponíveis só porque o empreendimento está vendendo.
 
@@ -159,3 +151,16 @@ Há 16 cron jobs ativos e 16 definições de agenda habilitadas após a reconcil
 - Corretores e administradores usam superfícies internas após autenticação e autorização de papel.
 - Nunca expor candidatos, evidências internas ou contatos privados no catálogo público.
 - Preservar histórico e não apagar observações antigas quando preço ou estoque mudar.
+
+
+## 10. Política aprovada e estado atualizado — 13/12/2026
+
+- Identidade parcialmente verificada libera uso interno se houver data de verificação; identidade plenamente verificada continua obrigatória para publicação pública.
+- Registro legal pendente é alerta para o corretor e bloqueio para o catálogo público.
+- Preço não bloqueia ficha interna; qualquer preço exibido precisa carregar data e fonte. Sem observação primária recente (30 dias, confiança >=85), não apresentar como atual.
+- Estoque é separado por unidade. Status geral do empreendimento não preenche nem comprova o estoque de apartamentos/casas individuais.
+- Endereço textual identificado libera ficha interna; coordenadas e POIs são enriquecimento.
+- Ficha interna exige identidade parcial ou plena validada, endereço, construtora vinculada, contato e tipologia.
+- Catálogo público exige identidade plenamente verificada, status comercial available/limited, endereço, contato e registro de incorporação oficialmente verificado (confiança >=90).
+- View adicional `development_unit_publication_readiness` exige disponibilidade individual `available` nos últimos 14 dias, confiança >=85 e fonte primária/CRM autorizado.
+- Teste pós-migração: 18/25 fichas internas prontas; 0/25 publicáveis; 0/119 unidades com estoque individual confirmado nos critérios.
