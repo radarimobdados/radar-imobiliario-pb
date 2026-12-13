@@ -51,6 +51,9 @@ function parseDetail(html:string){
  const lat=coords?Number(coords[1]):null, lon=coords?Number(coords[2]):null;
  const stage=/em construção|em obras|obra em andamento/i.test(text)?"under_construction":/pronto para morar|concluído|entregue/i.test(text)?"completed":null;
  const title=clean((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)??[])[1]??"");
+ const updatedLabel=(title+" "+text).match(/Atualizado há (\d+) dias?/i)?.[0]??null;
+ const updatedDays=updatedLabel?Number((updatedLabel.match(/(\d+)/)??[])[1]):null;
+ const sourceUpdatedAt=updatedDays!==null?new Date(Date.now()-updatedDays*86400000).toISOString():null;
  const reportedStockTotal=stocks.length?stocks[stocks.length-1]:null;
  const firstPrice=numberBR((text.match(/A partir de\s*R\$\s*([\d.,]+)/i)??[])[1])??(unitTypes.map(x=>x.last_reported_price).filter((x:any)=>x!==null).sort((a:number,b:number)=>a-b)[0]??null);
  return {title,source_updated_label:updatedLabel,source_updated_at:sourceUpdatedAt,text_excerpt:text.slice(0,10000),configuration_excerpt:configText.slice(0,5000),total_units:totalUnits,total_towers:towers,floors_per_tower:floors,apartments_per_floor:apartmentsPerFloor,estimated_delivery_date:delivery,launch_date:launch,address,postal_code:postal,neighborhood,latitude:lat,longitude:lon,construction_stage:stage,reported_stock_total:reportedStockTotal,starting_price:firstPrice,unit_types:unitTypes};
