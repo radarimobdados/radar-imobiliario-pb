@@ -43,7 +43,7 @@ class MonthlyImportTests(unittest.TestCase):
             type("RemoteItem", (), {"name": "Empresas0.zip", "href": "https://example.test/c", "size_bytes": 100, "modified": None})(),
         ]
 
-        def fake_download(item, target, token):
+        def fake_download(item, target, token, **kwargs):
             with zipfile.ZipFile(target, "w") as archive:
                 if item.name.startswith("Estabelecimentos"):
                     archive.writestr("ESTABELE", ";".join(self.establishment_row()) + "\\n")
