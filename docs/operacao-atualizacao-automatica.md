@@ -67,3 +67,16 @@ O banco também possui cadastro estruturado de aprovações/licenças, históric
 A documentação anterior descrevia uma agenda semanal RFB, mas isso foi desativado para evitar importação nacional indiscriminada. O estado real da branch `main` prevalece: o workflow `.github/workflows/radar-weekly-source-refresh.yml` é manual-only. A cadência semanal do produto é um requisito futuro para conectores de descoberta imobiliária, não uma rotina ativa hoje.
 
 O PNLA/MMA foi cadastrado como fonte candidata. O serviço oficial informa que qualquer pessoa pode consultar sem cadastro dados básicos de licenciamento; a aplicação de pesquisa carrega em iframe e depende de JavaScript/Vaadin. A cobertura específica da Paraíba e uma API/endpoint de dados acessível ao worker ainda não foram comprovadas. Portanto, o conector PNLA permanece `planned`, sem cron e desativado.
+
+
+## CRECI 360° — verificação pública e indicadores incorporados (12/12/2026)
+
+A página pública do CRECI-PB disponibiliza PDFs mensais do Índice CRECI 360° e deixa explícito que a versão completa é exclusiva para corretores inscritos. O Radar utiliza apenas notícia e relatório PDF publicamente acessíveis, sem acessar ou contornar a área restrita.
+
+- Edição setembro/2026: https://creci-pb.gov.br/wp-content/uploads/2026/11/Indice-CRECI-360_setembro_2026.pdf
+- Edição outubro/2026: https://creci-pb.gov.br/wp-content/uploads/2026/12/Indice-CRECI-360_outubro_2026.pdf
+- Página de edições: https://creci-pb.gov.br/indicecreci360/
+
+Foram registrados indicadores públicos agregados de setembro e outubro/2026 em `market_indicator_observations`, com URL, período de referência, confiança e metadata para preservar geografia e escopo. Outubro/2026: base do painel João Pessoa/Cabedelo com 179 construtoras, 401 empreendimentos e 8.982 unidades; resumo com 367 lançamentos e 346 vendas. A página municipal de João Pessoa discrimina 282 vendas e VGV mensal de R$ 199,31 milhões. Quando o PDF não permite atribuição municipal inequívoca, o dado é mantido como agregado João Pessoa + Cabedelo. Unidades da base não equivalem a estoque disponível; contagem de lançamentos não é cadastro individual de projetos.
+
+A fonte continua inativa para coleta automática. O conector não tem cron até validação de termos, teste repetível de extração e regras de uso. O acesso completo restrito nunca será automatizado. Indicadores públicos podem ser incorporados manualmente com proveniência; a automação futura deve monitorar apenas arquivos e notícias públicos.
