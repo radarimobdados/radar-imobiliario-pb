@@ -21,6 +21,9 @@ function extractHeadings(html:string):string[]{
  const found=[...html.matchAll(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/gi)].map(m=>cleanHtml(m[1]));
  return [...new Set(found)].filter(x=>x.length>=4&&!BLACKLIST.has(x.toLowerCase())&&x.length<=120).slice(0,80);
 }
+function isProjectHeading(value:string):boolean {
+ return /(residencial|residence|resort|flats|home|club|park|inspire|eleve|life|sunflower|recanto|harmony|uniq|trend|gerson|mandriani|leidson|n[oó]z|space|heron|village|skyville|sierra|concept|prestige|vitta|alpha|mirante|zuhaus|uni\\s*501|campina\\s+residence|vibe|jardins)/i.test(value);
+}
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
  if(req.method!=="POST") return new Response(JSON.stringify({ok:false,error:"Method not allowed"}),{status:405,headers:cors});
