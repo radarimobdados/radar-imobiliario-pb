@@ -42,7 +42,7 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ ok: true, skipped: true, reason: "Weekly refresh already completed in the last six days." }), { status: 200, headers: cors });
     }
     const { data: municipality, error: municipalityError } = await admin
-      .from("municipalities").select("id").eq("ibge_code","2504009").single();
+      .from("municipalities").select("id").eq("name","Campina Grande").eq("state_code","PB").single();
     if (municipalityError || !municipality) throw new Error("Município Campina Grande não cadastrado.");
 
     const { data: run, error: runError } = await admin.from("collection_runs")
