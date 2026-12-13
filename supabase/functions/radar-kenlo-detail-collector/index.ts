@@ -13,7 +13,11 @@ function cleanHtml(value:string):string {
 }
 function toNumber(value:string|null|undefined):number|null {
  if(!value)return null;
- const normalized=value.replace(/[^\d,.-]/g,"").replace(/\./g,"").replace(",",".");
+ let normalized=value.replace(/[^\d,.-]/g,"");
+ if(normalized.includes(",")&&normalized.includes("."))normalized=normalized.replace(/\./g,"").replace(",",".");
+ else if(normalized.includes(","))normalized=normalized.replace(",",".");
+ else if(normalized.split(".").length>2)normalized=normalized.replace(/\./g,"");
+ else if(normalized.includes(".")&&normalized.split(".")[1].length===3)normalized=normalized.replace(/\./g,"");
  const n=Number(normalized);
  return Number.isFinite(n)?n:null;
 }
@@ -45,15 +49,17 @@ function parseDetail(html:string,record:any,observedAt:string){
   statusLower.includes("futuro")||statusLower.includes("breve")||statusLower.includes("pré")||statusLower.includes("planta")?"pre_launch":
   statusLower==="lançamento"?"launch":catalog.claimed_stage??null;
 
- const locationClaim=matchOne(text,/Localização\s+(.+?)(?=\s+Características|\s+Condomínio|\s+Sobre a região)/i);
- const streetMatches=[...text.matchAll(/\bRua\s+([\p{L}\d]+\.?(?:\s+[\p{L}\d]+\.?){1,8})/gu)].map(m=>"Rua "+m[1].trim().replace(/\s+/g," ")).filter(x=>!/(asfaltada|pavimentada|principal|acesso|lazer|circulação)/i.test(x));
+ const rawLocation=matchOne(text,/Localização\s+(.+?)(?=\s+Características|\s+Condomínio|\s+Sobre a região)/i);
+ const validAddress=(value:string|null)=>!!value&&/(?:^|\s)(Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada|BR-\d+)/i.test(value);
+ const locationHeading=validAddress(rawLocation)?rawLocation:null;
+ const footerLocation=matchOne(text,/anúncio publicitário:[\s\S]{0,350}?\s+na\s+((?:Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada|BR-[^ ]+)[\s\S]{0,110}?)(?=\s+\.\s+O Kenlo Portal)/i);
+ const locationClaim=locationHeading??(validAddress(footerLocation)?footerLocation:null);
+ const streetMatches=[...text.matchAll(/\b(?:Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada)\s+([\p{L}\d]+\.?(?:\s+[\p{L}\d]+\.?){1,8})/gu)].map(m=>m[0].trim().replace(/\s+/g," ")).filter(x=>!/(asfaltada|pavimentada|principal|acesso|lazer|circulação)/i.test(x));
  const streetClaims=[...new Set(streetMatches)];
- const locationStreetMatch=locationClaim?.match(/\bRua\s+([\p{L}\d]+\.?(?:\s+[\p{L}\d]+\.?){1,8})/u);
- const locationStreet=locationStreetMatch?("Rua "+locationStreetMatch[1].trim().replace(/\s+/g," ")):null;
+ const locationStreet=locationClaim?.match(/\b(?:Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada)\s+[\p{L}\d]+\.?(?:\s+[\p{L}\d]+\.?){1,8}/u)?.[0]?.trim()??null;
  const normalizedStreet=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
  const addressConflict=!!locationStreet&&streetClaims.some(s=>normalizedStreet(s)!==normalizedStreet(locationStreet));
- const addressClaims=[...new Set([locationClaim,...streetClaims].filter(Boolean))];
-
+ const addressClaims=[...new Set([locationHeading,footerLocation,...streetClaims].filter(Boolean))];
  const areaRange=matchRange(text,["Área útil","Área bruta"])??(()=>{const m=text.match(/(\d+(?:[.,]\d+)?)\s*a\s*(\d+(?:[.,]\d+)?)\s*m²/i);return m?[toNumber(m[1])!,toNumber(m[2])!]:null;})();
  const bedrooms=matchRange(text,["Quartos"])??(()=>{const m=text.match(/(\d+)\s*a\s*(\d+)\s+Quartos/i);return m?[Number(m[1]),Number(m[2])]:null;})();
  const suites=matchRange(text,["Suítes","Suites"]);
@@ -113,7 +119,7 @@ function parseDetail(html:string,record:any,observedAt:string){
  return {
   listing_id:listingId,project_name:record.payload?.candidate_name??title,detail_url:record.payload?.detail_url??null,
   detail_page_title:title,advertised_status:advertisedStatus,claimed_stage:claimedStage,
-  location_claim:locationClaim,address_claims:addressClaims,address_conflict:addressConflict,street_claims:streetClaims,
+  location_claim:locationClaim,location_heading_claim:locationHeading,advertisement_address_claim:footerLocation,address_claims:addressClaims,address_conflict:addressConflict,street_claims:streetClaims,
   area_m2:areaRange,bedrooms,suites,bathrooms,parking,price_min_brl:priceMin,price_status:priceMin?"starting_from":"sob_consulta",
   registry_number:registryNumber,delivery_estimate:deliveryEstimate,payment_terms:paymentTerms,correction_terms:correctionTerms,
   architect,tower_count:towerCount,floors_per_tower:floorsPerTower,unit_table_rows:unitRows,unit_table_row_count:unitRows.length,
@@ -169,7 +175,8 @@ Deno.serve(async(req:Request)=>{
      const html=await response.text();
      const observedAt=new Date().toISOString();
      const payload=parseDetail(html,record,observedAt);
-     const payloadHash=await sha256(JSON.stringify(payload));
+     const {observed_at,source_updated_label,html_length,text_excerpt,...stablePayload}=payload;
+     const payloadHash=await sha256(JSON.stringify(stablePayload));
      const listingId=record.external_id.replace("kenlo:","");
      const {data:upsertResult,error:upsertError}=await admin.rpc("radar_upsert_kenlo_detail_record",{
       p_source_id:source.id,p_candidate_id:record.candidate_id,p_listing_id:listingId,p_source_url:url,p_payload:payload,p_payload_hash:payloadHash
