@@ -53,3 +53,10 @@ A cadência semanal é para descobrir alterações. A carga cadastral da Receita
 - O workflow semanal foi incluído na branch padrão e a execução automática está configurada.
 - A primeira execução real confirmou que os três secrets estão disponíveis, mas a rota WebDAV antiga retornou HTTP 404. A raiz foi corrigida para `/public.php/webdav/` e os testes foram ajustados; executar novamente manualmente para validar o endpoint real.
 - Não considerar a coleta RFB concluída até uma execução manual terminar com sucesso e `collection_runs`/`companies`/`raw_records` confirmarem a gravação.
+
+
+## Painéis, aprovações e indicadores
+
+As views operacionais de BI foram criadas para o Flutter: `app_dashboard_overview`, `app_municipality_market_summary`, `app_source_monitoring`, `app_offer_freshness`, `app_market_price_benchmarks`, `app_lead_pipeline_summary`, `app_development_data_quality` e `app_market_indicator_latest`. São views `security_invoker`, restritas à equipe autenticada.
+
+O banco também possui cadastro estruturado de aprovações/licenças, histórico de eventos de aprovação, parcelas/terrenos e séries temporais de indicadores de mercado. O catálogo de indicadores foi pré-cadastrado sem observações artificiais. Nenhum índice, preço ou taxa deve ser apresentado como atual sem uma observação rastreável.
