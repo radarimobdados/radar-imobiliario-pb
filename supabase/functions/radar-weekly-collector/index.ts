@@ -117,9 +117,10 @@ Deno.serve(async (req: Request) => {
   if (req.method!=="POST") return new Response(JSON.stringify({ok:false,error:"Method not allowed"}),{status:405,headers:cors});
   const started=new Date().toISOString(); let runId:string|null=null; let sourceId:string|null=null;
   try {
-    const {data:source,error:sourceError}=await admin.from("data_sources").select("id,last_success_at,last_attempt_at").eq("name","OpenStreetMap Overpass API").single();
+    const {data:source,error:sourceError}=await admin.from("data_sources").select("id,enabled,last_success_at,last_attempt_at").eq("name","OpenStreetMap Overpass API").single();
     if(sourceError||!source) throw new Error("Fonte OpenStreetMap não cadastrada.");
     sourceId=source.id;
+    if(source.enabled===false) return new Response(JSON.stringify({ok:false,skipped:true,reason:"Coleta suspensa por bloqueio permanente do provedor Overpass; não serão feitas novas chamadas."}),{status:410,headers:cors});
     if(source.last_success_at && Date.now()-new Date(source.last_success_at).getTime()<24*3600000)
       return new Response(JSON.stringify({ok:true,skipped:true,reason:"Coleta semanal já concluída."}),{status:200,headers:cors});
     if(source.last_attempt_at && Date.now()-new Date(source.last_attempt_at).getTime()<24*3600000)
