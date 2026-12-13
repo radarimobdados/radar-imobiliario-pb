@@ -48,7 +48,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         } catch (_) {}
       }
       final rows = await client.from('app_radar_city_summary')
-          .select().order('municipality_name');
+          .select().eq('municipality_name', 'Campina Grande').order('municipality_name');
       _cities = List<Map<String, dynamic>>.from(rows);
     } catch (e) {
       _error = 'Os indicadores internos dependem de uma sessão com perfil autorizado.';
@@ -73,7 +73,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(height: 5),
               const Text('Visão geral', style: TextStyle(fontSize: 29, fontWeight: FontWeight.w900)),
               const SizedBox(height: 6),
-              const Text('Inteligência de imóveis novos para venda na Paraíba.', style: TextStyle(color: Color(0xFF91A4BE))),
+              const Text('Inteligência de imóveis novos para venda em Campina Grande–PB.', style: TextStyle(color: Color(0xFF91A4BE))),
               const SizedBox(height: 24),
               if (_loading)
                 const LinearProgressIndicator()
@@ -90,7 +90,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     mainAxisSpacing: 12,
                     childAspectRatio: count == 1 ? 3.1 : 1.7,
                     children: [
-                      _Metric('Candidatos', _candidates, 'Descobertas nas cinco cidades', Icons.travel_explore, const Color(0xFF54B5FF)),
+                      _Metric('Candidatos', _candidates, 'Descobertas em Campina Grande', Icons.travel_explore, const Color(0xFF54B5FF)),
                       _Metric('Em revisão', _pending, 'Aguardando validação', Icons.fact_check_outlined, const Color(0xFFFFB74D)),
                       _Metric('Empreendimentos', _developments, '$_verified com verificação documental', Icons.apartment, const Color(0xFF27C7D8)),
                       _Metric('Unidades declaradas', _units, '$_offers ofertas individualizadas', Icons.home_work_outlined, const Color(0xFFB49AFF)),
@@ -99,7 +99,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 }),
                 const SizedBox(height: 18),
                 _Panel(
-                  title: 'Cobertura por município',
+                  title: 'Campina Grande — acompanhamento',
                   icon: Icons.map_outlined,
                   child: Column(children: _cities.map((row) {
                     final city = row['municipality_name'] as String? ?? 'Município';
