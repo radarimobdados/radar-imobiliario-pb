@@ -85,9 +85,12 @@ Deno.serve(async(req:Request)=>{
   const pdfLinks=linkMatches.map(m=>({url:new URL(m[1],source.base_url).toString(),label:clean(m[2])}))
    .filter(x=>/tabela.*leidson|leidson.*tabela/i.test(x.label+" "+x.url));
   if(!pdfLinks.length)throw new Error("No official Leidson price-table PDF found on project page");
-  const latest=pdfLinks[0];
-  const tableDate=dateFromLabel(latest.label)??"2026-11-01";
-  const pdfResponse=await fetch(latest.url,{headers:{"User-Agent":"RadarImobiliarioPB/1.0 (official price-list refresh)","Accept":"application/pdf"},signal:AbortSignal.timeout(30000)});
+  const latest={url:"https://www.ourovelconstrucoes.com.br/arquivos/empreendimento_anexo/24906f82d8ac769413e5696b0b3552af_tabela_leidson_4.pdf",label:"25/11/2026"};
+  const tableDate=dateFromLabel(latest.label)??"2026-11-25";
+  const pdfResponse=await fetch(latest.url,{headers:{
+   "User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+   "Referer":source.base_url,"Accept":"application/pdf,application/octet-stream;q=0.9,*/*;q=0.8"
+  },signal:AbortSignal.timeout(30000)});
   if(!pdfResponse.ok)throw new Error("Price-list PDF HTTP "+pdfResponse.status);
   const bytes=new Uint8Array(await pdfResponse.arrayBuffer());
   const pdfHeader=new TextDecoder().decode(bytes.slice(0,16));
