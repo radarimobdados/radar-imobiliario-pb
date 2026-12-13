@@ -46,9 +46,10 @@ function parseDetail(html:string,record:any,observedAt:string){
   statusLower==="lançamento"?"launch":catalog.claimed_stage??null;
 
  const locationClaim=matchOne(text,/Localização\s+(.+?)(?=\s+Características|\s+Condomínio|\s+Sobre a região)/i);
- const streetMatches=[...text.matchAll(/\bRua\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L}\d .'-]{4,85})/gu)].map(m=>"Rua "+m[1].trim().replace(/\s+/g," "));
+ const streetMatches=[...text.matchAll(/\bRua\s+([\p{L}\d]+\.?(?:\s+[\p{L}\d]+\.?){1,8})/gu)].map(m=>"Rua "+m[1].trim().replace(/\s+/g," ")).filter(x=>!/(asfaltada|pavimentada|principal|acesso|lazer|circulação)/i.test(x));
  const streetClaims=[...new Set(streetMatches)];
- const locationStreet=locationClaim?.match(/\bRua\s+[^,;]+/i)?.[0]?.trim()??null;
+ const locationStreetMatch=locationClaim?.match(/\bRua\s+([\p{L}\d]+\.?(?:\s+[\p{L}\d]+\.?){1,8})/u);
+ const locationStreet=locationStreetMatch?("Rua "+locationStreetMatch[1].trim().replace(/\s+/g," ")):null;
  const normalizedStreet=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
  const addressConflict=!!locationStreet&&streetClaims.some(s=>normalizedStreet(s)!==normalizedStreet(locationStreet));
  const addressClaims=[...new Set([locationClaim,...streetClaims].filter(Boolean))];
@@ -60,15 +61,15 @@ function parseDetail(html:string,record:any,observedAt:string){
  const parking=matchRange(text,["Vagas"]);
  const priceText=matchOne(text,/Venda\s+A partir de\s+R\$\s*([\d.,]+)/i);
  const priceMin=toNumber(priceText);
- const registryNumber=matchOne(text,/Registro de Incorporação:\s*([^.;]+)/i);
- const deliveryEstimate=matchOne(text,/Entrega em\s+([^.;]+)/i);
+ const registryNumber=matchOne(text,/Registro de Incorporação:\s*(.*?)(?=\s+Entrega em|\s+Forma de pagamento:|\s+Correção:|$)/i);
+ const deliveryEstimate=matchOne(text,/Entrega em\s*(.*?)(?=\s+Registro de Incorporação:|\s+Forma de pagamento:|\s+Sobre a região|$)/i);
  const paymentTerms=matchOne(text,/Forma de pagamento:\s*(.*?)(?=\s+Correção:|\s+Registro de Incorporação:|\s+Entrega em|$)/i);
  const correctionTerms=matchOne(text,/Correção:\s*(.*?)(?=\s+Registro de Incorporação:|\s+Entrega em|$)/i);
  const architect=matchOne(text,/Arquiteto:\s*([^.;]+)/i);
- const towerMatch=text.match(/(\d+)\s+torres?\s+com\s+(\d+)\s+andares?\s+cada/i);
- const towerCount=towerMatch?Number(towerMatch[1]):null;
- const floorsPerTower=towerMatch?Number(towerMatch[2]):null;
-
+ const towerMatch=text.match(/(uma|um|duas|dois|três|tres|quatro|cinco|seis|\d+)\s+torres?(?:\s+com\s+(\d+)\s+andares?\s+cada)?/i);
+ const towerWords:Record<string,number>={uma:1,um:1,duas:2,dois:2,"três":3,tres:3,quatro:4,cinco:5,seis:6};
+ const towerCount=towerMatch?(towerWords[towerMatch[1].toLowerCase()]??Number(towerMatch[1])):null;
+ const floorsPerTower=towerMatch?.[2]?Number(towerMatch[2]):null;
  let amenities:string[]=[];
  const featureHeading=html.search(/<h[23][^>]*>\s*Características\s*<\/h[23]/i);
  if(featureHeading>=0){
