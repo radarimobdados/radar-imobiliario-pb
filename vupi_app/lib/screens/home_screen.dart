@@ -62,7 +62,10 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           if (user == null)
             TextButton(
-              onPressed: () => Navigator.of(context).pushNamed(AuthScreen.routeName),
+              onPressed: () async {
+                await Navigator.of(context).pushNamed(AuthScreen.routeName);
+                if (mounted) setState(() {});
+              },
               child: const Text('Entrar'),
             )
           else
