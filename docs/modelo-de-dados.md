@@ -122,7 +122,7 @@ As views usam `security_invoker`. As views operacionais/BI são restritas a usu�
 ## Situação dos dados no último inventário
 
 - 5 municípios cadastrados.
-- 29 fontes cadastradas; somente a Receita Federal está ativa como fonte de dados cadastrais.
+- 35 fontes cadastradas; somente a Receita Federal está ativa como fonte de dados cadastrais. As seis fontes de indicadores (BCB, FGV IBRE, Sinduscon-PB, IBGE, ABECIP e FipeZAP) estão catalogadas, mas não ativadas.
 - 30 endpoints; 1 habilitado.
 - 27 conectores catalogados; apenas o conector RFB marcado como pronto.
 - 93 candidatos aguardando revisão.
