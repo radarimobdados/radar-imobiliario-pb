@@ -20,7 +20,7 @@ Deno.serve(async (req: Request) => {
   if (authError || authorized !== true) return json({ error: "unauthorized" }, 401);
 
   const requestedIbge = req.headers.get("x-radar-municipality-ibge") ?? "";
-  if (!/^25\\d{5}$/.test(requestedIbge)) return json({ error: "municipality_ibge_required" }, 400);
+  if (!(requestedIbge.length === 7 && requestedIbge.startsWith("25") && /^\\d+$/.test(requestedIbge))) return json({ error: "municipality_ibge_required" }, 400);
 
   const { data: endpoints, error } = await admin.from("source_endpoints")
     .select("id,source_id,code,endpoint_url,access_notes,sources!inner(code,permission_status,is_active)")
