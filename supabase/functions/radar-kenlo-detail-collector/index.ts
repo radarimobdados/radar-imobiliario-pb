@@ -133,11 +133,14 @@ function parseDetail(html:string,record:any,observedAt:string){
   return [url,{url,alt:item.alt,media_type:/planta|floor.?plan|layout/i.test(item.alt??"")?"floor_plan":/fachada|perspectiva|render|maquete|implantação/i.test(item.alt??"")?"render":"photo"}];
  })).values()].filter((item:any)=>/\.(?:jpe?g|png|webp|gif|avif)(?:[?#].*)?$/i.test(item.url)).slice(0,50);
  const mediaUrls=mediaItems.map((item:any)=>item.url);
- const brokerName=matchOne(text,/Contato por WhatsApp\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L} .'-]{4,90}(?:Corretor|Corretora|Imóveis|Imobiliária))/iu)
-  ??matchOne(text,/Fale com a imobiliária\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L} .'-]{4,90}(?:Corretor|Corretora|Imóveis|Imobiliária))/iu);
+ const contactIndex=text.toLowerCase().lastIndexOf("contato por whatsapp");
+ const contactWindow=contactIndex>=0?text.slice(contactIndex,contactIndex+180):"";
+ const brokerName=matchOne(contactWindow,/Contato por WhatsApp\s*[:\-]?\s*([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L} .'-]{4,70}?)(?=\s+Unidades|\s+Andares|\s+Tipo|$)/iu);
  const whatsappHref=[...html.matchAll(/href=["']([^"']*(?:wa\.me|api\.whatsapp)[^"']*)["']/gi)].map(m=>m[1]).find(x=>x.includes("phone=")||x.includes("wa.me"))??null;
- const hrefPhone=whatsappHref?.match(/(?:phone=|wa\.me\/)(\+?\d{10,15})/i)?.[1]??null;
+ const hrefPhone=whatsappHref?.match(/(?:phone=|wa.me\/)(\+?\d{10,15})/i)?.[1]??null;
  const phoneText=matchOne(text,/(?:WhatsApp|Whatsapp|Fala comigo pelo|contato pelo WhatsApp)[\s\S]{0,30}?(?:\+?55\s*)?(\(?\d{2}\)?\s*(?:9?\d{4,5})[-.\s]?\d{4})/i);
+ const shortPhone=matchOne(text,/(?:Fala comigo pelo|WhatsApp)\s*(\d{4,5}[-.\s]?\d{4})/i);
+ const brokerPhoneClaim=phoneText??shortPhone;
  const phoneDigits=phoneText?.replace(/\D/g,"")??null;
  const whatsappPhone=hrefPhone??(phoneDigits&&phoneDigits.length>=10?(phoneDigits.startsWith("55")?phoneDigits:"55"+phoneDigits):null);
  const sourceDisclaimer=/não garante a precisão ou veracidade|responsabilidade da imobiliária/i.test(text);
@@ -151,7 +154,7 @@ function parseDetail(html:string,record:any,observedAt:string){
   registry_number:registryNumber,matricula_number:matriculaNumber,delivery_estimate:deliveryEstimate,payment_terms:paymentTerms,correction_terms:correctionTerms,
   architect,tower_count:towerCount,floors_per_tower:floorsPerTower,unit_table_rows:unitRows,unit_table_row_count:unitRows.length,
   typology_text:typologyText,amenities,amenity_count:amenities.length,description:description?.slice(0,5000)??null,
-  region_description:regionDescription?.slice(0,3000)??null,broker_name:brokerName,broker_phone_claim:phoneText,broker_whatsapp_url:whatsappHref,broker_whatsapp_phone:whatsappPhone,
+  region_description:regionDescription?.slice(0,3000)??null,broker_name:brokerName,broker_phone_claim:brokerPhoneClaim,broker_whatsapp_url:whatsappHref,broker_whatsapp_phone:whatsappPhone,
   developer_claim:developerClaim,media_urls:mediaUrls,media_items:mediaItems,media_count:mediaUrls.length,source_disclaimer:sourceDisclaimer,
   source_updated_label:updatedLabel,source_confidence:70,availability_status:"not_confirmed",
   observed_at:observedAt,html_length:html.length,text_excerpt:text.slice(0,8000)
