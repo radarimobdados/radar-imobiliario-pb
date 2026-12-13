@@ -49,7 +49,7 @@ Deno.serve(async(req:Request)=>{
   const results:any[]=[];
   for(const source of (sources??[])){
    if(!force&&source.last_success_at&&Date.now()-new Date(source.last_success_at).getTime()<24*3600000){results.push({source:source.name,skipped:"weekly cooldown"});continue;}
-   if(!force&&source.last_attempt_at&&Date.now()-new Date(source.last_attempt_at).getTime()<12*3600000{results.push({source:source.name,skipped:"attempt cooldown"});continue;}
+   if(!force&&source.last_attempt_at&&Date.now()-new Date(source.last_attempt_at).getTime()<12*3600000){results.push({source:source.name,skipped:"attempt cooldown"});continue;}
    const attemptCutoff=new Date(Date.now()-12*3600000).toISOString();
    const {data:claimedSource,error:claimError}=await admin.from("data_sources").update({last_attempt_at:now}).eq("id",source.id).or("last_attempt_at.is.null,last_attempt_at.lt."+attemptCutoff).select("id").maybeSingle();
    if(claimError)throw claimError;
