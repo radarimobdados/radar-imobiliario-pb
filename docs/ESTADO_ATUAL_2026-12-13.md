@@ -136,5 +136,27 @@ Decisões aprovadas:
 - **Localização:** endereço textual identificado é suficiente para ficha interna; coordenadas e POIs são enriquecimento, não bloqueio.
 - **Gate interno do corretor:** identidade interna validada, endereço, construtora vinculada, canal de contato e pelo menos uma tipologia.
 - **Gate público:** public_listing=true, sales_status available/limited, identidade verified, last_verified_at, endereço, contato da construtora e documento oficial de incorporação verificado.
-- **Resultado após migração:** 18/25 fichas internas prontas; 0/25 empreendimentos publicados; 0/119 unidades individualmente publicáveis. Os 7 restantes falham em identidade interna (7), vínculo da construtora (6), contato (6) e tipologia (1), com sobreposição.
+- **Resultado após migração:** 16/25 fichas internas prontas após simplificação do gate; 0/25 empreendimentos publicados; 0/119 unidades individualmente publicáveis. Os 7 restantes falham em identidade interna (7), vínculo da construtora (6), contato (6) e tipologia (1), com sobreposição.
 - **Avisos não bloqueantes atuais:** coordenadas (22), POIs em 1 km (22), preço primário recente (20), documento legal verificado (18), disponibilidade primária recente (18), preço observado em 30 dias (15), referência legal informada (15), entrega (14), situação comercial (13), observação de disponibilidade em 14 dias (11), mídia (11), bairro (9) e amenidades (7).
+
+
+## Regra operacional simplificada — ajuste aprovado em 13/12/2026
+
+A ficha interna de empreendimento para o corretor tem somente dois requisitos mínimos:
+1. Identidade `partially_verified` ou `verified`, com `last_verified_at` preenchido.
+2. Bairro conhecido (`neighborhood`).
+
+Endereço completo, construtora/contato, tipologia, mídia, registro legal, amenidades, POIs, coordenadas exatas, preço recente e data de entrega não bloqueiam a ficha. Quando ausentes, o aplicativo deve exibir **“Não informado”**, sem inventar dados.
+
+O preço exibido é sempre a observação mais recente disponível, sem corte de 30 dias e sem exigir fonte primária para aparecer. A interface deve exibir valor, data da observação e fonte; a idade do preço não deve ser escondida nem tratada como confirmação de preço vigente. O histórico de preços é preservado.
+
+Coordenadas aproximadas podem ser usadas futuramente quando houver uma referência geográfica justificável para o bairro; devem ser identificadas como aproximadas. Não atribuir coordenadas fictícias ou simplesmente usar um ponto aleatório. O bairro é o requisito mínimo de localização.
+
+Disponibilidade continua separada por unidade: ausência de estoque individual não bloqueia a ficha do empreendimento e jamais deve ser convertida em “disponível”. O gate público e a verificação legal pública permanecem separados do gate interno do corretor.
+
+Teste após o ajuste:
+- 25 empreendimentos avaliados.
+- 16 passam no gate interno (identidade parcial/plena validada + bairro).
+- 9 não passam: 7 ainda não têm identidade interna validada e 2 não têm bairro informado.
+- 12 das 16 fichas liberadas têm preço observado; 4 devem mostrar “Preço não informado”.
+- A view expõe o preço mais recente com data, tipo, moeda, confiança, URL e nome da fonte.
