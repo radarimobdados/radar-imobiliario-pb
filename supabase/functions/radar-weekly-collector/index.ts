@@ -11,6 +11,31 @@ const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession
 const MUNICIPAL_CODE = "2504009";
 const IBGE_MUNICIPAL_MESH = "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/2504009";
 
+function decodeXml(value:string):string {
+  return value.replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&apos;|&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#0*38;|&#x26;/gi,"&");
+}
+function parseOverpassXml(xml:string):any[] {
+  const out:any[]=[];
+  const re=/<(node|way|relation)\b([^>]*)>([\s\S]*?)<\/\1>|<(node|way|relation)\b([^>]*)\/>/gi;
+  for(const m of xml.matchAll(re)){
+    const type=m[1]??m[4], attrs=m[2]??m[5]??"", inner=m[3]??"";
+    const attrMap:any={};
+    for(const a of attrs.matchAll(/([\w:]+)="([^"]*)"/g)) attrMap[a[1]]=decodeXml(a[2]);
+    const tags:any={};
+    for(const t of inner.matchAll(/<tag\b([^>]*)\/?>/gi)){
+      const ta:any={}; for(const a of t[1].matchAll(/([\w:]+)="([^"]*)"/g)) ta[a[1]]=decodeXml(a[2]);
+      if(ta.k) tags[ta.k]=ta.v??"";
+    }
+    const centerMatch=inner.match(/<center\b([^>]*)\/?>/i);
+    let center:any=undefined;
+    if(centerMatch){const ca:any={};for(const a of centerMatch[1].matchAll(/([\w:]+)="([^"]*)"/g))ca[a[1]]=a[2];if(ca.lat&&ca.lon)center={lat:Number(ca.lat),lon:Number(ca.lon)};}
+    const el:any={type,id:Number(attrMap.id),tags};
+    if(type==="node"){el.lat=Number(attrMap.lat);el.lon=Number(attrMap.lon);}
+    else if(center)el.center=center;
+    if(el.id&&Object.keys(tags).length)out.push(el);
+  }
+  return out;
+}
 function classify(t: Record<string,string>): [string,string] | null {
   const a=t.amenity??"", s=t.shop??"", l=t.leisure??"", sp=t.sport??"", p=t.public_transport??"", tourism=t.tourism??"";
   if (["kindergarten","childcare"].includes(a)) return ["education","daycare"];
@@ -79,7 +104,7 @@ Deno.serve(async (req: Request) => {
     const {data:source,error:sourceError}=await admin.from("data_sources").select("id,last_success_at,last_attempt_at").eq("name","OpenStreetMap Overpass API").single();
     if(sourceError||!source) throw new Error("Fonte OpenStreetMap não cadastrada.");
     sourceId=source.id;
-    if(source.last_success_at && Date.now()-new Date(source.last_success_at).getTime()<6*86400000)
+    if(source.last_success_at && Date.now()-new Date(source.last_success_at).getTime()<24*3600000)
       return new Response(JSON.stringify({ok:true,skipped:true,reason:"Coleta semanal já concluída."}),{status:200,headers:cors});
     if(source.last_attempt_at && Date.now()-new Date(source.last_attempt_at).getTime()<24*3600000)
       return new Response(JSON.stringify({ok:true,skipped:true,reason:"Tentativa realizada nas últimas 24 horas."}),{status:200,headers:cors});
@@ -106,18 +131,23 @@ Deno.serve(async (req: Request) => {
     if(boundarySaveError) throw boundarySaveError;
     const query=makeOverpassQuery(bounds);
     let payload:any=null; const endpointDiagnostics:string[]=[];
-    const overpassEndpoints=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
+    const overpassEndpoints=[
+      {url:"https://overpass-api.de/api/interpreter",form:true},
+      {url:"https://overpass.kumi.systems/api/interpreter",form:false},
+      {url:"https://overpass.private.coffee/api/interpreter",form:false}
+    ];
     for(const endpoint of overpassEndpoints){
       try{
-        const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","User-Agent":"RadarImobiliarioPB/1.0 (municipal POI enrichment)"},body:new URLSearchParams({data:query}),signal:AbortSignal.timeout(35000)});
-        if(!response.ok){endpointDiagnostics.push(`${endpoint}: HTTP ${response.status}`);continue;}
-        const candidate=await response.json();
+        const response=await fetch(endpoint.url,{method:"POST",headers:{"Content-Type":endpoint.form?"application/x-www-form-urlencoded":"text/plain;charset=UTF-8","User-Agent":"RadarImobiliarioPB/1.0 (municipal POI enrichment)"},body:endpoint.form?new URLSearchParams({data:query}):query,signal:AbortSignal.timeout(35000)});
+        if(!response.ok){endpointDiagnostics.push(\`\${endpoint.url}: HTTP \${response.status}\`);continue;}
+        const body=await response.text(); let candidate:any;
+        try{candidate=JSON.parse(body);}catch{candidate={elements:parseOverpassXml(body),remark:body.match(/<remark>([\s\S]*?)<\/remark>/i)?.[1]??null};}
         const found=Array.isArray(candidate.elements)?candidate.elements:[];
         if(found.length){payload=candidate;break;}
-        endpointDiagnostics.push(`${endpoint}: zero elements ${candidate.remark??""}`);
-      }catch(err){endpointDiagnostics.push(`${endpoint}: ${String(err)}`);}
+        endpointDiagnostics.push(\`\${endpoint.url}: zero elements \${candidate.remark??body.slice(0,120)}\`);
+      }catch(err){endpointDiagnostics.push(\`\${endpoint.url}: \${String(err)}\`);}
     }
-    if(!payload) throw new Error(`Nenhum servidor Overpass retornou elementos. ${endpointDiagnostics.join(" | ")}`);
+    if(!payload) throw new Error(\`Nenhum servidor Overpass retornou elementos. \${endpointDiagnostics.join(" | ")}\`);
     const elements=Array.isArray(payload.elements)?payload.elements:[];
     const {data:categories,error:catError}=await admin.from("poi_categories").select("id,category,subcategory");
     if(catError) throw catError;
