@@ -1,0 +1,5 @@
+insert into public.data_sources
+(name,source_type,base_url,access_method,terms_url,coverage_notes,enabled,collection_frequency,reliability_score,configuration)
+values
+('PBGeo Paraíba - Limite Municipal','government_geospatial','https://server.pbgeo.pb.gov.br/server/rest/services/Dados/Dados_Paraiba/MapServer/0','public_api','https://server.pbgeo.pb.gov.br/server/rest/services/Dados/Dados_Paraiba/MapServer/0','Polígono oficial do município por código IBGE; usado exclusivamente para delimitar consultas de POIs em Campina Grande (2504009). Saída em GeoJSON/SIRGAS 2000 transformada para EPSG:4326.',true,'weekly',95,'{"municipality_ibge_code":"2504009","geometry":"polygon","format":"geojson"}'::jsonb)
+on conflict (name) do update set base_url=excluded.base_url,terms_url=excluded.terms_url,coverage_notes=excluded.coverage_notes,enabled=true,configuration=excluded.configuration,updated_at=now();
