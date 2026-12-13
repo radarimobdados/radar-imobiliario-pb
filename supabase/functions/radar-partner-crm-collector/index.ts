@@ -13,6 +13,10 @@ function money(value:string):number|null{
  const parsed=Number(normalized);
  return Number.isFinite(parsed)&&parsed>0?parsed:null;
 }
+function decimalNumber(value:string):number|null{
+ const parsed=Number(value.trim().replace(",","."));
+ return Number.isFinite(parsed)&&parsed>0?parsed:null;
+}
 function match(text:string,pattern:RegExp):string|null{
  const result=text.match(pattern);return result?.[1]??null;
 }
