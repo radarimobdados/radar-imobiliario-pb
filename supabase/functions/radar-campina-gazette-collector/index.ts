@@ -138,8 +138,11 @@ Deno.serve(async (req: Request) => {
     const articles = [...new Map(indexLinks.map((a) => [a.url, a])).values()].slice(0, limit);
     if (!articles.length) throw new Error("No Semanário Oficial edition links found on index page");
 
+    const { data: municipality, error: municipalityError } = await admin.from("municipalities")
+      .select("id").eq("ibge_code", "2504009").single();
+    if (municipalityError || !municipality) throw municipalityError ?? new Error("Campina Grande municipality missing");
     const { data: candidates, error: candidateError } = await admin.from("discovery_candidates")
-      .select("id,candidate_name,raw_claims").eq("municipality_id", "1dede5cd-5889-44b3-ae57-6af557b267a8")
+      .select("id,candidate_name,raw_claims").eq("municipality_id", municipality.id)
       .neq("review_status", "rejected").limit(1000);
     if (candidateError) throw candidateError;
     const candidateIndex = (candidates ?? []).map((c: any) => ({ ...c, normalized: normalize(c.candidate_name) }))
@@ -184,11 +187,12 @@ Deno.serve(async (req: Request) => {
         const { data: existing } = await admin.from("source_records").select("id,payload_hash")
           .eq("source_id", source.id).eq("external_id", externalId).maybeSingle();
         if (existing) {
-          await admin.from("source_records").update({
+          const patch: Record<string, unknown> = {
             entity_type: "municipal_gazette_document", source_url: pdfLink.url,
             payload, payload_hash: payloadHash, last_seen_at: new Date().toISOString(),
-            last_changed_at: existing.payload_hash === payloadHash ? undefined : new Date().toISOString(),
-          }).eq("id", existing.id);
+          };
+          if (existing.payload_hash !== payloadHash) patch.last_changed_at = new Date().toISOString();
+          await admin.from("source_records").update(patch).eq("id", existing.id);
           updated++;
         } else {
           await admin.from("source_records").insert({
