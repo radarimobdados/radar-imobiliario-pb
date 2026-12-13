@@ -1,6 +1,6 @@
 # Modelo de dados — Radar Imobiliário PB
 
-Estado conferido no Supabase em 12/12/2026. O schema público contém 41 tabelas e 14 views. Este documento descreve a responsabilidade de cada grupo e a regra de qualidade que governa a publicação.
+Estado conferido no Supabase em 12/12/2026. O schema público contém 42 tabelas e 15 views. Este documento descreve a responsabilidade de cada grupo e a regra de qualidade que governa a publicação.
 
 ## Escopo funcional
 
@@ -23,6 +23,7 @@ O Radar cobre somente comercialização de imóveis novos em João Pessoa, Campi
 |---|---|
 | `sources` | Cadastro da fonte, categoria, permissão, confiabilidade e frequência. |
 | `source_endpoints` | URLs/rotas, método, formato e agenda por fonte. |
+| `source_municipality_coverage` | Matriz de fontes por município e finalidade, com estado de mapeamento/acesso e evidência. |
 | `connector_registry` | Implementação, estado, segredo referenciado, cron e última saúde do conector. |
 | `collection_runs` | Histórico de execução, status, duração, contagens e erro. |
 | `connector_events` | Eventos operacionais e diagnósticos dos conectores. |
@@ -96,6 +97,7 @@ O catálogo inicial contém definições para Selic, INCC-M, CUB-PB, IPCA, créd
 | `app_dashboard_overview` | KPIs operacionais gerais. |
 | `app_municipality_market_summary` | Comparativo de mercado por município. |
 | `app_source_monitoring` | Saúde de fontes, endpoints, conectores e execuções. |
+| `app_source_coverage_summary` | Cobertura mapeada, acesso confirmado, pendências e fontes não aplicáveis por município. |
 | `app_offer_freshness` | Idade, validade e atualidade das ofertas. |
 | `app_market_price_benchmarks` | Estatísticas de preço por município/tipologia, com janela de observação limitada. |
 | `app_lead_pipeline_summary` | Funil comercial e leads sem responsável. |
@@ -123,6 +125,8 @@ As views usam `security_invoker`. As views operacionais/BI são restritas a usu�
 
 - 5 municípios cadastrados.
 - 35 fontes cadastradas; somente a Receita Federal está ativa como fonte de dados cadastrais. As seis fontes de indicadores (BCB, FGV IBRE, Sinduscon-PB, IBGE, ABECIP e FipeZAP) estão catalogadas, mas não ativadas.
+- 33 conectores registrados: 1 pronto, 31 planejados e 1 que exige autorização; 30 endpoints, dos quais 1 habilitado.
+- 54 vínculos de cobertura fonte/município mapeados; `mapped` significa relevância/rota identificada, não acesso técnico validado nem coleta bem-sucedida.
 - 30 endpoints; 1 habilitado.
 - 27 conectores catalogados; apenas o conector RFB marcado como pronto.
 - 93 candidatos aguardando revisão.
