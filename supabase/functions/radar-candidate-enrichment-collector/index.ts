@@ -196,12 +196,14 @@ Deno.serve(async(req:Request)=>{
     const sourceTrustedLocation=["municipal_official_document","official_government","official_public_record"].includes(source?.source_type)||(source?.source_type==="business_directory"&&branchIdentityOk);
     const exact=(developments??[]).filter((d:any)=>{
       const sameName=projectNorm(d.name)===identityName||projectNorm(d.normalized_name??"")===identityName;
-      const sameDeveloper=!!developerId&&d.developer_id===developerId;
+      const canonicalRoot=developerRootById.get(d.developer_id);
+      const candidateRoot=cnpj?cnpj.slice(0,8):null;
+      const sameDeveloper=(!!developerId&&d.developer_id===developerId)||!!candidateRoot&&!!canonicalRoot&&candidateRoot===canonicalRoot;
       const developerCompatible=!developerId||!d.developer_id||sameDeveloper;
       const oldNeighborhood=norm(d.neighborhood??"");
       const newNeighborhood=norm(candidateNeighborhood??"");
-      const locationCompatible=!newNeighborhood||!oldNeighborhood||newNeighborhood===oldNeighborhood||newNeighborhood.includes(oldNeighborhood)||oldNeighborhood.includes(newNeighborhood);
-      return sameName&&developerCompatible&&(sameDeveloper||locationCompatible);
+      const locationCompatible=!hasNeighborhoodConflict&&(!newNeighborhood||!oldNeighborhood||newNeighborhood===oldNeighborhood||newNeighborhood.includes(oldNeighborhood)||oldNeighborhood.includes(newNeighborhood));
+      return sameName&&developerCompatible&&(sameDeveloper?!hasNeighborhoodConflict:locationCompatible);
     });
     let developmentId:string|null=null;
     if(exact.length===1){
