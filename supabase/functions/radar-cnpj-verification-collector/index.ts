@@ -22,10 +22,11 @@ Deno.serve(async(req:Request)=>{
  try{
   const body=await req.json().catch(()=>({}));
   const limit=Math.max(1,Math.min(Number(body.limit)||100,100));
+  const force=body?.force===true;
   const {data:source,error:sourceError}=await admin.from("data_sources").select("id,name,last_success_at,last_attempt_at").eq("name","BrasilAPI - Consulta CNPJ (agregador público)").single();
   if(sourceError||!source)throw sourceError??new Error("BrasilAPI source missing");
-  if(source.last_success_at&&Date.now()-new Date(source.last_success_at).getTime()<24*3600000)return new Response(JSON.stringify({ok:true,skipped:"success cooldown"}),{headers:cors});
-  if(source.last_attempt_at&&Date.now()-new Date(source.last_attempt_at).getTime()<12*3600000)return new Response(JSON.stringify({ok:true,skipped:"attempt cooldown"}),{headers:cors});
+  if(!force&&source.last_success_at&&Date.now()-new Date(source.last_success_at).getTime()<24*3600000)return new Response(JSON.stringify({ok:true,skipped:"success cooldown"}),{headers:cors});
+  if(!force&&source.last_attempt_at&&Date.now()-new Date(source.last_attempt_at).getTime()<12*3600000)return new Response(JSON.stringify({ok:true,skipped:"attempt cooldown"}),{headers:cors});
   await admin.from("data_sources").update({last_attempt_at:now.toISOString()}).eq("id",source.id);
   const {data:developers,error:devError}=await admin.from("developers").select("id,cnpj,legal_name,trade_name,identity_key").not("cnpj","is",null).order("cnpj").limit(limit);
   if(devError)throw devError;
