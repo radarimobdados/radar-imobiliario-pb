@@ -110,7 +110,7 @@ Deno.serve(async(req:Request)=>{
         for(let cardIndex=0;cardIndex<listingMatches.length;cardIndex++){
           const card=listingMatches[cardIndex];
           const listingId=card[1];
-          const detailHrefMatch=page.html.match(new RegExp(\`<a[^>]+href=["']([^"']*\${listingId}[^"']*)["']\`,"i"));
+          const detailHrefMatch=page.html.match(new RegExp("<a[^>]+href=[\"']([^\"']*"+listingId+"[^\"']*)[\"']","i"));
           const detailHref=detailHrefMatch?.[1]??null;
           const detailUrl=detailHref?new URL(detailHref,page.url).toString():null;
           const cardStart=");
