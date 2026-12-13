@@ -96,13 +96,13 @@ A situação individual de cada unidade é separada da disponibilidade geral do 
 | Registros no catálogo público | 0 |
 | Incorporadoras/desenvolvedores | 56 |
 | CNPJs com verificação registrada | 42 |
-| Fontes cadastradas / habilitadas | 80 / 72 |
+| Fontes cadastradas / habilitadas | 81 / 72 |
 | Candidatos de descoberta | 377 |
 | Matches confirmados | 68 |
 | Registros de fonte | 559 |
 | Evidências | 2.018 |
-| Execuções de coleta | 171 |
-| Execuções concluídas com sucesso / falha | 143 / 28 |
+| Execuções de coleta | 174 |
+| Execuções concluídas com sucesso / falha | 143 / 31 |
 | Tipologias | 131 |
 | Unidades individuais | 119 |
 | Observações de preço | 147 |
@@ -112,6 +112,8 @@ A situação individual de cada unidade é separada da disponibilidade geral do 
 | POIs cadastrados | 2.135 |
 | Associações de POI em até 1 km | 276, distribuídas por 3 empreendimentos |
 | Empreendimentos com coordenadas | 3 |
+
+A view development_data_quality foi recalculada com 18 critérios independentes, sem multiplicação cartesiana de históricos. O resultado atual é média de 52,7%, máximo de 77,8%, com 0 empreendimentos prontos para corretor.
 
 Os 119 registros de unidades individuais incluem 116 unidades do Residencial Leidson Farias, com preços extraídos da tabela oficial de 25/11/2026, e 3 unidades de outro empreendimento. A tabela do Leidson não informa quais unidades estão disponíveis, reservadas ou vendidas; por isso, a situação dessas unidades permanece desconhecida.
 
