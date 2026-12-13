@@ -97,16 +97,16 @@ Deno.serve(async(req:Request)=>{
       if(priorType)updated++;else inserted++;
       if(unit.last_reported_price!==null){
        const {data:pricePrior}=await admin.from("price_observations").select("id").eq("unit_type_id",saved.id).eq("amount",unit.last_reported_price).gte("observed_at",dayStart).lte("observed_at",dayEnd).limit(1).maybeSingle();
-       if(!pricePrior)await admin.from("price_observations").insert({development_id:development.id,unit_type_id:saved.id,price_type:"advertised_from",amount:unit.last_reported_price,currency:"BRL",observed_at:observedAt,source_id:source.id,source_url:page.url,confidence:75});
+       if(!pricePrior)await admin.from("price_observations").insert({development_id:development.id,unit_type_id:saved.id,price_type:"advertised_from",amount:unit.last_reported_price,currency:"BRL",observed_at:observedAt,source_id:source.id,source_url:page.url,confidence:75,source_updated_at:parsed.source_updated_at});
       }
       if(unit.reported_stock!==null){
        const {data:stockPrior}=await admin.from("availability_observations").select("id").eq("unit_type_id",saved.id).eq("reported_quantity",unit.reported_stock).gte("observed_at",dayStart).lte("observed_at",dayEnd).limit(1).maybeSingle();
-       if(!stockPrior)await admin.from("availability_observations").insert({development_id:development.id,unit_type_id:saved.id,availability:unit.reported_stock>0?"available":"sold_out",reported_quantity:unit.reported_stock,observed_at:observedAt,source_id:source.id,source_url:page.url,confidence:75});
+       if(!stockPrior)await admin.from("availability_observations").insert({development_id:development.id,unit_type_id:saved.id,availability:unit.reported_stock>0?"available":"sold_out",reported_quantity:unit.reported_stock,observed_at:observedAt,source_id:source.id,source_url:page.url,confidence:75,source_updated_at:parsed.source_updated_at});
       }
     }
     if(parsed.reported_stock_total!==null){
       const {data:stockPrior}=await admin.from("availability_observations").select("id").eq("development_id",development.id).is("unit_type_id",null).eq("reported_quantity",parsed.reported_stock_total).gte("observed_at",dayStart).lte("observed_at",dayEnd).limit(1).maybeSingle();
-      if(!stockPrior)await admin.from("availability_observations").insert({development_id:development.id,availability:parsed.reported_stock_total>0?"available":"sold_out",reported_quantity:parsed.reported_stock_total,observed_at:observedAt,source_id:source.id,source_url:page.url,confidence:75});
+      if(!stockPrior)await admin.from("availability_observations").insert({development_id:development.id,availability:parsed.reported_stock_total>0?"available":"sold_out",reported_quantity:parsed.reported_stock_total,observed_at:observedAt,source_id:source.id,source_url:page.url,confidence:75,source_updated_at:parsed.source_updated_at});
     }
     const payload={...parsed,canonical_key:page.canonical_key,source_url:page.url,fetched_at:observedAt,sha256:hash};
     const externalId="detail:"+page.canonical_key;
