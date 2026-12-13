@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
     }
     const { data: municipality, error: municipalityError } = await admin
       .from("municipalities").select("id").eq("name","Campina Grande").eq("state_code","PB").single();
-    if (municipalityError || !municipality) throw new Error("Município lookup: " + JSON.stringify(municipalityError) + " data=" + JSON.stringify(municipality));
+    if (municipalityError || !municipality) throw new Error("Município Campina Grande não cadastrado.");
 
     const { data: run, error: runError } = await admin.from("collection_runs")
       .insert({ source_id: source.id, status: "running", started_at: started })
@@ -52,7 +52,7 @@ Deno.serve(async (req: Request) => {
     runId = run.id;
 
     const query = `[out:json][timeout:120];
-area["name"="Campina Grande"]["boundary"="administrative"]["admin_level"="8"]->.cg;
+area["name"="Campina Grande"]["boundary"="administrative"]->.cg;
 (
   nwr["amenity"~"school|college|university|hospital|clinic|doctors|pharmacy|bank|police|place_of_worship|bus_station|fuel|restaurant|fast_food|cafe|marketplace|library|cinema|theatre"](area.cg);
   nwr["shop"~"supermarket|convenience"](area.cg);
