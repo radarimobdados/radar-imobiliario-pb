@@ -52,7 +52,7 @@ Deno.serve(async (req: Request) => {
     runId = run.id;
 
     const query = `[out:json][timeout:120];
-area["name"="Campina Grande"]["boundary"="administrative"]->.cg;
+area["name"="Campina Grande"]->.cg;
 (
   nwr["amenity"~"school|college|university|hospital|clinic|doctors|pharmacy|bank|police|place_of_worship|bus_station|fuel|restaurant|fast_food|cafe|marketplace|library|cinema|theatre"](area.cg);
   nwr["shop"~"supermarket|convenience"](area.cg);
