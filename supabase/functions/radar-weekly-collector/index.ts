@@ -52,7 +52,7 @@ Deno.serve(async (req: Request) => {
     runId = run.id;
 
     const query = `[out:json][timeout:120];
-area(3600301462)->.cg;
+rel(301462)->.cgrel;\n.cgrel map_to_area->.cg;
 (
   nwr["amenity"~"school|college|university|hospital|clinic|doctors|pharmacy|bank|police|place_of_worship|bus_station|fuel|restaurant|fast_food|cafe|marketplace|library|cinema|theatre"](area.cg);
   nwr["shop"~"supermarket|convenience"](area.cg);
