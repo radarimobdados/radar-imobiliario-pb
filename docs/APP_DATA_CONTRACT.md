@@ -102,3 +102,52 @@ Os dois empreendimentos de Patos somam 688 unidades habitacionais públicas MCMV
 ## Critério para liberar a versão pública
 
 Antes de publicar um empreendimento, confirmar identidade, município, endereço, incorporador, evidência documental primária, status de obra, tipologia e autorização de uso das imagens/dados. Estoque e preço exigem observação recente, fonte comercial identificada e data de captura.
+
+
+## Atualização operacional — expansão do catálogo e integração Flutter
+
+Snapshot após a rodada de enriquecimento desta conversa (12/12/2026; contagens consultadas diretamente no PostgreSQL):
+
+| Município | Candidatos | Em revisão | Empreendimentos | Verificados | Unidades declaradas |
+|---|---:|---:|---:|---:|---:|
+| João Pessoa | 104 | 102 | 2 | 0 | 576 |
+| Campina Grande | 89 | 81 | 3 | 0 | 1.032 |
+| Santa Rita | 39 | 39 | 0 | 0 | 0 |
+| Bayeux | 16 | 15 | 2 | 2 | 240 |
+| Patos | 25 | 20 | 2 | 2 | 688 |
+| **Total** | **273** | **257** | **9** | **4** | **2.536** |
+
+A fila contém 14 candidatos aceitos e 2 marcados como duplicados, além dos 257 em revisão. O total de candidatos não representa número de empreendimentos únicos: um mesmo projeto pode ter referências de fontes diferentes. A deduplicação deve usar município, projeto, empresa e endereço, preservando a linhagem das fontes.
+
+### Novos empreendimentos registrados com evidência CEHAP
+
+Foram adicionados quatro empreendimentos em estado `partially_verified`, não publicados, com quatro evidências ligadas ao documento oficial de homologação do Chamamento Público CEHAP 001/2026:
+
+- Campina Grande — Condomínio Residencial Vibe 01, Dinamérica, 216 unidades declaradas; empresa indicada: VIBE 01 AM LMF CONSTRUÇÕES SPE LTDA.
+- Campina Grande — Campina Residence Club II, Aluízio Campos, 560 unidades declaradas; empresa indicada: Construtora Rocha Cavalcante Ltda.
+- Campina Grande — Inspire Itararé Residence I, Jardim Itararé, 256 unidades declaradas; empresa indicada: Plano Incorporações Ltda.
+- João Pessoa — Residencial Cidade Jardim I — Módulos I e II, Gramame, 576 unidades declaradas; empresa indicada: MRDelta Empreendimentos Ltda.
+
+As quatro empresas foram incluídas em `companies` com CNPJ e ligadas aos empreendimentos por `development_companies`. Os vínculos refletem a homologação CEHAP e permanecem sujeitos à validação cadastral e documental complementar. A homologação não substitui alvará, registro de incorporação, vistoria de obra ou confirmação de estoque.
+
+### Novas descobertas comerciais e empresariais
+
+Foram inseridos 40 candidatos idempotentes na fila `discovery_candidates`, vinculados às fontes e municípios correspondentes. Incluem anúncios do catálogo BIOCASA em João Pessoa, lançamentos de Fabrício Pereira em Campina Grande, homologações CEHAP, pistas empresariais de Santa Rita e Bayeux, e referências da JPS e de diretórios empresariais em Patos. Preços e áreas em anúncios são valores publicitários observados; não são preços de transação nem disponibilidade confirmada. Diretórios de CNPJ permanecem como fontes secundárias de prospecção.
+
+### Estado do catálogo público
+
+A view `app_published_developments` retornou somente DVA Bayeux Residence Club (Bayeux, Centro, 96 unidades declaradas). Os quatro empreendimentos CEHAP recém-inseridos permanecem fora do catálogo público. No banco, continuam zero unidades individualizadas e zero ofertas individualizadas. Não gerar unidades fictícias a partir de totais agregados.
+
+### Aplicativo Flutter
+
+- Criada a tela `app/lib/features/catalog/catalog_screen.dart`, que consulta somente `app_published_developments`, com busca textual, filtro por município, atualização manual e estados de erro/vazio.
+- A navegação principal conecta o item Empreendimentos ao catálogo público.
+- O dashboard passou a consultar `app_radar_city_summary` para métricas municipais, candidatos, revisão, empreendimentos, unidades declaradas e ofertas. O painel interno depende de sessão autorizada staff/admin; clientes comuns não devem obter dados operacionais.
+
+### Próximos controles de qualidade
+
+1. Executar `flutter pub get`, `flutter analyze` e `flutter test` no CI antes de publicar o app.
+2. Validar os acessos staff/admin às views internas e a leitura anônima/autenticada da view pública.
+3. Não ampliar o catálogo público sem evidência documental e revisão de endereço, incorporador, município, status e uso autorizado de mídia.
+4. Construir coletores por fonte somente após confirmar acesso, termos, estabilidade do parser, idempotência e cron; o agendamento semanal de pesquisa não significa que todas as 71 fontes tenham coleta automática operacional.
+5. Revisar os alertas do Supabase Advisor antes de produção: há avisos de funções SECURITY DEFINER executáveis por roles expostas e políticas permissivas duplicadas; não alterar permissões sem revisar os fluxos de autorização e testes RLS.
