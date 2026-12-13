@@ -21,7 +21,8 @@ function extractProjectAddress(c:any,reg:any):{address:string|null;neighborhood:
  const claimedNeighborhood=raw.claimed_neighborhood??raw.neighborhood_claim??null;
  const regAddr=reg? [reg.logradouro,reg.numero,reg.complemento,reg.bairro,reg.municipio,reg.uf].filter(Boolean).join(", "):null;
  const chosen=direct??(reg?.municipio?.toLowerCase()==="campina grande"?regAddr:null);
- const nb=neighborhoodFrom(direct??"")??neighborhoodFrom(claimedNeighborhood??"")??(reg?.municipio?.toLowerCase()==="campina grande"?neighborhoodFrom(regAddr??""):null);
+ const hasNeighborhoodConflict=Array.isArray(raw.neighborhood_conflict)&&raw.neighborhood_conflict.length>1;
+ const nb=hasNeighborhoodConflict?null:(neighborhoodFrom(direct??"")??neighborhoodFrom(claimedNeighborhood??"")??(reg?.municipio?.toLowerCase()==="campina grande"?neighborhoodFrom(regAddr??""):null));
  return {address:chosen,neighborhood:nb,provenance:direct?"candidate_or_source_address":claimedNeighborhood?"secondary_directory_neighborhood":chosen?"verified_cnpj_branch_address":null};
 }
 function brandName(s:string):boolean{return /residencial|residence|resort|park|home|club|village|vibe|solar|bosques|bela vista|belle vie|living|inspire|eleve|life|trend|sunflower|paradise|mirante|jardins|reserva|vitta|allure|mall|parque|novo bosque|executar|merces|merc[eê]s/i.test(s)&&!/^edificio multifamiliar$/i.test(s)&&!/construcoes|construtora|incorporacoes|incorporadora/i.test(s);}
@@ -162,6 +163,8 @@ Deno.serve(async(req:Request)=>{
   });
   const queue=eligible.slice(0,limit);
   const {data:developments}=await admin.from("developments").select("id,name,normalized_name,address,neighborhood,developer_id,verification_status,canonical_key,total_units,construction_stage,development_type,property_types,extra_attributes").eq("municipality_id",CITY_ID);
+  const {data:developerRows}=await admin.from("developers").select("id,cnpj");
+  const developerRootById=new Map((developerRows??[]).map((d:any)=>[d.id,String(d.cnpj??"").replace(/\D/g,"").slice(0,8)]));
   const results:any[]=[];let materialized=0,matched=0,verified=0,failed=0;
   for(const c of queue){
    try{
