@@ -190,8 +190,10 @@ Deno.serve(async(req:Request)=>{
     const isCommercial=/mall|shopping|centro comercial|galeria comercial|salas comerciais|lojas comerciais/i.test(c.candidate_name)||raw.property_type_hint==="commercial";
     const isMixed=/uso misto|mixed use|residencial e comercial/i.test(c.candidate_name)||raw.property_type_hint==="mixed";
     const candidateNeighborhood=neighborhoodFrom(c.claimed_address);
-    const sourceTrustedLocation=["municipal_official_document","official_government","official_public_record"].includes(source?.source_type)||
-      (source?.source_type==="business_directory"&&(Number(cnpj?.slice(8,12))>1||/FILIAL/i.test(String(reg?.descricao_identificador_matriz_filial??raw.directory_context??""))));
+    const branchIdentityOk=source?.source_type!=="business_directory"||(Number(cnpj?.slice(8,12))>1||/FILIAL/i.test(String(reg?.descricao_identificador_matriz_filial??"")));
+    const directProjectAddressOk=source?.source_type==="business_directory"?branchIdentityOk:!!c.claimed_address;
+    const canAutoMaterialize=branchIdentityOk&&directProjectAddressOk;
+    const sourceTrustedLocation=["municipal_official_document","official_government","official_public_record"].includes(source?.source_type)||(source?.source_type==="business_directory"&&branchIdentityOk);
     const exact=(developments??[]).filter((d:any)=>{
       const sameName=projectNorm(d.name)===identityName||projectNorm(d.normalized_name??"")===identityName;
       const sameDeveloper=!!developerId&&d.developer_id===developerId;
