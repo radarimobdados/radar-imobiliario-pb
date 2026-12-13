@@ -2,10 +2,9 @@
 
 ## Cadência
 
-- GitHub Actions executa a verificação toda segunda-feira às 09h15 (horário de Brasília).
-- A rotina consulta somente metadados WebDAV da competência pública do CNPJ.
-- Se a competência mensal já estiver importada, não baixa ZIPs nem reprocessa empresas.
-- Se surgir competência nova, baixa apenas ZIPs de Empresas e Estabelecimentos, filtra os cinco municípios e CNAEs do Radar, importa por lotes e registra a competência no histórico.
+- O workflow de enriquecimento RFB está **manual (`workflow_dispatch`)**, sem cron semanal. Não existe atualmente um coletor de descoberta imobiliária semanal validado.
+- A rotina RFB só deve ser acionada pontualmente para validar/enriquecer CNPJ de responsável já identificado em fonte de empreendimento; não é descoberta de imóveis e não deve baixar a base nacional em rotina.
+- Os conectores de fontes municipais, CEHAP, SUDEMA, PNLA e Paraíba Digital estão registrados como planejados/desativados até a validação de endpoint, permissão, cobertura e extração.
 - A importação é idempotente: reexecução da mesma competência não duplica empresas, CNAEs gerenciados, registros brutos ou vínculos de origem. A rotina semanal só marca a competência como importada depois de a carga mensal terminar com sucesso; falhas ficam registradas como `failed` e podem ser repetidas.
 - Evidências brutas incluem a competência mensal, permitindo histórico por versão.
 - A Receita é a fonte de atualização cadastral empresarial; isso não confirma incorporadora, empreendimento, unidade nova ou estoque disponível.
@@ -33,7 +32,7 @@ A chave secreta do Supabase tem privilégios elevados. Restrinja acesso administ
 
 ## Ativação
 
-O workflow **Radar PB - atualização semanal de fontes** já está integrado à branch `main`. A execução semanal está agendada para segunda-feira às 09h15 (Brasília), e o workflow permite execução manual em **Actions → Radar PB - atualização semanal de fontes → Run workflow**. A primeira execução de produção deve confirmar a rota WebDAV e a importação antes de considerar a automação operacional.
+O workflow RFB **Radar PB - enriquecimento cadastral RFB (manual)** está integrado à branch `main` e só permite execução manual em **Actions → Radar PB - enriquecimento cadastral RFB (manual) → Run workflow**. Não existe cron ativo. A primeira execução manual deve confirmar a rota WebDAV e a importação antes de considerar o enriquecimento operacional. Não ativar rotina semanal até existir ao menos um coletor de descoberta de empreendimentos autorizado e testado.
 
 ## Histórico no banco
 
@@ -61,3 +60,10 @@ A cadência semanal é para descobrir alterações. A carga cadastral da Receita
 As views operacionais de BI foram criadas para o Flutter: `app_dashboard_overview`, `app_municipality_market_summary`, `app_source_monitoring`, `app_offer_freshness`, `app_market_price_benchmarks`, `app_lead_pipeline_summary`, `app_development_data_quality` e `app_market_indicator_latest`. São views `security_invoker`, restritas à equipe autenticada.
 
 O banco também possui cadastro estruturado de aprovações/licenças, histórico de eventos de aprovação, parcelas/terrenos e séries temporais de indicadores de mercado. O catálogo de indicadores foi pré-cadastrado sem observações artificiais. Nenhum índice, preço ou taxa deve ser apresentado como atual sem uma observação rastreável.
+
+
+## Correção de estado operacional — 12/12/2026
+
+A documentação anterior descrevia uma agenda semanal RFB, mas isso foi desativado para evitar importação nacional indiscriminada. O estado real da branch `main` prevalece: o workflow `.github/workflows/radar-weekly-source-refresh.yml` é manual-only. A cadência semanal do produto é um requisito futuro para conectores de descoberta imobiliária, não uma rotina ativa hoje.
+
+O PNLA/MMA foi cadastrado como fonte candidata. O serviço oficial informa que qualquer pessoa pode consultar sem cadastro dados básicos de licenciamento; a aplicação de pesquisa carrega em iframe e depende de JavaScript/Vaadin. A cobertura específica da Paraíba e uma API/endpoint de dados acessível ao worker ainda não foram comprovadas. Portanto, o conector PNLA permanece `planned`, sem cron e desativado.
