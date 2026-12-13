@@ -114,3 +114,38 @@ Este é o ponto de partida técnico: schema, políticas iniciais, telas base e w
 - [Guia de integração Flutter](docs/guia-integracao-flutter.md) — tabelas, views, permissões, Storage e contratos de tela.
 - [Catálogo de fontes](docs/catalogo-fontes-imobiliarias-pb.md) — fontes oficiais e comerciais candidatas, com limites de acesso.
 - [Operação de atualização automática](docs/operacao-atualizacao-automatica.md) — agenda, secrets e critérios de importação.
+
+
+## Dados reais disponíveis para o aplicativo (13/12/2026)
+
+A base Supabase foi ampliada com dados de mercado e projetos documentados. O estado atual deve ser lido pelo contrato de dados em [docs/APP_DATA_CONTRACT.md](docs/APP_DATA_CONTRACT.md).
+
+- Views internas autenticadas: `app_radar_city_summary`, `app_radar_candidates`, `app_radar_developments`, `app_radar_market_indicators`, `app_radar_source_coverage` e `app_radar_collector_health`.
+- Catálogo público: `app_published_developments`.
+- Helpers de consulta: `src/lib/radarApi.ts`.
+- Tipos TypeScript gerados do schema real: `src/types/supabase.ts`.
+
+### Snapshot verificado
+
+| Cidade | Candidatos | Empreendimentos cadastrados | Verificados | Unidades declaradas |
+|---|---:|---:|---:|---:|
+| João Pessoa | 81 | 1 | 0 | 0 |
+| Campina Grande | 82 | 0 | 0 | 0 |
+| Santa Rita | 36 | 0 | 0 | 0 |
+| Bayeux | 14 | 2 | 2 | 240 |
+| Patos | 22 | 2 | 2 | 688 |
+
+Patos possui dois empreendimentos públicos habitacionais CEHAP/MCMV-FAR documentados, somando 688 unidades declaradas. Bayeux possui o Residencial Top Life I (144 unidades, CEHAP) e o DVA Bayeux Residence Club (96 unidades, pré-lançamento divulgado pela incorporadora); somente o DVA está na view pública. João Pessoa possui Atlantis Reserva Cabo Branco com evidência de licença municipal e página da incorporadora, mas o endereço diverge entre as fontes e o registro permanece parcialmente verificado. Campina Grande tem 16 leads comerciais de lançamentos; Santa Rita tem três pistas cadastrais secundárias. Leads não são empreendimentos confirmados.
+
+Existem 928 unidades declaradas em empreendimentos verificados de Patos e Bayeux, mas ainda zero unidades individualizadas e zero ofertas comerciais cadastradas. Não converter totais declarados em registros artificiais na tabela `units`.
+
+### Fontes e indicadores
+
+- CRECI 360: observações públicas de setembro e outubro/2026 para João Pessoa, além de agregados João Pessoa + Cabedelo mantidos sem atribuição municipal.
+- PNCP: cinco endpoints municipais ativos e escalonados; os registros são sinais de contratações/obras públicas, não prova de lançamento privado.
+- Banco Central: série mensal IPCA com observações oficiais; série Selic não deve ser exibida até resolver o retorno inválido identificado no teste.
+- Indicadores da Gruvia continuam em revisão de fonte e não são publicáveis como dados validados. No app, filtrar `app_radar_market_indicators.is_publishable = true`.
+
+### Segurança e acesso
+
+As views `app_radar_*` são para equipe autenticada e preservam RLS (`security_invoker`). A view pública `app_published_developments` só expõe empreendimentos publicados, novos e verificados. Use apenas a chave publishable/anon no cliente; nunca exponha `service_role` ou o segredo do coletor.
