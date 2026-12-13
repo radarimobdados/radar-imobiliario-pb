@@ -1,0 +1,1 @@
+grant select on public.development_unit_publication_readiness to service_role;
