@@ -12,23 +12,33 @@ const MUNICIPAL_CODE = "2504009";
 const IBGE_MUNICIPAL_MESH = "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/2504009";
 
 function classify(t: Record<string,string>): [string,string] | null {
-  const a=t.amenity??"", s=t.shop??"", l=t.leisure??"", sp=t.sport??"", p=t.public_transport??"";
-  if (["school","kindergarten","college","university"].includes(a)) return ["education", a==="kindergarten"?"school":a==="college"?"university":a];
-  if (["hospital","clinic","doctors","dentist","pharmacy"].includes(a)) return ["health", ["doctors","dentist"].includes(a)?"clinic":a];
-  if (["supermarket","convenience","greengrocer","butcher","bakery"].includes(s)) return ["food", s==="supermarket"?"supermarket":"grocery"];
+  const a=t.amenity??"", s=t.shop??"", l=t.leisure??"", sp=t.sport??"", p=t.public_transport??"", tourism=t.tourism??"";
+  if (["kindergarten","childcare"].includes(a)) return ["education","daycare"];
+  if (["school","college","university"].includes(a)) return ["education",a==="school"?"school":"university"];
+  if (a==="library") return ["education","library"];
+  if (["hospital","clinic","doctors","dentist","pharmacy","veterinary"].includes(a)) return ["health",a==="doctors"?"clinic":a];
+  if (["supermarket","convenience","greengrocer","butcher","bakery"].includes(s)) return ["food",s==="supermarket"?"supermarket":"grocery"];
   if (a==="bank" || a==="atm") return ["finance","bank"];
-  if (a==="police" || a==="fire_station") return ["safety","police"];
+  if (a==="police") return ["safety","police"];
+  if (a==="fire_station") return ["safety","fire_station"];
   if (a==="place_of_worship") return ["religion","place_of_worship"];
-  if (a==="bus_station" || p==="station" || p==="platform") return ["transport","bus_station"];
+  if (a==="bus_station" || p==="station") return ["transport","bus_station"];
+  if (p==="platform" || t.highway==="bus_stop") return ["transport","bus_stop"];
   if (a==="fuel") return ["transport","fuel"];
-  if (["restaurant","fast_food","cafe","bar","pub","food_court"].includes(a)) return ["leisure","restaurant"];
-  if (["cinema","theatre","marketplace"].includes(a) || s==="mall") return ["shopping", s==="mall"?"mall":"convenience"];
+  if (a==="parking") return ["transport","parking"];
+  if (t.railway==="station") return ["transport","train_station"];
+  if (a==="post_office") return ["services","post_office"];
+  if (["restaurant","fast_food","food_court"].includes(a)) return ["leisure","restaurant"];
+  if (["cafe","bar","pub"].includes(a)) return ["leisure","cafe"];
+  if (["cinema","theatre"].includes(a) || ["museum","attraction"].includes(tourism)) return ["leisure","attraction"];
+  if (a==="marketplace" || s==="mall") return ["shopping",s==="mall"?"mall":"retail"];
+  if (["clothes","electronics","furniture","hardware","department_store","chemist","books","shoes","sports","optician","mobile_phone","computer"].includes(s)) return ["shopping","retail"];
   if (l==="park" || l==="playground") return ["leisure","park"];
   if (l==="fitness_centre" || sp==="fitness" || a==="gym") return ["fitness","gym"];
-  if (["sports_centre","stadium","pitch"].includes(leisureValue(t))) return ["sports","sports_centre"];
+  if (["sports_centre","stadium","pitch"].includes(l) || ["soccer","tennis","swimming"].includes(sp)) return ["sports","sports_centre"];
+  if (["hotel","guest_house","hostel"].includes(tourism)) return ["lodging","hotel"];
   return null;
 }
-function leisureValue(t: Record<string,string>) { return t.leisure ?? t.sport ?? ""; }
 function polygonsFromGeoJSON(g: any): number[][][][] {
   if (!g) throw new Error("IBGE não retornou geometria municipal.");
   if (g.type==="Polygon") return [g.coordinates];
@@ -53,11 +63,14 @@ function boundsFromPolygons(polygons:number[][][][]) {
 }
 function makeOverpassQuery(b:any) {
   const filters = [
-    'nwr["amenity"~"school|kindergarten|college|university|hospital|clinic|doctors|dentist|pharmacy|bank|atm|police|fire_station|place_of_worship|bus_station|fuel|restaurant|fast_food|cafe|bar|pub|food_court|cinema|theatre|marketplace|gym"]',
-    'nwr["shop"~"supermarket|convenience|greengrocer|butcher|bakery|mall"]',
+    'nwr["amenity"~"school|kindergarten|childcare|college|university|library|hospital|clinic|doctors|dentist|pharmacy|veterinary|bank|atm|police|fire_station|place_of_worship|bus_station|fuel|parking|post_office|restaurant|fast_food|cafe|bar|pub|food_court|cinema|theatre|marketplace|gym"]',
+    'nwr["shop"~"supermarket|convenience|greengrocer|butcher|bakery|mall|clothes|electronics|furniture|hardware|department_store|chemist|books|shoes|sports|optician|mobile_phone|computer"]',
     'nwr["leisure"~"park|playground|fitness_centre|sports_centre|stadium|pitch"]',
     'nwr["sport"~"fitness|soccer|tennis|swimming"]',
-    'nwr["public_transport"~"station|platform"]'
+    'nwr["public_transport"~"station|platform"]',
+    'nwr["highway"="bus_stop"]',
+    'nwr["railway"="station"]',
+    'nwr["tourism"~"hotel|guest_house|hostel|museum|attraction"]'
   ];
   const clauses=filters.map(filter=>`${filter}(${b.south},${b.west},${b.north},${b.east});`).join("\n");
   return `[out:json][timeout:90];\n(\n${clauses}\n);\nout center tags;`;
