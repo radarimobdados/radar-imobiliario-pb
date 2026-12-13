@@ -29,7 +29,7 @@ Deno.serve(async(req:Request)=>{
    const fullText=pages.join("\n");
    if(!/Campina Grande/i.test(fullText))throw new Error("Documento carregado, mas sem ocorrência de Campina Grande.");
    const hash=await sha256(fullText);
-   const normalized=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’‘]/g,"'").replace(/[–—]/g,"-").replace(/\s+/g," ").trim();
+   const normalized=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9\s]/g," ").replace(/\blet\s+s\b/g,"lets").replace(/\s+/g," ").trim();
    const searchableText=normalized(fullText);
    const {data:candidates,error:candidateError}=await admin.from("discovery_candidates").select("id,candidate_name,external_key,raw_claims").eq("source_id",source.id).neq("review_status","rejected");
    if(candidateError)throw candidateError;
