@@ -40,7 +40,7 @@ select m.id,s.id,'official:menton-residencial','Menton Residencial','Construtora
   'official_sales_claim','lançamento; obras a iniciar em breve','official_address_from_cnpj_branch','Rua Franklin Araújo, 893 - Alto Branco - Campina Grande/PB',
   'source_url','https://construtorafes.com.br/empreendimentos/','cnpj','09.256.162/0004-02',
   'identity_confirmed_by','official_developer_site_and_cnpj_branch_listing'),
- d.id,'Identidade confirmada no site oficial da incorporadora; endereço de estabelecimento conferido em base CNPJ secundária, pendente de validação direta na Receita/registro imobiliário.')
+ d.id,'Identidade confirmada no site oficial da incorporadora; endereço de estabelecimento conferido em base CNPJ secundária, pendente de validação direta na Receita/registro imobiliário.'
 from public.municipalities m
 join public.data_sources s on s.name='Construtora F&S - Site oficial de empreendimentos'
 join public.developers dev on dev.identity_key='cnpj:09256162000402'
