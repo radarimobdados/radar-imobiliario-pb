@@ -60,7 +60,8 @@ function parseDetail(html:string,record:any,observedAt:string){
   return cleaned.length<=180?cleaned:null;
  };
  const locationHeading=validAddress(rawLocation)?cleanAddress(rawLocation):null;
- const rawFooterLocation=matchOne(text,/anúncio publicitário:[\s\S]{0,350}?\s+na\s+((?:Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada|BR-[^ ]+)[\s\S]{0,110}?)(?=\s+\.\s+O Kenlo Portal)/i);
+ const footerMatches=[...text.matchAll(/anúncio publicitário:[\s\S]{0,800}?\s+na\s+((?:Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada|BR-[^ ]+)[\s\S]{0,180}?)(?=\s+\.\s+O Kenlo Portal)/gi)];
+ const rawFooterLocation=footerMatches.length?footerMatches[footerMatches.length-1][1].trim():null;
  const footerLocation=cleanAddress(rawFooterLocation);
  const locationClaim=locationHeading??(validAddress(footerLocation)?footerLocation:null);
  const streetMatches=[...text.matchAll(/\b(?:Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada)\s+([\p{L}\d]+\.?(?:\s+[\p{L}\d]+\.?){1,8})/gu)].map(m=>m[0].trim().replace(/\s+/g," ")).filter(x=>!/(asfaltada|pavimentada|principal|acesso|lazer|circulação)/i.test(x));
