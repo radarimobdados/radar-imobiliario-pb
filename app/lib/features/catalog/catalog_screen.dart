@@ -38,12 +38,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
     setState(() => _items = _load());
   }
 
-  String _money(dynamic value) {
-    if (value == null) return 'Preço sob consulta';
-    final amount = (value as num).toDouble();
-    return 'R$ ${amount.toStringAsFixed(2).replaceAll('.', ',')}';
-  }
-
   String _area(Map<String, dynamic> item) {
     final min = item['private_area_min_m2'];
     final max = item['private_area_max_m2'];
