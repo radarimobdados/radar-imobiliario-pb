@@ -1,83 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-
 import '../services/catalog_repository.dart';
+import 'admin_dashboard_screen.dart';
 
 class BrokerScreen extends StatefulWidget {
   const BrokerScreen({super.key});
   static const routeName = '/corretor';
-
   @override
   State<BrokerScreen> createState() => _BrokerScreenState();
 }
 
 class _BrokerScreenState extends State<BrokerScreen> {
-  late final Future<bool> _access;
-
+  late final Future<String?> _role;
   @override
   void initState() {
     super.initState();
-    _access = CatalogRepository(Supabase.instance.client).hasBrokerAccess();
+    _role = CatalogRepository(Supabase.instance.client).currentAccessRole();
   }
-
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Área profissional')),
-      body: FutureBuilder<bool>(
-        future: _access,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return const _AccessMessage(
-              title: 'Acesso profissional ainda não configurado',
-              detail: 'A permissão segura do usuário precisa ser liberada no banco. '
-                  'O aplicativo não concede acesso por dados editáveis do cadastro.',
-            );
-          }
-          if (snapshot.data != true) {
-            return const _AccessMessage(
-              title: 'Área restrita',
-              detail: 'Esta conta ainda não possui uma permissão profissional ativa.',
-            );
-          }
-          return const _AccessMessage(
-            title: 'Bem-vindo à VUPI',
-            detail: 'A fundação do portal profissional está pronta. '
-                'Os módulos de empreendimentos, CRM e agenda serão conectados '
-                'às estruturas próprias após a validação das permissões e migrations.',
-          );
-        },
-      ),
-    );
-  }
+  Widget build(BuildContext context) => FutureBuilder<String?>(
+    future: _role,
+    builder: (context,snapshot) {
+      if(snapshot.connectionState==ConnectionState.waiting) return const Scaffold(body:Center(child:CircularProgressIndicator()));
+      if(snapshot.hasError) return const _Message(title:'Falha ao validar acesso',detail:'Confira sua conexão e tente novamente.');
+      final role=snapshot.data;
+      if(role=='admin'||role=='manager') return const AdminDashboardScreen();
+      if(role=='broker') return const _Message(title:'Área do corretor',detail:'Seu perfil profissional está ativo.');
+      return const _Message(title:'Área restrita',detail:'Esta conta não possui uma permissão profissional ativa.');
+    },
+  );
 }
-
-class _AccessMessage extends StatelessWidget {
-  const _AccessMessage({required this.title, required this.detail});
-  final String title;
-  final String detail;
-
+class _Message extends StatelessWidget {
+  const _Message({required this.title,required this.detail});
+  final String title,detail;
   @override
-  Widget build(BuildContext context) => Center(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 560),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Card(child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.lock_outline_rounded, size: 42),
-            const SizedBox(height: 16),
-            Text(title, style: Theme.of(context).textTheme.titleLarge,
-              textAlign: TextAlign.center),
-            const SizedBox(height: 8),
-            Text(detail, textAlign: TextAlign.center),
-          ]),
-        )),
-      ),
-    ),
+  Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:const Text('Área profissional')),
+    body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:520),child:Card(child:Padding(padding:const EdgeInsets.all(28),child:Column(mainAxisSize:MainAxisSize.min,children:[
+      const Icon(Icons.lock_outline_rounded,size:42),const SizedBox(height:16),
+      Text(title,style:Theme.of(context).textTheme.titleLarge,textAlign:TextAlign.center),
+      const SizedBox(height:8),Text(detail,textAlign:TextAlign.center),
+    ]))))),
   );
 }
