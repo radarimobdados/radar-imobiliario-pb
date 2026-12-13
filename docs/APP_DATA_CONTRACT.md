@@ -14,7 +14,7 @@ As views abaixo têm `security_invoker=true`; as políticas RLS das tabelas-base
 
 | View | Uso |
 |---|---|
-| `app_radar_city_summary` | KPIs por cidade, volume de candidatos, empreendimentos, unidades/ofertas, última coleta e indicadores. |
+| `app_radar_city_summary` | KPIs por cidade, candidatos, empreendimentos, unidades individualizadas, total de unidades declaradas, ofertas, última coleta e indicadores. |
 | `app_radar_candidates` | Fila de prospecção, fonte, link original, payload bruto, status de revisão. |
 | `app_radar_developments` | Cadastro de empreendimentos com contagem de evidências. |
 | `app_radar_market_indicators` | Série de indicadores, período, valor, abrangência, fonte, confiança e metadados. |
@@ -73,7 +73,7 @@ const { data: published, error: publishedError } = await supabase
 - `verified`: confirmação documental suficiente para os campos específicos registrados; não significa estoque atual.
 - `partially_verified`: há evidência primária, mas faltam campos ou há divergência a resolver.
 - `needs_review`: pista/candidato; não exibir como lançamento confirmado.
-- `total_units`: total declarado para o empreendimento, não linhas de unidades individualizadas.
+- `total_units`: total declarado para o empreendimento, não linhas de unidades individualizadas. No resumo municipal, `declared_unit_count` soma esses totais; `unit_count` conta apenas unidades individualizadas cadastradas.
 - `units`: cadastro de unidades individuais. Não gerar unidades fictícias a partir de um total agregado.
 - `unit_offers`: oferta observada com preço e data; preço sem data/fonte não deve ser tratado como atual.
 - `source_url` e `metadata`: manter no detalhe do registro para auditoria.
@@ -90,7 +90,7 @@ const { data: published, error: publishedError } = await supabase
 | Bayeux | 14 | 2 | 2 | sucesso; 1 registro visto |
 | Patos | 22 | 2 | 2 | sucesso; 0 registros vistos |
 
-Os dois empreendimentos de Patos somam 688 unidades habitacionais públicas MCMV-FAR. Bayeux tem 144 unidades do Residencial Top Life I (CEHAP) e 96 do DVA Bayeux Residence Club (pré-lançamento privado), totalizando 240 declaradas. João Pessoa tem Atlantis Reserva Cabo Branco com evidência de licença municipal e página da incorporadora; o cadastro está parcialmente verificado por divergência de numeração do endereço. Os totais agregados não são estoque individual disponível.
+Os dois empreendimentos de Patos somam 688 unidades habitacionais públicas MCMV-FAR. Bayeux tem 144 unidades do Residencial Top Life I (CEHAP) e 96 do DVA Bayeux Residence Club (pré-lançamento privado), totalizando 240 unidades declaradas; apenas o DVA está publicado na view pública, com status pré-lançamento e sem preço/estoque individual confirmado. João Pessoa tem Atlantis Reserva Cabo Branco com evidência de licença municipal e página da incorporadora; o cadastro está parcialmente verificado por divergência de numeração do endereço. Os totais agregados não são estoque individual disponível. No momento há 928 unidades declaradas em empreendimentos verificados de Patos e Bayeux, mas zero unidades individualizadas e zero ofertas cadastradas.
 
 ## Coletores e cobertura
 
