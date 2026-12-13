@@ -21,8 +21,11 @@ async function sha256(value:string):Promise<string>{
 }
 function parseDetail(html:string){
  const text=clean(html);
+ const compareStart=text.indexOf("Compare as configurações");
+ const techStart=compareStart>=0?text.indexOf("Ficha técnica",compareStart):-1;
+ const configText=compareStart>=0?text.slice(compareStart,techStart>compareStart?techStart:undefined):text;
  const unitTypes:any[]=[];
- const blocks=[...text.matchAll(/(?:Apartamento|Garden)\s*[·•]\s*ref\.?\s*([A-Z0-9-]+)\s*[·•]\s*([\d.,]+)\s*m²([\s\S]*?)(?=(?:Apartamento|Garden)\s*[·•]\s*ref\.?|Ficha técnica|$)/gi)];
+ const blocks=[...configText.matchAll(/(?:Apartamento|Garden)\s*[·•]\s*ref\.?\s*([A-Z0-9-]+)\s*[·•]\s*([\d.,]+)\s*m²([\s\S]*?)(?=(?:Apartamento|Garden)\s*[·•]\s*ref\.?|$)/gi)];
  for(const m of blocks){
   const block=m[3]??"";
   const stock=numberBR((block.match(/Estoque informado\s*:?\s*([\d.]+)/i)??[])[1]);
@@ -50,7 +53,7 @@ function parseDetail(html:string){
  const title=clean((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)??[])[1]??"");
  const reportedStockTotal=stocks.length?stocks[stocks.length-1]:null;
  const firstPrice=numberBR((text.match(/A partir de\s*R\$\s*([\d.,]+)/i)??[])[1])??(unitTypes.map(x=>x.last_reported_price).filter((x:any)=>x!==null).sort((a:number,b:number)=>a-b)[0]??null);
- return {title,text_excerpt:text.slice(0,10000),total_units:totalUnits,total_towers:towers,floors_per_tower:floors,apartments_per_floor:apartmentsPerFloor,estimated_delivery_date:delivery,launch_date:launch,address,postal_code:postal,neighborhood,latitude:lat,longitude:lon,construction_stage:stage,reported_stock_total:reportedStockTotal,starting_price:firstPrice,unit_types:unitTypes};
+ return {title,text_excerpt:text.slice(0,10000),configuration_excerpt:configText.slice(0,5000),total_units:totalUnits,total_towers:towers,floors_per_tower:floors,apartments_per_floor:apartmentsPerFloor,estimated_delivery_date:delivery,launch_date:launch,address,postal_code:postal,neighborhood,latitude:lat,longitude:lon,construction_stage:stage,reported_stock_total:reportedStockTotal,starting_price:firstPrice,unit_types:unitTypes};
 }
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
@@ -80,12 +83,12 @@ Deno.serve(async(req:Request)=>{
     const observedAt=new Date().toISOString(), dayStart=observedAt.slice(0,10)+"T00:00:00.000Z", dayEnd=observedAt.slice(0,10)+"T23:59:59.999Z";
     const update:any={source_confidence:75,extra_attributes:{...(development.extra_attributes??{}),reported_stock_total:parsed.reported_stock_total,stock_as_of:observedAt,unit_types_last_seen:observedAt,detail_page_hash:hash,availability_note:"Estoque e preços reportados pelo catálogo parceiro; reconfirmação direta ainda necessária."}};
     for(const [key,col] of [["total_units","total_units"],["total_towers","total_towers"],["floors_per_tower","floors_per_tower"],["estimated_delivery_date","estimated_delivery_date"],["launch_date","launch_date"],["address","address"],["postal_code","postal_code"],["neighborhood","neighborhood"],["latitude","latitude"],["longitude","longitude"],["construction_stage","construction_stage"]] as const){if((parsed as any)[key]!==null&&(parsed as any)[key]!==undefined)update[col]=(parsed as any)[key];}
-    if(parsed.reported_stock_total!==null)update.sales_status=parsed.reported_stock_total>0?"limited":"sold_out";
+    if(parsed.reported_stock_total!==null){update.sales_status=parsed.reported_stock_total>0?"limited":"sold_out";update.extra_attributes.reported_stock_total=parsed.reported_stock_total;}
     await admin.from("developments").update(update).eq("id",development.id);
     let inserted=0,updated=0;
     for(const unit of parsed.unit_types){
-      const row={development_id:development.id,external_reference:unit.reference,unit_type_name:unit.unit_type_name,area_m2:unit.area_m2,bedrooms:unit.bedrooms,suites:unit.suites,bathrooms:unit.bathrooms,parking_spaces:unit.parking_spaces,last_reported_price:unit.last_reported_price,reported_stock:unit.reported_stock,stock_as_of:observedAt,availability_status:unit.availability_status,source_id:source.id,source_url:page.url,confidence:75,extra_attributes:unit.extra_attributes};
-      const {data:prior}=await admin.from("development_unit_types").select("id").eq("development_id",development.id).eq("external_reference",unit.reference).maybeSingle();
+      const {data:priorType}=await admin.from("development_unit_types").select("*").eq("development_id",development.id).eq("external_reference",unit.reference).maybeSingle();
+      const row={development_id:development.id,external_reference:unit.reference,unit_type_name:unit.unit_type_name||priorType?.unit_type_name,area_m2:unit.area_m2??priorType?.area_m2,bedrooms:unit.bedrooms??priorType?.bedrooms,suites:unit.suites??priorType?.suites,bathrooms:unit.bathrooms??priorType?.bathrooms,parking_spaces:unit.parking_spaces??priorType?.parking_spaces,last_reported_price:unit.last_reported_price??priorType?.last_reported_price,reported_stock:unit.reported_stock??priorType?.reported_stock,stock_as_of:unit.reported_stock===null?(priorType?.stock_as_of??null):observedAt,availability_status:unit.reported_stock===null?(priorType?.availability_status??"unknown"):unit.availability_status,source_id:source.id,source_url:page.url,confidence:75,extra_attributes:{...(priorType?.extra_attributes??{}),...unit.extra_attributes}};
       const {data:saved,error:unitError}=await admin.from("development_unit_types").upsert(row,{onConflict:"development_id,external_reference"}).select("id").single();
       if(unitError)throw unitError;
       if(prior)updated++;else inserted++;
