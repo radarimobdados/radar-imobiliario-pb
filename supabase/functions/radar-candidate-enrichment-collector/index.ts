@@ -256,10 +256,17 @@ Deno.serve(async(req:Request)=>{
     results.push({candidate:c.candidate_name,error:msg});
    }
   }
+  const postPipeline:Record<string,any>={};
+  for(const fn of ["radar_link_cross_source_candidates","radar_refresh_all_candidate_clusters","radar_materialize_multisource_clusters","radar_project_confirmed_kenlo_details"]){
+   const {data,error}=await admin.rpc(fn);
+   postPipeline[fn]=error?{status:"error",message:error.message}:{status:"success",data};
+  }
+  const pipelineFailures=Object.values(postPipeline).filter((x:any)=>x.status==="error").length;
+  const totalFailures=failed+pipelineFailures;
   const finished=new Date().toISOString();
-  await admin.from("collection_runs").update({status:failed?"partial":"success",finished_at:finished,records_seen:queue.length+discovery.length,records_inserted:discovery.length+materialized,records_updated:matched+verified,error_summary:failed?failed+" candidatos falharam; detalhes em radar_enrichment.":null,metrics:{directory_candidates_discovered:discovery.length,directory_discovery_errors:discoveryErrors,candidates_processed:queue.length,cnpj_verified:verified,canonical_matches:matched,canonical_materialized:materialized,failures:failed,results}}).eq("id",runId);
-  await admin.from("collection_schedules").update({last_started_at:finished,last_finished_at:finished,last_status:failed?"partial":"success",updated_at:finished}).eq("name","every_3h_candidate_discovery_and_enrichment");
-  return new Response(JSON.stringify({ok:failed===0,directory_candidates_discovered:discovery.length,candidates_processed:queue.length,cnpj_verified:verified,canonical_matches:matched,canonical_materialized:materialized,failed,results,discovery_errors:discoveryErrors}),{status:failed?207:200,headers:cors});
+  await admin.from("collection_runs").update({status:totalFailures?"partial":"success",finished_at:finished,records_seen:queue.length+discovery.length,records_inserted:discovery.length+materialized,records_updated:matched+verified,error_summary:totalFailures?totalFailures+" falhas entre enriquecimento e pipeline; detalhes em metrics.":null,metrics:{directory_candidates_discovered:discovery.length,directory_discovery_errors:discoveryErrors,candidates_processed:queue.length,cnpj_verified:verified,canonical_matches:matched,canonical_materialized:materialized,failures:failed,pipeline_failures:pipelineFailures,post_enrichment_pipeline:postPipeline,results}}).eq("id",runId);
+  await admin.from("collection_schedules").update({last_started_at:finished,last_finished_at:finished,last_status:totalFailures?"partial":"success",updated_at:finished}).eq("name","every_3h_candidate_discovery_and_enrichment");
+  return new Response(JSON.stringify({ok:totalFailures===0,directory_candidates_discovered:discovery.length,candidates_processed:queue.length,cnpj_verified:verified,canonical_matches:matched,canonical_materialized:materialized,failed,pipeline_failures:pipelineFailures,post_enrichment_pipeline:postPipeline,results,discovery_errors:discoveryErrors}),{status:totalFailures?207:200,headers:cors});
  }catch(e){
   const finished=new Date().toISOString();if(runId)await admin.from("collection_runs").update({status:"failed",finished_at:finished,error_summary:String(e)}).eq("id",runId);
   await admin.from("collection_schedules").update({last_finished_at:finished,last_status:"failed",updated_at:finished}).eq("name","every_3h_candidate_discovery_and_enrichment");
