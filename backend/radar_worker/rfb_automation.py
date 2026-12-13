@@ -13,6 +13,7 @@ import json
 import os
 import re
 import tempfile
+import time
 import urllib.request
 import zipfile
 import xml.etree.ElementTree as ET
@@ -164,9 +165,17 @@ def append_zip_to_jsonl(
     roots: set[str] = set()
     scanned = 0
     selected_count = 0
+    started = time.monotonic()
+    last_report = started
+    print(f"[RFB][SCAN INICIO] {zip_path.name}: leitura e filtro de estabelecimentos", flush=True)
     with output_path.open("a", encoding="utf-8") as output:
         for row in iter_csv_from_zip(zip_path):
             scanned += 1
+            now = time.monotonic()
+            if scanned % 250000 == 0 or now - last_report >= 30:
+                elapsed = max(now - started, 0.001)
+                print(f"[RFB][SCAN] {zip_path.name}: {scanned:,} linhas examinadas | {selected_count:,} selecionadas | {scanned / elapsed:,.0f} linhas/s | {elapsed:.0f}s", flush=True)
+                last_report = now
             if len(row) < 27:
                 continue
             ibge = rfb_map.get(digits(row[20]).zfill(4))
@@ -181,6 +190,8 @@ def append_zip_to_jsonl(
             selected_count += 1
             if max_rows and selected_count >= max_rows:
                 break
+    elapsed = max(time.monotonic() - started, 0.001)
+    print(f"[RFB][SCAN OK] {zip_path.name}: {scanned:,} linhas | {selected_count:,} selecionadas | {scanned / elapsed:,.0f} linhas/s | {elapsed:.1f}s", flush=True)
     return scanned, selected_count, roots
 
 
