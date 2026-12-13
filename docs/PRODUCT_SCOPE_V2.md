@@ -1,84 +1,113 @@
-# Radar Imobiliário PB — escopo, dados e operação
+# Radar Imobiliário PB — escopo de produto vigente
 
-## Produto e limites
-Plataforma para corretores e clientes, restrita ao município de Campina Grande-PB (IBGE 2504009). O catálogo final aceita exclusivamente imóveis novos para venda: terrenos/lotes novos, pré-lançamentos, lançamentos, unidades na planta, obras em andamento e empreendimentos concluídos que ainda tenham estoque novo disponível. Aluguel e revenda de usados ficam fora.
+**Versão vigente em 13/12/2026**  
+**Área de operação:** exclusivamente Campina Grande/PB.
 
-## Regras de qualidade
-- Não publicar candidato como oferta confirmada.
-- Distinguir empreendimento, tipologia/configuração e unidade física individual.
-- Não tratar referência de planta (ex.: 107, B802, A1) como número de unidade física sem evidência.
-- Preço anunciado, preço de tabela, preço por unidade e preço transacionado são conceitos separados.
-- Estoque e preço sempre carregam fonte, data em que o catálogo foi atualizado e data em que o Radar observou o dado.
-- Quando a fonte informa apenas estoque por tipologia, registrar a quantidade como estoque reportado por configuração; não inventar unidade individual.
-- Atualizações são idempotentes e preservam histórico de preço, disponibilidade e evidências.
-- Fotos/plantas são opcionais; guardar URL original, tipo, origem e metadados de direitos.
-- POIs são filtrados pelo polígono oficial de Campina Grande e calculados em raio de 1 km de cada empreendimento georreferenciado.
+## Missão
 
-## Modelo Supabase
-21 tabelas de dados/controle, incluindo: municipalities, municipality_boundaries, developers, developer_aliases, developments, development_units, development_unit_types, amenity_catalog, development_amenities, poi_categories, points_of_interest, media_assets, data_sources, collection_runs, source_records, evidence_records, price_observations, availability_observations, collection_schedules e discovery_candidates, além de cnpj_verifications.
+Construir uma base comercial confiável de empreendimentos novos e imóveis novos à venda em Campina Grande. A meta é chegar à máxima completude possível — idealmente 100% dos campos relevantes — com origem, data e evidência para cada informação. Não preencher dados ausentes por suposição.
 
-- development_units: unidade física individual, somente quando houver número/identificador confirmado.
-- development_unit_types: tipologias/configurações de planta, com metragem, quartos, suítes, vagas, preço e estoque reportados.
-- discovery_candidates: fila de descoberta e validação; não é catálogo de ofertas.
-- evidence_records e source_records: vinculam fonte, campo, data, confiança e payload ao empreendimento, candidato ou desenvolvedor.
-- developer_aliases: normaliza nomes comerciais, razão social e aliases para vincular candidato ao desenvolvedor.
-- cnpj_verifications: histórico de consulta cadastral de empresas/SPEs; não armazena quadro societário nem CPF de sócios.
-- municipality_boundaries: guarda o polígono oficial usado para impedir coleta fora do município.
+## Limites do produto
 
-## Fontes registradas (28)
-**Sites de incorporadoras/construtoras e perfis empresariais:** Plano Incorporações, Andrade Marinho LMF, Grupo Rocha Cavalcante, Wanderley Construções, MH Incorporadora, Colinas Engenharia, Fronteira Engenharia, JAR Construções, Convive, Dijuan, Paraíba Construções, Cipresa, RL Construções, Ourovel, Alpha Construções, Planta Transformações Urbanas e perfil empresarial Construart.
+Inclui:
+- Pré-lançamentos, lançamentos, obras em andamento e empreendimentos concluídos que ainda tenham venda de unidades novas.
+- Apartamentos, casas, loteamentos, terrenos e unidades comerciais novas.
+- Incorporadoras, construtoras, SPEs, CNPJs, contatos comerciais e relações societárias.
+- Registro de incorporação, alvarás, licenças, habite-se e demais documentos públicos relevantes.
+- Tipologias, plantas, áreas, quartos, suítes, banheiros, vagas, andares, unidades individuais, preços e disponibilidade.
+- Fotos, vídeos, plantas, memoriais, diferenciais e lazer.
+- POIs em raio de 1 km, com categoria, distância e fonte.
+- Histórico de mudanças e auditoria de cada coleta.
 
-**Portais/catálogos:** Apto.vc, Fabiano Porto, Fabrício Pereira e Yincorp/Órulo.
+Não inclui:
+- Outros municípios da Paraíba.
+- Imóveis usados de revenda.
+- Aluguel.
+- Disponibilidade inventada a partir de anúncio antigo ou tabela sem status de estoque.
 
-**Documentos, cadastros e geoespacial:** CEHAP-PB, Prefeitura de Campina Grande, IBGE Malha Municipal, PBGeo, OpenStreetMap, CNPJDato e BrasilAPI Consulta CNPJ.
+## Perfis e experiência
 
-CNPJDato e BrasilAPI são fontes secundárias; não substituem certidão oficial da Receita Federal. Catálogos comerciais são fontes secundárias para preço/estoque e exigem reconfirmação direta. Fontes com login, CAPTCHA, bloqueio ou restrição não são contornadas.
+### Cliente
+Pesquisa apenas empreendimentos aprovados para publicação. Filtros por bairro, tipo, etapa, preço, tipologia e características. A ficha pública deve apresentar fotos, plantas, localização, diferenciais, preço com data de observação e disponibilidade confirmada.
 
-## Coletores e agendamento
-Quatro rotinas semanais estão ativas, todas às segundas-feiras em America/Fortaleza:
-- 06:30 — `radar-weekly-property-discovery`: captura páginas públicas de fontes imobiliárias e extrai cabeçalhos/projetos para a fila de candidatos.
-- 07:00 — `radar-yincorp-detail-collector`: lê páginas detalhadas dos empreendimentos canônicos Yincorp, atualiza tipologias, preços e estoque reportado, e grava histórico.
-- 07:30 — `radar-cnpj-verification-collector`: verifica dados cadastrais públicos dos CNPJs/SPEs conhecidos via BrasilAPI, com histórico e cooldown.
-- 08:00 — `radar-cehap-document-collector`: baixa e extrai texto do PDF público de homologações CEHAP, atualizando evidências dos projetos de Campina Grande.
+### Corretor
+Consulta o catálogo interno, ficha comercial completa, contato da incorporadora, tipologias, unidades, histórico de preços, estoque confirmado, documentos, mídia, lazer e POIs. Também enxerga pendências e nível de confiança.
 
-**POIs:** existe um snapshot de 2.135 pontos OSM dentro do polígono oficial, coletado com sucesso em 13/12/2026. O endpoint Overpass comunicou bloqueio permanente à consulta; por isso, o coletor e seu cron foram suspensos e não haverá novas chamadas automáticas a esse provedor. O snapshot permanece no banco, mas não deve ser apresentado como atualização semanal. A taxonomia foi ampliada para serviços públicos, profissionais, mobilidade e lazer para uma futura fonte geoespacial autorizada.
+### Administração
+Monitora fontes, execuções, candidatos, deduplicação, CNPJs, evidências, qualidade, agenda semanal e publicação.
 
-A fonte JAR está temporariamente desativada por certificado TLS expirado; o perfil Construart foi desativado após HTTP 403; a página Dijuan falhou por resolução DNS e permanece habilitada para nova tentativa semanal. A Prefeitura/1Doc e PBGeo estão cadastrados, mas não há coletor automático de licenciamento/habite-se: o portal municipal direciona a processos 1Doc e não foi contornado.
+## Critério de verdade
 
-## Estado validado em 13/12/2026
-- 28 fontes registradas.
-- 37 registros de desenvolvedores/SPEs e 80 aliases.
-- 25 de 25 CNPJs consultados retornaram situação cadastral **ATIVA** na BrasilAPI; é confirmação secundária, não certidão oficial.
-- 177 candidatos: 8 aceitos, 147 aguardando validação e 22 rejeitados.
-- 3 empreendimentos canônicos parcialmente verificados, todos ainda com `public_listing=false` até confirmação direta de estoque/documentação.
-- 6 tipologias/configurações registradas; 0 unidades físicas individualizadas.
-- 12 observações de preço e 19 observações de disponibilidade.
-- 51 vínculos de amenidades e 6 referências de mídia (3 imagens e 3 plantas).
-- 313 evidências e 222 registros de fonte.
-- 2.135 POIs no snapshot municipal; todos foram filtrados pelo polígono IBGE. No raio de 1 km:
-  - Inspire Itararé Residence I: 135.
-  - Life Jardim Tavares Residence: 37.
-  - Trend Residence: 104.
-- 4 rotinas semanais ativas; a rotina de POIs está suspensa pelo bloqueio permanente do provedor.
-- Views internas: internal_development_catalog, internal_developer_directory, development_unit_type_catalog, development_poi_summary_1km, discovery_candidate_rollup, development_data_quality, data_source_health e developer_cnpj_latest.
-- Auditoria Supabase: sem issues reportadas nos checks de segurança, performance e saúde.
+Cada dado deve ser classificado como:
+- Confirmado por fonte primária.
+- Confirmado por fonte pública secundária.
+- Reportado, ainda sem confirmação primária.
+- Desconhecido/não publicado.
+- Conflitante entre fontes.
 
-## Empreendimentos canônicos atualmente registrados
-### Inspire Itararé Residence I
-Plano Incorporações; em construção; 256 unidades totais, 2 torres, 15 pavimentos; ficha geral de 42,07 m², 2 dormitórios e 1 banheiro; entrega informada em 30/04/2029. Configuração B802: 42,07 m², 2 dormitórios, 1 banheiro, 1 vaga, R$ 229.000 e estoque reportado de 86. Configuração A1: 42,07 m², 2 dormitórios, 1 banheiro, vaga não informada, R$ 219.500 e estoque reportado de 89. Total de estoque informado: 175. CEP foi mantido em branco devido a divergência entre fontes. 20 amenidades, 2 mídias e 135 POIs no raio de 1 km.
+Preço e disponibilidade são observações datadas. Endereço, estágio, registro e incorporadora também precisam de evidência. Conflitos não devem ser apagados: devem ser registrados e resolvidos com fonte mais forte.
 
-### Life Jardim Tavares Residence
-Plano Incorporações; em construção; 72 unidades, 2 torres, 4 pavimentos, 8 apartamentos por andar; entrega informada em 31/05/2028. Configuração Garden B1: 41,94 m², 2 dormitórios, 1 banheiro, 1 vaga, R$ 200.000 e estoque reportado de 3. O catálogo informa estoque total de 37. Há planta de 41,25 m² sem preço/estoque publicados. 16 amenidades, 2 mídias e 37 POIs no raio de 1 km.
+## Coleta e atualização
 
-### Trend Residence
-Plano Incorporações; em construção; 180 unidades, 1 torre, 18 pavimentos, 10 apartamentos por andar; entrega informada em 31/12/2027. Configuração 107: 47,07 m², 2 dormitórios, 1 suíte, 1 banheiro, 1 vaga, R$ 274.834 e estoque reportado de 82. Configuração 601: 50,14 m², 2 dormitórios, 2 suítes, 2 banheiros, 1 vaga, R$ 306.784 e estoque reportado de 10. Total de estoque informado: 92. 15 amenidades, 2 mídias e 104 POIs no raio de 1 km.
+A coleta semanal ocorre às segundas-feiras, no fuso America/Fortaleza. As fontes são consultadas por coletores específicos e pela descoberta geral. O processo deve:
 
-**Importante:** os preços e estoques acima são reportados pelo catálogo parceiro. O catálogo indicava atualização em 10/12/2026; o Radar observou as páginas em 13/12/2026. Esses valores não são estoque físico confirmado e devem ser reconfirmados diretamente com a incorporadora. Os três registros permanecem parcialmente verificados e não são publicados como oferta confirmada.
+1. Descobrir novas fontes e empreendimentos.
+2. Atualizar registros existentes por identidade externa e chave canônica.
+3. Evitar duplicidade.
+4. Guardar payload, hash, URL, data e evidência.
+5. Verificar CNPJ e relações entre matriz/filial.
+6. Atualizar CRM e tabelas comerciais oficiais.
+7. Consolidar candidatos e matches entre fontes.
+8. Atualizar dados de localização e entorno.
+9. Recalcular qualidade e prontidão comercial.
+10. Publicar apenas o que passar no gate.
 
-## Próximas frentes técnicas
-1. Substituir o provedor de POIs por uma fonte geoespacial autorizada que permita atualização recorrente sem contornar o bloqueio Overpass.
-2. Obter confirmação direta das incorporadoras e documentos de incorporação, alvarás, habite-se, matrícula e situação de obra.
-3. Geocodificar candidatos restantes com fonte verificável e preencher POIs de 1 km após confirmação da localização.
-4. Ampliar conectores autorizados para Prefeitura/1Doc, CNO, CREA/CAU e outros registros públicos.
-5. Construir políticas de acesso por perfil (corretor, gestor e cliente), views seguras e API de leitura para o aplicativo.
-6. Endurecer autenticação das Edge Functions antes de expor o produto em produção.
+## Arquitetura atual
+
+Supabase/PostgreSQL é a fonte de verdade. Edge Functions fazem coleta; pg_cron agenda os processos. GitHub mantém migrations, funções e documentação. RLS está habilitado nas 25 tabelas públicas.
+
+Views centrais:
+- public_development_catalog
+- internal_development_catalog
+- development_broker_readiness
+- development_data_quality
+- developer_contact_directory
+- developer_cnpj_latest
+- development_unit_type_catalog
+- development_poi_summary_1km
+- development_poi_within_1km
+- data_source_health
+- discovery_candidate_rollup
+- development_candidate_cluster_summary
+
+## Situação atual
+
+Em 13/12/2026:
+- 25 empreendimentos canônicos; 19 parcialmente verificados e 6 ainda classificados como candidatos.
+- 8 com status comercial available, 4 limited e 13 unknown.
+- 0 empreendimentos aprovados para corretor.
+- 0 registros na view pública.
+- 56 desenvolvedores; 42 CNPJs com verificação registrada.
+- 80 fontes, 72 habilitadas.
+- 377 candidatos e 68 matches confirmados.
+- 559 registros de fonte e 2.018 evidências.
+- 131 tipologias, 119 unidades individuais, 147 observações de preço e 36 de disponibilidade.
+- 2.135 POIs, mas apenas 276 associações em 1 km para 3 empreendimentos.
+- 118 ativos de mídia e 320 associações de amenidades.
+
+A tabela oficial de preços do Residencial Leidson Farias, de 25/11/2026, permitiu registrar 116 unidades individualizadas e seus preços. Como o documento não informa o estado de cada unidade, nenhuma delas foi marcada como disponível.
+
+## Pendências de maior impacto
+
+1. Geocodificar os 22 empreendimentos restantes com precisão e evidência, sem publicar coordenadas aproximadas como exatas.
+2. Completar estoque primário e atual de cada empreendimento e, quando publicado, de cada unidade.
+3. Completar preços recentes para os projetos que ainda só têm valores antigos ou secundários.
+4. Completar registros legais, CNPJ e contatos comerciais.
+5. Aumentar a cobertura de fotos, plantas, memoriais e lazer.
+6. Ampliar POIs em 1 km após coordenadas confiáveis.
+7. Construir e testar a interface web/PWA e as áreas de cliente, corretor e administração.
+8. Testar RLS e autorização de papéis antes de qualquer publicação.
+
+## Regra de conclusão
+
+O projeto não será declarado concluído apenas porque os coletores executaram com sucesso. A conclusão depende de dados completos, atualizados, evidenciados, geolocalizados e aprovados pelo gate comercial, além de uma aplicação funcional e testada.
