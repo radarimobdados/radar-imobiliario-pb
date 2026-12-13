@@ -6,9 +6,10 @@ const admin=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SE
 const IBGE="2504009";
 const CITY_ID="1dede5cd-5889-44b3-ae57-6af557b267a8";
 const CNPJ_SOURCE="BrasilAPI - Consulta CNPJ (agregador público)";
-const NEIGHBORHOODS=["Alto Branco","Aluízio Campos","Acácio Figueiredo","Alvorada","Araxá","Bairro das Cidades","Bela Vista","Bodocongó","Catolé","Centenário","Centro","Cruzeiro","Dinamérica","Distrito Industrial","Estação Velha","Itararé","Jardim Itararé","Jardim Paulistano","Jardim Tavares","José Pinheiro","Lauritzen","Liberdade","Malvinas","Mirante","Monte Santo","Novo Bodocongó","Palmeira","Prata","Presidente Médici","Ramadinha","Sandra Cavalcante","Santa Rosa","Santo Antônio","Serrotão","São José","São Januário","Tambor","Três Irmãs","Universitário","Vila Cabral","Vila Castelo Branco","Vila Ramadinha"];
+const NEIGHBORHOODS=["Alto Branco","Aluízio Campos","Acácio Figueiredo","Alvorada","Araxá","Santa Cruz","Bairro das Cidades","Bela Vista","Bodocongó","Catolé","Centenário","Centro","Cruzeiro","Dinamérica","Distrito Industrial","Estação Velha","Itararé","Jardim Itararé","Jardim Paulistano","Jardim Tavares","José Pinheiro","Lauritzen","Liberdade","Malvinas","Mirante","Monte Santo","Novo Bodocongó","Palmeira","Prata","Presidente Médici","Ramadinha","Sandra Cavalcante","Santa Rosa","Santo Antônio","Serrotão","São José","São Januário","Tambor","Três Irmãs","Universitário","Vila Cabral","Vila Castelo Branco","Vila Ramadinha"];
 const norm=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
 const slug=(s:string)=>norm(s).replace(/ /g,"-").slice(0,100);
+const projectNorm=(s:string)=>norm(s).replace(/^(residencial|condominio|edificio)\s+/,"").trim();
 const clean=(s:string)=>s.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/\s+/g," ").trim();
 const hash=async(s:string)=>{const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return Array.from(new Uint8Array(d)).map(x=>x.toString(16).padStart(2,"0")).join("");};
 function findDeep(obj:any,keys:string[]):string|null{if(!obj||typeof obj!=="object")return null;for(const [k,v] of Object.entries(obj)){if(keys.includes(k.toLowerCase())&&typeof v==="string"){const m=v.match(/\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}/);if(m)return m[0].replace(/\D/g,"");}if(v&&typeof v==="object"){const x=findDeep(v,keys);if(x)return x;}}return null;}
@@ -153,7 +154,8 @@ Deno.serve(async(req:Request)=>{
     }
     const addr=extractProjectAddress(c,reg);
     const combined=norm(c.candidate_name);
-    const exact=(developments??[]).filter((d:any)=>(norm(d.name)===combined||norm(d.normalized_name??"")===combined)&&(!developerId||!d.developer_id||d.developer_id===developerId));
+    const identityName=projectNorm(c.candidate_name);
+    const exact=(developments??[]).filter((d:any)=>(projectNorm(d.name)===identityName||projectNorm(d.normalized_name??"")===identityName)&&(!developerId||!d.developer_id||d.developer_id===developerId));
     let developmentId:string|null=null;
     if(exact.length===1){
      developmentId=exact[0].id;matched++;
