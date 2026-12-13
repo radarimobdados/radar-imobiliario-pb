@@ -1,138 +1,82 @@
-# Modelo de dados — Radar Imobiliário PB
+# Modelo de dados vigente — Radar Imobiliário PB
 
-Estado conferido no Supabase em 12/12/2026. O schema público contém 42 tabelas e 15 views. Este documento descreve a responsabilidade de cada grupo e a regra de qualidade que governa a publicação.
+**Atualizado em 13/12/2026**  
+**Escopo: Campina Grande/PB בלבד.**
 
-## Escopo funcional
+Este documento substitui modelos antigos que descreviam cobertura estadual ou tabelas que não existem no banco atual.
 
-O Radar cobre somente comercialização de imóveis novos em João Pessoa, Campina Grande, Santa Rita, Bayeux e Patos. Inclui pré-lançamentos, lançamentos, obras, loteamentos e estoque pronto comprovadamente novo. Não inclui aluguel nem imóveis usados.
+## Território
 
-**Princípio de verdade:** empresa encontrada, CNAE, anúncio, licença isolada ou material promocional gera pista; não confirma, sozinho, empreendimento, estoque, preço atual ou disponibilidade.
+- municipalities: um único registro operacional, Campina Grande, IBGE 2504009.
+- municipality_boundaries: limite geográfico municipal usado para validar coordenadas.
+- points_of_interest e poi_categories: pontos e categorias do entorno.
 
-## Domínios e tabelas
+## Incorporadoras
 
-### 1. Geografia e identidade
-| Tabela | Responsabilidade |
-|---|---|
-| `municipalities` | Municípios-alvo com código IBGE e estado. |
-| `profiles` | Perfil e papel de acesso do usuário ligado ao Auth. |
-| `notifications` | Notificações individuais do usuário. |
-| `user_favorites` | Favoritos privados de cada usuário. |
+- developers: entidade legal/comercial, CNPJ e contatos.
+- developer_aliases: nomes alternativos.
+- developer_relationships: matriz, filial e outras relações.
+- cnpj_verifications: histórico de consultas de CNPJ.
+- developer_contact_directory e developer_cnpj_latest: views de consulta.
 
-### 2. Fontes, conectores e ingestão
-| Tabela | Responsabilidade |
-|---|---|
-| `sources` | Cadastro da fonte, categoria, permissão, confiabilidade e frequência. |
-| `source_endpoints` | URLs/rotas, método, formato e agenda por fonte. |
-| `source_municipality_coverage` | Matriz de fontes por município e finalidade, com estado de mapeamento/acesso e evidência. |
-| `connector_registry` | Implementação, estado, segredo referenciado, cron e última saúde do conector. |
-| `collection_runs` | Histórico de execução, status, duração, contagens e erro. |
-| `connector_events` | Eventos operacionais e diagnósticos dos conectores. |
-| `raw_records` | Payloads brutos, hash, origem e competência para reprocessamento/auditoria. |
+## Empreendimentos e unidades
 
-### 3. Empresas e relacionamentos
-| Tabela | Responsabilidade |
-|---|---|
-| `companies` | Cadastro empresarial, CNPJ, situação, CNAEs, endereço e dados cadastrais. |
-| `company_cnaes` | CNAEs normalizados por empresa e fonte. |
-| `company_relationships` | Relações entre empresas, como grupo, controladora ou sucessão, quando comprovadas. |
-| `company_source_records` | Vínculo entre empresa e registros brutos das fontes. |
+- developments: identidade canônica, endereço, coordenadas, estágio, status comercial, incorporadora e referência legal.
+- development_unit_types: tipologias, áreas e configurações.
+- development_units: unidades individuais com código, andar, área, vagas, preço e situação.
+- development_candidate_matches: ligação auditável entre candidato e empreendimento canônico.
+- development_candidate_clusters e development_candidate_cluster_members: deduplicação entre fontes.
 
-### 4. Descoberta, conciliação e evidência
-| Tabela | Responsabilidade |
-|---|---|
-| `discovery_candidates` | Pistas de empresa/empreendimento ainda não promovidas ao cadastro mestre. |
-| `entity_match_candidates` | Pares prováveis de duplicidade para conciliação. |
-| `evidence` | Evidências documentais e referências que sustentam fatos de empresas/empreendimentos. |
-| `field_observations` | Observações temporais de campo ou de fontes, com confiança e validação. |
-| `audit_events` | Trilha de ações administrativas e alterações relevantes. |
+## Preços, disponibilidade, mídia e lazer
 
-### 5. Empreendimentos, documentação e situação legal
-| Tabela | Responsabilidade |
-|---|---|
-| `developments` | Cadastro mestre do empreendimento, localização, tipologia, status, áreas e datas. |
-| `development_companies` | Incorporador, construtor, loteador e demais responsáveis vinculados ao empreendimento. |
-| `development_sources` | Fontes que mencionam ou comprovam o empreendimento. |
-| `development_documents` | Documentos e arquivos, com nível de acesso e armazenamento. |
-| `development_media` | Fotos, plantas, vídeos e mídia do empreendimento. |
-| `development_features` | Características, diferenciais e atributos flexíveis. |
-| `development_status_history` | Histórico temporal de mudanças de status comercial e de obra. |
-| `construction_progress` | Percentual, etapa, data e evidência do andamento da obra. |
-| `development_approvals` | Aprovação de projeto, alvará, licença ambiental, incorporação, Habite-se e outros atos. |
-| `development_approval_events` | Histórico automático de criação e mudança de status de aprovações. |
-| `development_land_parcels` | Matrícula, inscrição cadastral, lote/quadra, área, testada e zoneamento do terreno. |
+- price_observations: histórico de preço por empreendimento, tipologia ou unidade.
+- availability_observations: observações datadas de disponibilidade.
+- media_assets: fotos, vídeos, plantas e documentos.
+- amenity_catalog: catálogo de lazer/amenidades.
+- development_amenities: associação entre empreendimento e amenidade, ligada a evidência.
 
-### 6. Unidades, ofertas e estoque
-| Tabela | Responsabilidade |
-|---|---|
-| `units` | Unidade individual, torre, pavimento, área, quartos, suítes, vagas e disponibilidade declarada. |
-| `unit_offers` | Preço, preço/m², entrada, condições, desconto, comissão, validade, fonte e estado da oferta. |
-| `unit_availability_history` | Histórico de alterações de disponibilidade das unidades. |
-| `development_inventory_snapshots` | Fotografia datada do total, unidades lançadas, vendidas, reservadas, disponíveis e não lançadas. |
+## Fontes e auditoria
 
-### 7. Inteligência de mercado
-| Tabela | Responsabilidade |
-|---|---|
-| `market_indicators` | Catálogo de indicadores econômicos e imobiliários, unidade, provedor e frequência. |
-| `market_indicator_observations` | Observações datadas, por município quando aplicável, com período, fonte e confiança. |
+- data_sources: origem, tipo, URL, frequência e configuração.
+- source_records: payloads e snapshots externos com hash e identidade.
+- evidence_records: evidência por campo, URL, confiança, data e validade.
+- collection_runs: histórico de cada execução.
+- collection_schedules: configuração operacional das rotinas.
 
-O catálogo inicial contém definições para Selic, INCC-M, CUB-PB, IPCA, crédito SBPE e FipeZAP. Não foram criadas observações fictícias.
+## Views de leitura
 
-### 8. CRM e experiência do cliente
-| Tabela | Responsabilidade |
-|---|---|
-| `saved_searches` | Filtros salvos por usuário e frequência de alertas. |
-| `user_notification_preferences` | Preferências de canais, alertas, marketing e horário silencioso. |
-| `lead_inquiries` | Interessados, empreendimento/unidade, origem, consentimento, responsável e etapa do funil. |
-| `lead_activity_events` | Histórico de criação, atribuição e mudanças de etapa do lead. |
-| `property_visit_requests` | Solicitação, agendamento, confirmação e resultado de visitas. |
+- public_development_catalog: única view para catálogo público.
+- internal_development_catalog: visão interna de empreendimentos.
+- development_broker_readiness: gate de prontidão comercial e pendências.
+- development_data_quality: qualidade por empreendimento.
+- development_unit_type_catalog: tipologias.
+- development_poi_within_1km e development_poi_summary_1km: POIs no raio de 1 km.
+- developer_contact_directory e internal_developer_directory: incorporadoras e contatos.
+- developer_cnpj_latest: estado mais recente de CNPJ.
+- data_source_health: saúde das fontes.
+- discovery_candidate_rollup: candidatos.
+- development_candidate_cluster_summary: clusters de candidatos.
 
-## Views de consumo do aplicativo
+## Relações e integridade
 
-| View | Uso |
-|---|---|
-| `app_published_developments` | Vitrine pública de empreendimentos novos verificados e publicados. |
-| `app_public_development_units` | Unidades novas de empreendimentos publicados/verificados. |
-| `app_public_development_offers` | Ofertas ativas, válidas, observadas nos últimos 30 dias e ligadas a empreendimento publicado/verificado. |
-| `app_candidate_review_queue` | Fila interna de candidatos com fonte, confiança e pendências. |
-| `app_dashboard_overview` | KPIs operacionais gerais. |
-| `app_municipality_market_summary` | Comparativo de mercado por município. |
-| `app_source_monitoring` | Saúde de fontes, endpoints, conectores e execuções. |
-| `app_source_coverage_summary` | Cobertura mapeada, acesso confirmado, pendências e fontes não aplicáveis por município. |
-| `app_offer_freshness` | Idade, validade e atualidade das ofertas. |
-| `app_market_price_benchmarks` | Estatísticas de preço por município/tipologia, com janela de observação limitada. |
-| `app_lead_pipeline_summary` | Funil comercial e leads sem responsável. |
-| `app_development_data_quality` | Pendências de qualidade por empreendimento. |
-| `app_market_indicator_latest` | Últimas observações de indicadores. |
-| `app_development_inventory_latest` | Último snapshot de estoque por empreendimento. |
-| `app_municipality_supply_summary` | Oferta reportada agregada por município. |
+- Um município contém muitos empreendimentos e POIs.
+- Um desenvolvedor pode estar ligado a vários empreendimentos e ter matriz/filiais.
+- Um empreendimento tem várias tipologias e, quando a fonte publica, várias unidades individuais.
+- Preços e disponibilidade são observações históricas; não substituir histórico.
+- Candidatos só se tornam canônicos após match confirmado e evidência.
+- Amenidades e coordenadas devem apontar para evidências.
+- Chaves externas e hashes devem ser usados para upsert idempotente.
 
-As views usam `security_invoker`. As views operacionais/BI são restritas a usuários de equipe; somente as três views de catálogo público devem alimentar a experiência anônima.
+## Semântica crítica
 
-## Regras de qualidade e publicação
+- Tipologia não é unidade individual.
+- Preço publicado não é prova de estoque.
+- Uma unidade sem status explícito deve ficar unknown.
+- Etapa de obra não é disponibilidade comercial.
+- Empreendimento concluído não significa que ainda há unidades novas à venda.
+- Coordenada aproximada deve carregar precisão e fonte.
+- A view pública não deve ser contornada para publicar dados incompletos.
 
-1. Nunca promover automaticamente uma empresa encontrada por CNAE a incorporadora de empreendimento.
-2. Toda informação comercial deve guardar fonte, URL/documento, data observada e confiança.
-3. Preço e disponibilidade são temporais. Oferta pública exige status ativo, validade vigente e observação recente.
-4. Snapshot de estoque é uma fotografia histórica, não deve ser somado como se fosse estoque atual.
-5. Empreendimento só pode ser publicado se for novo, verificado e revisado; a vitrine nunca exibe candidato pendente.
-6. Imóvel pronto só pode entrar como estoque novo com comprovação de que não houve venda anterior.
-7. Dados ausentes permanecem nulos/desconhecidos; não preencher por estimativa.
-8. Documentos e dados registrais permanecem internos até revisão de acesso e base legal.
-9. O consentimento para contato é obrigatório no formulário de lead; marketing depende de consentimento separado.
-10. Clientes só acessam seus favoritos, buscas, preferências, leads e visitas; equipe acessa a base operacional conforme o papel.
+## Estado físico observado
 
-## Situação dos dados no último inventário
-
-- 5 municípios cadastrados.
-- 35 fontes cadastradas; somente a Receita Federal está ativa como fonte de dados cadastrais. As seis fontes de indicadores (BCB, FGV IBRE, Sinduscon-PB, IBGE, ABECIP e FipeZAP) estão catalogadas, mas não ativadas.
-- 33 conectores registrados: 1 pronto, 31 planejados e 1 que exige autorização; 30 endpoints, dos quais 1 habilitado.
-- 54 vínculos de cobertura fonte/município mapeados; `mapped` significa relevância/rota identificada, não acesso técnico validado nem coleta bem-sucedida.
-- 30 endpoints; 1 habilitado.
-- 27 conectores catalogados; apenas o conector RFB marcado como pronto.
-- 93 candidatos aguardando revisão.
-- Empresas, empreendimentos, unidades, ofertas, snapshots de estoque e observações de indicadores: sem registros confirmados no último inventário.
-- A primeira execução de importação RFB estava em andamento na última verificação; não declarar carga concluída até validar registros no banco e execução com status de sucesso.
-
-## Migrations
-
-As migrations versionadas em `supabase/migrations/` são o histórico de schema do repositório. Aplicar em ordem cronológica em projeto novo. O histórico do projeto Supabase também contém duas migrações de hardening aplicadas diretamente que não têm arquivo SQL correspondente neste diretório; reconciliar esse histórico antes de prometer bootstrap idêntico em um projeto novo.
+Na última auditoria, o banco tinha 25 tabelas públicas com RLS habilitado. Para contagens atuais e gate de publicação, consultar APP_DATA_CONTRACT.md.
