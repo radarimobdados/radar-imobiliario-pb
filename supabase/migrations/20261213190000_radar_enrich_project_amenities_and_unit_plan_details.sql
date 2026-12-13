@@ -17,7 +17,7 @@ with amenity_values(name,category) as (
 insert into public.amenity_catalog(name,category,normalized_name)
 select name,category,regexp_replace(translate(lower(name),'áàâãäéèêëíìîïóòôõöúùûüç','aaaaaeeeeiiiiooooouuuuc'),'[^a-z0-9]+','-','g')
 from amenity_values
-on conflict(normalized_name) do update set name=excluded.name,category=excluded.category,updated_at=now();
+on conflict(normalized_name) do update set name=excluded.name,category=excluded.category;
 
 with project_amenities(project_key,source_name,amenity_name,detail) as (
  values
