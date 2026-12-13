@@ -77,7 +77,7 @@ Deno.serve(async(req:Request)=>{
     let kenloPageIdCounts:{page:number;listing_ids:string[]}[]=[];
     const kenloPageFailures:string[]=[];
     if(source.base_url?.includes("portal.kenlo.com.br/imoveis/novos/campina-grande")){
-      const listingIdRegex=/\b(\d{6,}-[A-Z]{3,})\b/g;
+      const listingIdRegex=/\b(\d{6,}-[A-Z0-9]{3,})\b/g;
       const statusRegex=/(Futuro lançamento|Breve lançamento|Pré-lançamento|Em construção|Em obras|Obras avançadas|Últimas unidades|Pronto para morar|Entrega imediata|Concluído|Concluída|Lançamento|Na planta|Pronto)\s*$/i;
       const totalRaw=(textContent.match(/Exibindo\s+([\d.]+)\s+Empreendimentos/i)??[])[1]??"0";
       kenloTotalListings=Number(totalRaw.replace(/\./g,""))||0;
@@ -119,7 +119,7 @@ Deno.serve(async(req:Request)=>{
           const typeMatch=cardText.match(/^(Apartamento(?:\s+garden|\s+duplex|\s+triplex)?|Casa|Studio|Flat|Loja|Terreno|Terrenos|Village|Sobrado|Cobertura|Sala|Lote|Bangalô)\s+/i);
           const propertyType=typeMatch?.[1]??null;
           const details=typeMatch?cardText.slice(typeMatch[0].length).trim():cardText;
-          const nameMatch=details.match(/^(.+?)(?=,\s*(?:apartamentos?|casas?|studios?|flats?|lojas?|terrenos?|lotes?)\b|,\s*com\s+|$)/i);
+          const nameMatch=details.match(/^(.+?)(?=,\s*(?:apartamentos?|casas?|studios?|flats?|lojas?|terrenos?|lotes?)\b|,\s*com\s+|,\s*\d|\s+Venda\b|\s+\d+(?:[.,]\d+)?\s*m²|$)/i);
           if(!nameMatch||!municipality)continue;
           const projectName=nameMatch[1].trim().replace(/\s+/g," ");
           const range=(pattern:string)=>{const m=details.match(pattern);return m?m.slice(1).map((x:string)=>Number(x.replace(",","."))):null;};
@@ -130,7 +130,7 @@ Deno.serve(async(req:Request)=>{
           const bathrooms=range(/(\d+)\s*a\s*(\d+)\s+Banheiros/i)??range(/(\d+)\s+Banheiros/i);
           const parking=range(/(\d+)\s*a\s*(\d+)\s+Vagas/i)??range(/(\d+)\s+Vagas/i);
           const priceMatch=details.match(/Venda\s+A partir de\s+R\$\s*([\d.]+)/i);
-          const priceMin=priceMatch?Number(priceMatch[1].replace(/\./g,"")):null;
+          const priceMin=priceMatch?Number(priceMatch[1].replace(/\./g,"").replace(",", ".")):null;
           const statusLower=status.toLowerCase();
           const stage=statusLower.includes("pronto")||statusLower.includes("conclu")||statusLower.includes("entrega imediata")?"completed":statusLower.includes("constru")||statusLower.includes("obras")?"under_construction":statusLower.includes("futuro")||statusLower.includes("breve")||statusLower.includes("pré")||statusLower.includes("na planta")?"pre_launch":statusLower==="lançamento"?"launch":null;
           const payload={listing_reference:listingId,advertised_status:status,claimed_stage:stage,property_type:propertyType,area_min_m2:area?.[0]??null,area_max_m2:area?.[1]??area?.[0]??null,bedrooms_min:bedrooms?.[0]??null,bedrooms_max:bedrooms?.[1]??bedrooms?.[0]??null,suites_min:suites?.[0]??null,suites_max:suites?.[1]??suites?.[0]??null,bathrooms_min:bathrooms?.[0]??null,bathrooms_max:bathrooms?.[1]??bathrooms?.[0]??null,parking_min:parking?.[0]??null,parking_max:parking?.[1]??parking?.[0]??null,price_min_brl:priceMin,price_status:priceMin?"starting_from":"sob_consulta",availability:"not_confirmed",source_url:page.url,page_number:page.page,page_hash:page.hash,total_listings:kenloTotalListings,observed_at:new Date().toISOString(),raw_card_text:cardText.slice(0,3000)};
@@ -149,7 +149,7 @@ Deno.serve(async(req:Request)=>{
     }
     await admin.from("collection_runs").update({status:"success",finished_at:new Date().toISOString(),records_seen:headings.length+kenloCardsProcessed+1,records_inserted:candidatesInserted,records_updated:candidatesSeen,records_unchanged:existing&&existing.payload_hash===hash?1:0,metrics:{source_name:source.name,http_status:response.status,content_type:contentType,html_length:html.length,headings:headings.length,kenlo_cards_processed:kenloCardsProcessed,kenlo_pages_expected:kenloPagesExpected,kenlo_pages_fetched:kenloPagesFetched,kenlo_page_failures:kenloPageFailures,kenlo_page_id_counts:kenloPageIdCounts,kenlo_unparsed_count:Math.max(0,kenloTotalListings-kenloCardsProcessed),kenlo_complete:kenloCardsProcessed>=kenloTotalListings,candidates_inserted:candidatesInserted,candidates_seen:candidatesSeen,sha256:hash}}).eq("id",run.id);
     await admin.from("data_sources").update({last_success_at:new Date().toISOString(),last_attempt_at:new Date().toISOString()}).eq("id",source.id);
-    results.push({source:source.name,status:"success",headings:headings.length,kenlo_cards_processed:kenloCardsProcessed,kenlo_pages_expected:kenloPagesExpected,kenlo_pages_fetched:kenloPagesFetched,kenlo_unparsed_count:Math.max(0,totalListings-kenloCardsProcessed),kenlo_complete:kenloCardsProcessed>=totalListings,candidates_inserted:candidatesInserted,candidates_seen:candidatesSeen,changed:!existing||existing.payload_hash!==hash});
+    results.push({source:source.name,status:"success",headings:headings.length,kenlo_cards_processed:kenloCardsProcessed,kenlo_pages_expected:kenloPagesExpected,kenlo_pages_fetched:kenloPagesFetched,kenlo_unparsed_count:Math.max(0,kenloTotalListings-kenloCardsProcessed),kenlo_complete:kenloCardsProcessed>=kenloTotalListings,candidates_inserted:candidatesInserted,candidates_seen:candidatesSeen,changed:!existing||existing.payload_hash!==hash});
    }catch(err){
     await admin.from("collection_runs").update({status:"failed",finished_at:new Date().toISOString(),error_summary:String(err)}).eq("id",run.id);
     results.push({source:source.name,status:"failed",error:String(err)});
