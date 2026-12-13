@@ -4,7 +4,7 @@ const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"au
 const supabaseUrl=Deno.env.get("SUPABASE_URL")!;
 const serviceRoleKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const admin=createClient(supabaseUrl,serviceRoleKey,{auth:{persistSession:false}});
-const SOURCE_TYPES=["developer_official_site","partner_catalog","real_estate_listing_portal","broker_listing_catalog","business_registry"];
+const SOURCE_TYPES=["developer_official_site","partner_catalog","real_estate_listing_portal","broker_listing_catalog","broker_listing","business_registry","business_directory"];
 const BLACKLIST=new Set(["empreendimentos","conheca nossos empreendimentos","conheça nossos empreendimentos","todos os imoveis","todos os imóveis","pre lancamentos","pré-lançamentos","lancamentos","lançamentos","em construcao","em construção","pronto para morar","ver mais imoveis","ver mais imóveis","institucional","contato","blog","home","menu","fale conosco","saiba mais"]);
 function cleanHtml(value:string):string {
  return value.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/\s+/g," ").trim();
@@ -43,7 +43,7 @@ Deno.serve(async(req:Request)=>{
     const html=await response.text();
     const title=cleanHtml((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)??[])[1]??source.name);
     const textContent=cleanHtml(html).slice(0,12000);
-    const headings=source.source_type==="business_registry"?[]:extractHeadings(html);
+    const headings=["business_registry","business_directory"].includes(source.source_type)?[]:extractHeadings(html);\n    const projectHeadings=headings.filter(isProjectHeading);
     const hash=await sha256(html);
     const payload={source_name:source.name,source_url:source.base_url,fetched_at:new Date().toISOString(),http_status:response.status,content_type:contentType,title,text_excerpt:textContent,headings,html_length:html.length,sha256:hash};
     const {data:existing}=await admin.from("source_records").select("id,payload_hash,first_seen_at,last_changed_at").eq("source_id",source.id).eq("external_id","weekly-page-snapshot").maybeSingle();
@@ -53,7 +53,7 @@ Deno.serve(async(req:Request)=>{
       await admin.from("source_records").insert({source_id:source.id,external_id:"weekly-page-snapshot",entity_type:"source_page_snapshot",source_url:source.base_url,payload,payload_hash:hash});
     }
     let candidatesInserted=0,candidatesSeen=0;
-    for(const heading of headings){
+    for(const heading of projectHeadings){
       const key=`heading:${slug(heading)}`;
       const {data:prior}=await admin.from("discovery_candidates").select("id").eq("source_id",source.id).eq("external_key",key).maybeSingle();
       if(prior){
