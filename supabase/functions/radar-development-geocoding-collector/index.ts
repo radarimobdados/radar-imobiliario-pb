@@ -13,7 +13,7 @@ Deno.serve(async(req:Request)=>{
  let runId:string|null=null,sourceId:string|null=null;
  try{
   const {data:source,error:sourceError}=await admin.from("data_sources").select("id,name,last_success_at,last_attempt_at,enabled")
-   .eq("name","Nominatim - OpenStreetMap Geocoding").single();
+   .eq("name","Photon - OpenStreetMap Geocoding").single();
   if(sourceError||!source)throw sourceError??new Error("Nominatim source missing");
   sourceId=source.id;
   if(!source.enabled)throw new Error("Nominatim source is disabled");
@@ -41,22 +41,31 @@ Deno.serve(async(req:Request)=>{
    const d=eligible[i];
    if(i>0)await sleep(1100);
    const query=[d.address,d.neighborhood,"Campina Grande","Paraíba","Brazil"].filter(Boolean).join(", ");
-   const url=new URL("https://nominatim.openstreetmap.org/search");
-   url.searchParams.set("format","jsonv2");url.searchParams.set("addressdetails","1");
-   url.searchParams.set("limit","1");url.searchParams.set("countrycodes","br");url.searchParams.set("q",query);
+   const url=new URL("https://photon.komoot.io/api/");
+   url.searchParams.set("lang","pt");url.searchParams.set("limit","1");
+   url.searchParams.set("lat","-7.23");url.searchParams.set("lon","-35.88");url.searchParams.set("q",query);
    try{
     const response=await fetch(url.toString(),{headers:{
      "User-Agent":"RadarImobiliarioPB/1.0 (+https://github.com/radarimobdados/radar-imobiliario-pb)",
-     "Accept":"application/json","Accept-Language":"pt-BR,pt;q=0.9,en;q=0.5"
+     "Accept":"application/geo+json,application/json"
     },signal:AbortSignal.timeout(15000)});
-    if(!response.ok)throw new Error("Nominatim HTTP "+response.status);
-    const rows=await response.json();
-    const result=Array.isArray(rows)?rows[0]:null;
-    if(!result){
-     const attrs={...(d.extra_attributes??{}),geocoding:{attempted_at:now.toISOString(),status:"no_match",query,provider:"Nominatim"}};
+    if(!response.ok)throw new Error("Photon HTTP "+response.status);
+    const geojson=await response.json();
+    const feature=Array.isArray(geojson.features)?geojson.features[0]:null;
+    if(!feature){
+     const attrs={...(d.extra_attributes??{}),geocoding:{attempted_at:now.toISOString(),status:"no_match",query,provider:"Photon"}};
      await admin.from("developments").update({extra_attributes:attrs,updated_at:new Date().toISOString()}).eq("id",d.id);
      results.push({development:d.name,status:"no_match"});continue;
     }
+    const coords=feature.geometry?.coordinates??[];
+    const props=feature.properties??{};
+    const result:any={
+     lat:coords[1],lon:coords[0],
+     display_name:[props.name,props.housenumber,props.street,props.district,props.city,props.state,props.country].filter(Boolean).join(", "),
+     addresstype:props.type??props.osm_key??"unknown",
+     osm_type:props.osm_type??null,osm_id:props.osm_id??null,
+     address:{city:props.city??props.locality??"",state:props.state??""}
+    };
     const lat=Number(result.lat),lon=Number(result.lon);
     const display=String(result.display_name??"");
     const addr=result.address??{};
