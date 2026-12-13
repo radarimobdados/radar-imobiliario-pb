@@ -23,7 +23,7 @@ function extractProjectAddress(c:any,reg:any):{address:string|null;neighborhood:
  const nb=neighborhoodFrom(direct??"")??(reg?.municipio?.toLowerCase()==="campina grande"?neighborhoodFrom(regAddr??""):null);
  return {address:chosen,neighborhood:nb,provenance:direct?"candidate_or_source_address":chosen?"verified_cnpj_branch_address":null};
 }
-function brandName(s:string):boolean{return /residencial|residence|resort|park|home|club|village|vibe|solar|bosques|bela vista|belle vie|living|inspire|eleve|life|trend|sunflower|paradise|mirante|jardins|reserva|vitta|novo bosque|executar|merces|merc[eê]s/i.test(s)&&!/^edificio multifamiliar$/i.test(s)&&!/construcoes|construtora|incorporacoes|incorporadora/i.test(s);}
+function brandName(s:string):boolean{return /residencial|residence|resort|park|home|club|village|vibe|solar|bosques|bela vista|belle vie|living|inspire|eleve|life|trend|sunflower|paradise|mirante|jardins|reserva|vitta|allure|mall|novo bosque|executar|merces|merc[eê]s/i.test(s)&&!/^edificio multifamiliar$/i.test(s)&&!/construcoes|construtora|incorporacoes|incorporadora/i.test(s);}
 function cnpjDigits(s:string|null):string|null{if(!s)return null;const d=s.replace(/\D/g,"");return d.length===14?d:null;}
 async function fetchPage(url:string):Promise<{text:string;html:string;pdf:boolean;hash:string}>{
  const r=await fetch(url,{headers:{"User-Agent":"RadarImobiliarioPB/1.0 (public real-estate records)","Accept":"text/html,application/xhtml+xml,application/pdf,*/*"},signal:AbortSignal.timeout(18000),redirect:"follow"});
@@ -137,7 +137,7 @@ Deno.serve(async(req:Request)=>{
    return score(a)-score(b)||new Date(a.first_discovered_at).getTime()-new Date(b.first_discovered_at).getTime();
   });
   const queue=eligible.slice(0,limit);
-  const {data:developments}=await admin.from("developments").select("id,name,normalized_name,address,neighborhood,developer_id,verification_status,canonical_key").eq("municipality_id",CITY_ID);
+  const {data:developments}=await admin.from("developments").select("id,name,normalized_name,address,neighborhood,developer_id,verification_status,canonical_key,total_units,construction_stage,development_type,property_types,extra_attributes").eq("municipality_id",CITY_ID);
   const results:any[]=[];let materialized=0,matched=0,verified=0,failed=0;
   for(const c of queue){
    try{
@@ -159,11 +159,14 @@ Deno.serve(async(req:Request)=>{
     const addr=extractProjectAddress(c,reg);
     const combined=norm(c.candidate_name);
     const identityName=projectNorm(c.candidate_name);
+    const candidateUnits=Number(raw.units??raw.claimed_units??raw.total_units)||null;
+    const isCommercial=/mall|shopping|centro comercial|galeria comercial|salas comerciais|lojas comerciais/i.test(c.candidate_name)||raw.property_type_hint==="commercial";
+    const isMixed=/uso misto|mixed use|residencial e comercial/i.test(c.candidate_name)||raw.property_type_hint==="mixed";
     const exact=(developments??[]).filter((d:any)=>(projectNorm(d.name)===identityName||projectNorm(d.normalized_name??"")===identityName)&&(!developerId||!d.developer_id||d.developer_id===developerId));
     let developmentId:string|null=null;
     if(exact.length===1){
      developmentId=exact[0].id;matched++;
-     await admin.from("developments").update({neighborhood:(["municipal_official_document","official_government","official_public_record"].includes(source?.source_type)&&addr.neighborhood)?addr.neighborhood:(exact[0].neighborhood??addr.neighborhood??undefined),address:addr.address??exact[0].address??undefined,last_verified_at:new Date().toISOString(),verification_status:exact[0].verification_status==="unverified"?"partially_verified":exact[0].verification_status,developer_id:exact[0].developer_id??developerId??undefined,updated_at:new Date().toISOString()}).eq("id",developmentId);
+     await admin.from("developments").update({neighborhood:(["municipal_official_document","official_government","official_public_record"].includes(source?.source_type)&&addr.neighborhood)?addr.neighborhood:(exact[0].neighborhood??addr.neighborhood??undefined),address:addr.address??exact[0].address??undefined,last_verified_at:new Date().toISOString(),verification_status:exact[0].verification_status==="unverified"?"partially_verified":exact[0].verification_status,developer_id:exact[0].developer_id??developerId??undefined,total_units:exact[0].total_units??candidateUnits??undefined,construction_stage:stageFor(c.claimed_stage)==="completed"?"completed":exact[0].construction_stage??undefined,development_type:exact[0].development_type??(isCommercial?"commercial":isMixed?"mixed":"residential"),property_types:exact[0].property_types??(isCommercial?["commercial_unit"]:isMixed?["apartment","commercial_unit"]:["apartment"]),extra_attributes:{...(exact[0].extra_attributes??{}),candidate_source_url:c.source_url,official_candidate_claims:raw},updated_at:new Date().toISOString()}).eq("id",developmentId);
      await admin.from("development_candidate_matches").upsert({candidate_id:c.id,development_id:developmentId,match_status:"confirmed",match_method:"exact_normalized_name",confidence:99,source_id:c.source_id,evidence:{candidate_name:c.candidate_name,canonical_name:exact[0].name,source_url:c.source_url,cnpj:cnpj??null,automated_rule:"unique exact normalized name"},verified_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"candidate_id"});
      await admin.from("discovery_candidates").update({canonical_development_id:developmentId,proposed_developer_id:developerId??c.proposed_developer_id,review_status:"accepted",reviewer_notes:"Vinculado automaticamente por correspondência única de nome normalizado; verificar demais campos no histórico de evidências."}).eq("id",c.id);
     }else if(!c.canonical_development_id&&cnpj&&reg&&/ATIVA/i.test(reg.descricao_situacao_cadastral??"")&&reg.municipio?.toLowerCase()==="campina grande"&&addr.neighborhood&&brandName(c.candidate_name)&&source&&["municipal_official_document","official_government","official_public_record","business_directory"].includes(source.source_type)){
@@ -171,7 +174,7 @@ Deno.serve(async(req:Request)=>{
      const prior=(developments??[]).find((d:any)=>d.canonical_key===key||norm(d.name)===combined);
      if(prior){developmentId=prior.id;matched++;}
      else{
-      const payload={municipality_id:CITY_ID,developer_id:developerId,name:c.candidate_name,normalized_name:combined,development_type:"residential",property_types:["apartment"],sales_status:"unknown",construction_stage:stageFor(c.claimed_stage),address:addr.address,neighborhood:addr.neighborhood,city:"Campina Grande",state_code:"PB",verification_status:"partially_verified",last_verified_at:new Date().toISOString(),public_listing:false,primary_source_id:c.source_id,source_confidence:c.confidence??70,canonical_key:key,extra_attributes:{auto_created_from_candidate:true,identity_evidence:"active CNPJ branch + project trade name + municipality/neighborhood",candidate_id:c.id,source_url:c.source_url,registered_cnpj:cnpj,registered_company:reg.razao_social,project_address_provenance:addr.provenance,public_catalog_gate:"closed",unit_availability:"unknown"}};
+      const payload={municipality_id:CITY_ID,developer_id:developerId,name:c.candidate_name,normalized_name:combined,development_type:isCommercial?"commercial":isMixed?"mixed":"residential",property_types:isCommercial?["commercial_unit"]:isMixed?["apartment","commercial_unit"]:["apartment"],total_units:candidateUnits,sales_status:"unknown",construction_stage:stageFor(c.claimed_stage),address:addr.address,neighborhood:addr.neighborhood,city:"Campina Grande",state_code:"PB",verification_status:"partially_verified",last_verified_at:new Date().toISOString(),public_listing:false,primary_source_id:c.source_id,source_confidence:c.confidence??70,canonical_key:key,extra_attributes:{auto_created_from_candidate:true,identity_evidence:"active CNPJ branch + project trade name + municipality/neighborhood",candidate_id:c.id,source_url:c.source_url,registered_cnpj:cnpj,registered_company:reg.razao_social,project_address_provenance:addr.provenance,public_catalog_gate:"closed",unit_availability:"unknown"}};
       const {data:created,error:createError}=await admin.from("developments").insert(payload).select("id,name,normalized_name,address,neighborhood,developer_id,verification_status,canonical_key").single();
       if(createError)throw createError;developmentId=created.id;(developments as any[]).push(created);materialized++;
      }
