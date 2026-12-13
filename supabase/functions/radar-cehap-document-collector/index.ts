@@ -29,32 +29,32 @@ Deno.serve(async(req:Request)=>{
    const fullText=pages.join("\n");
    if(!/Campina Grande/i.test(fullText))throw new Error("Documento carregado, mas sem ocorrência de Campina Grande.");
    const hash=await sha256(fullText);
-   const targets=[
-    {key:"cehap-vibe-01",name:"Condomínio Residencial Vibe 01"},
-    {key:"cehap-campina-residence-club-ii",name:"Campina Residence Club II"},
-    {key:"cehap-inspire-itarare-i",name:"Inspire Itararé Residence I"},
-    {key:"living-catole-cehap",name:"Residencial Living Catolé"}
-   ];
-   let matches=0,updated=0;
-   for(const target of targets){
-    const idx=fullText.toLowerCase().indexOf(target.name.toLowerCase());
-    if(idx<0)continue;
+   const normalized=(value:string)=>value.toLowerCase().replace(/[’‘]/g,"'").replace(/[–—]/g,"-").replace(/\\s+/g," ").trim();
+   const searchableText=normalized(fullText);
+   const {data:candidates,error:candidateError}=await admin.from("discovery_candidates").select("id,candidate_name,external_key,raw_claims").eq("source_id",source.id).neq("review_status","rejected");
+   if(candidateError)throw candidateError;
+   let matches=0,updated=0,unmatched:string[]=[];
+   for(const candidate of (candidates??[])){
+    const name=normalized(candidate.candidate_name);
+    const idx=searchableText.indexOf(name);
+    if(idx<0){unmatched.push(candidate.candidate_name);continue;}
     matches++;
-    const excerpt=fullText.slice(Math.max(0,idx-700),Math.min(fullText.length,idx+1800));
-    const {data:candidate}=await admin.from("discovery_candidates").select("id,candidate_name,raw_claims,source_url").eq("source_id",source.id).eq("external_key",target.key).maybeSingle();
-    if(!candidate)continue;
-    const rawClaims={...(candidate.raw_claims??{}),cehap_document_url:source.base_url,cehap_document_hash:hash,cehap_page_count:pdf.numPages,cehap_excerpt:excerpt,cehap_observed_at:now.toISOString()};
-    await admin.from("discovery_candidates").update({raw_claims:rawClaims,reviewer_notes:"Evidência CEHAP atualizada por leitura automática do PDF público; disponibilidade deve ser confirmada na data da oferta."}).eq("id",candidate.id);
+    const excerpt=searchableText.slice(Math.max(0,idx-900),Math.min(searchableText.length,idx+2200));
+    const rawClaims={...(candidate.raw_claims??{}),cehap_document_url:source.base_url,cehap_document_hash:hash,cehap_page_count:pdf.numPages,cehap_excerpt:excerpt,cehap_observed_at:now.toISOString(),cehap_document_match:true};
+    const {error:updateError}=await admin.from("discovery_candidates").update({raw_claims:rawClaims}).eq("id",candidate.id);
+    if(updateError)throw updateError;
     await admin.from("evidence_records").update({is_current:false}).eq("candidate_id",candidate.id).eq("source_id",source.id).eq("field_name","cehap_homologation").eq("is_current",true);
-    await admin.from("evidence_records").insert({source_id:source.id,candidate_id:candidate.id,field_name:"cehap_homologation",field_value:{document_url:source.base_url,document_hash:hash,page_count:pdf.numPages,excerpt},source_url:source.base_url,confidence:95,observed_at:now.toISOString(),is_current:true});
-    const ext="cehap:"+target.key;
+    const {error:evidenceError}=await admin.from("evidence_records").insert({source_id:source.id,candidate_id:candidate.id,field_name:"cehap_homologation",field_value:{candidate_name:candidate.candidate_name,document_url:source.base_url,document_hash:hash,page_count:pdf.numPages,excerpt},source_url:source.base_url,confidence:95,observed_at:now.toISOString(),is_current:true});
+    if(evidenceError)throw evidenceError;
+    const ext="cehap:"+candidate.external_key;
     const {data:existing}=await admin.from("source_records").select("id").eq("source_id",source.id).eq("external_id",ext).maybeSingle();
-    const payload={candidate_name:target.name,document_url:source.base_url,document_hash:hash,page_count:pdf.numPages,excerpt,observed_at:now.toISOString()};
+    const payload={candidate_name:candidate.candidate_name,document_url:source.base_url,document_hash:hash,page_count:pdf.numPages,excerpt,observed_at:now.toISOString()};
     if(existing)await admin.from("source_records").update({candidate_id:candidate.id,entity_type:"development_candidate",source_url:source.base_url,payload,payload_hash:hash,last_seen_at:now.toISOString(),last_changed_at:now.toISOString()}).eq("id",existing.id);
     else await admin.from("source_records").insert({source_id:source.id,external_id:ext,entity_type:"development_candidate",candidate_id:candidate.id,source_url:source.base_url,payload,payload_hash:hash,first_seen_at:now.toISOString(),last_seen_at:now.toISOString(),last_changed_at:now.toISOString()});
     updated++;
    }
-   if(matches===0)throw new Error("Nenhum dos empreendimentos de Campina Grande esperados foi localizado no PDF.");
+   if(matches===0)throw new Error("Nenhum empreendimento candidato foi localizado no PDF CEHAP.");
+
    await admin.from("collection_runs").update({status:"success",finished_at:new Date().toISOString(),records_seen:matches,records_inserted:updated,records_updated:0,metrics:{page_count:pdf.numPages,bytes:bytes.length,sha256:hash,campina_grande_matches:matches}}).eq("id",run.id);
    await admin.from("data_sources").update({last_success_at:new Date().toISOString(),last_attempt_at:new Date().toISOString()}).eq("id",source.id);
    return new Response(JSON.stringify({ok:true,pages:pdf.numPages,matches,updated,sha256:hash}),{headers:cors});
