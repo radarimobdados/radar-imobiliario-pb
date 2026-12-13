@@ -13,8 +13,9 @@
 ## Limites e proteção operacional
 
 - ZIPs são temporários no runner e removidos após processamento; não são enviados ao Supabase nem armazenados como artefatos.
-- A rotina exige tamanho informado pelo WebDAV, limita o conjunto compactado a 9 GiB, reserva 1 GiB de disco e limita a expansão de cada ZIP a 30 GiB.
-- Se os limites forem excedidos, faltar espaço, o ZIP estiver inválido, faltarem raízes empresariais ou houver erro no Supabase, a execução falha sem marcar a competência como importada.
+- A rotina exige tamanho informado pelo WebDAV, limita o conjunto compactado a 9 GiB, reserva 1 GiB de disco e limita a expansão de cada ZIP a 30 GiB. Como os ZIPs são processados sequencialmente e apagados após cada parte, a checagem de espaço considera o maior ZIP individual mais a reserva, não a soma de todos os arquivos.
+- Cada download possui até cinco tentativas com espera progressiva, valida o tamanho real contra o catálogo e Content-Length, e o ZIP passa por verificação de integridade antes da leitura.
+- Se os limites forem excedidos, faltar espaço, o ZIP estiver inválido/incompleto, faltarem raízes empresariais ou houver erro no Supabase, a execução falha sem marcar a competência como importada.
 - Uma execução parcial pode ser repetida: os upserts e chaves de idempotência protegem contra duplicação.
 - O worker não contorna autenticação, CAPTCHA, bloqueio ou paywall. CNO continua fora da automação.
 - Fontes municipais, SUDEMA, CRECI e portfólios comerciais permanecem desativados até validação individual de permissão, estabilidade e formato. Não fingir que a Receita substitui essas fontes.
