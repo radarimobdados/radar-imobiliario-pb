@@ -19,8 +19,7 @@ Deno.serve(async (req: Request) => {
   const { data: authorized, error: authError } = await admin.rpc("verify_radar_cron_token", { p_token: token });
   if (authError || authorized !== true) return json({ error: "unauthorized" }, 401);
 
-  const requestBody = await req.json().catch(() => ({}));
-  const requestedIbge = String(requestBody.municipality_ibge ?? "");
+  const requestedIbge = req.headers.get("x-radar-municipality-ibge") ?? "";
   if (!/^25\\d{5}$/.test(requestedIbge)) return json({ error: "municipality_ibge_required" }, 400);
 
   const { data: endpoints, error } = await admin.from("source_endpoints")
