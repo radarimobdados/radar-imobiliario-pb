@@ -40,14 +40,16 @@ function isProjectHeading(value:string):boolean {
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
  if(req.method!=="POST") return new Response(JSON.stringify({ok:false,error:"Method not allowed"}),{status:405,headers:cors});
+ const body=await req.json().catch(()=>({}));
+ const force=body?.force===true;
  const now=new Date().toISOString();
  try{
   const {data:sources,error}=await admin.from("data_sources").select("id,name,source_type,base_url,configuration,last_success_at,last_attempt_at").in("source_type",SOURCE_TYPES).eq("enabled",true).not("base_url","is",null);
   if(error) throw error;
   const results:any[]=[];
   for(const source of (sources??[])){
-   if(source.last_success_at&&Date.now()-new Date(source.last_success_at).getTime()<24*3600000){results.push({source:source.name,skipped:"weekly cooldown"});continue;}
-   if(source.last_attempt_at&&Date.now()-new Date(source.last_attempt_at).getTime()<12*3600000){results.push({source:source.name,skipped:"attempt cooldown"});continue;}
+   if(!force&&source.last_success_at&&Date.now()-new Date(source.last_success_at).getTime()<24*3600000){results.push({source:source.name,skipped:"weekly cooldown"});continue;}
+   if(!force&&source.last_attempt_at&&Date.now()-new Date(source.last_attempt_at).getTime()<12*3600000{results.push({source:source.name,skipped:"attempt cooldown"});continue;}
    const attemptCutoff=new Date(Date.now()-12*3600000).toISOString();
    const {data:claimedSource,error:claimError}=await admin.from("data_sources").update({last_attempt_at:now}).eq("id",source.id).or("last_attempt_at.is.null,last_attempt_at.lt."+attemptCutoff).select("id").maybeSingle();
    if(claimError)throw claimError;
