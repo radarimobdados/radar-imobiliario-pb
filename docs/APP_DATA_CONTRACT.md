@@ -17,7 +17,7 @@ As views abaixo têm `security_invoker=true`; as políticas RLS das tabelas-base
 | `app_radar_city_summary` | KPIs por cidade, candidatos, empreendimentos, unidades individualizadas, total de unidades declaradas, ofertas, última coleta e indicadores. |
 | `app_radar_candidates` | Fila de prospecção, fonte, link original, payload bruto, status de revisão. |
 | `app_radar_developments` | Cadastro de empreendimentos com contagem de evidências. |
-| `app_radar_market_indicators` | Série de indicadores, período, valor, abrangência, fonte, confiança e metadados. |
+| `app_radar_market_indicators` | Série de indicadores, período, valor, abrangência, fonte, confiança, permissão da fonte e `is_publishable`. |
 | `app_radar_source_coverage` | Cobertura e situação das fontes por município. |
 | `app_radar_collector_health` | Saúde dos coletores/endpoints e últimas execuções. |
 
@@ -77,7 +77,7 @@ const { data: published, error: publishedError } = await supabase
 - `units`: cadastro de unidades individuais. Não gerar unidades fictícias a partir de um total agregado.
 - `unit_offers`: oferta observada com preço e data; preço sem data/fonte não deve ser tratado como atual.
 - `source_url` e `metadata`: manter no detalhe do registro para auditoria.
-- Indicadores com município nulo são agregados multi-cidade e não podem ser distribuídos artificialmente por município.
+- Indicadores com município nulo são agregados multi-cidade e não podem ser distribuídos artificialmente por município.\n- Para mostrar um indicador como dado confiável, filtrar `is_publishable=true`; fontes em `to_review` ficam visíveis apenas para análise interna, mesmo que tenham valores preenchidos.\n- `indicator_count` conta observações totais; `verified_indicator_count` conta observações de fonte pública ativa com confiança oficial/alta; `pending_indicator_count` indica observações cuja fonte ainda precisa de revisão.
 - Contratações públicas, CNPJs e anúncios são pistas; não são prova automática de lançamento privado, alvará ou disponibilidade.
 
 ## Estado da base em 13/12/2026
@@ -96,7 +96,7 @@ Os dois empreendimentos de Patos somam 688 unidades habitacionais públicas MCMV
 
 - PNCP público: cinco endpoints municipais, um por cidade, execução semanal escalonada; registros são leads de obras/contratações públicas, não confirmação de empreendimentos privados.
 - Banco Central SGS: IPCA mensal validado; a série Selic apresentou retorno futuro inválido em teste e não deve ser exibida como observação válida até corrigida.
-- CRECI 360: dados públicos de João Pessoa/Cabedelo carregados para setembro e outubro/2026. O PDF público consultado não desagrega Campina Grande, Santa Rita, Bayeux ou Patos. Campina Grande tem anúncio institucional de expansão do índice, mas não foram encontrados dados mensais públicos desagregados no relatório acessível.
+- CRECI 360: dados públicos de João Pessoa/Cabedelo carregados para setembro e outubro/2026. O PDF público consultado não desagrega Campina Grande, Santa Rita, Bayeux ou Patos. Campina Grande tem anúncio institucional de expansão do índice, mas não foram encontrados dados mensais públicos desagregados no relatório acessível. Indicadores municipais da Gruvia permanecem em `to_review` e não devem ser apresentados como dados validados.
 - Fontes que exigem autenticação, CAPTCHA ou permissão permanecem fora da automação.
 
 ## Critério para liberar a versão pública
