@@ -173,3 +173,21 @@ Há 16 cron jobs ativos e 18 definições de agenda, sendo 16 habilitadas e 2 de
 - A view de prontidão individual encontrou 119 unidades; 3 têm alguma observação vinculada à unidade e 0 passam no gate de disponibilidade atual. As outras observações de disponibilidade existentes são de empreendimento/tipologia, não prova de estoque por unidade.
 - A automação semanal foi reconciliada por horário: 16/16 agendas habilitadas possuem cron ativo no horário equivalente em UTC (Fortaleza +3h). Existem 18 linhas de agenda (16 ativas, 2 desativadas) e 16 cron jobs ativos; duas agendas compartilham a janela das 08:00, por isso a junção por horário produz múltiplos vínculos.
 - A rotina de POI está suspensa, não excluída: a execução anterior coletou 2.135 pontos dentro do polígono municipal do IBGE. A última tentativa posterior não foi bem-sucedida por bloqueio do provedor principal e respostas inválidas dos endpoints alternativos.
+
+
+## 12. Regra simplificada da ficha do corretor
+
+A view `development_broker_readiness` só bloqueia a ficha interna quando:
+- a identidade não é `partially_verified` ou `verified`, ou não possui `last_verified_at`;
+- o bairro não está identificado.
+
+Todos os demais campos são opcionais para abrir a ficha. A interface deve apresentar **“Não informado”** quando o dado estiver ausente, sem preencher com suposições. Isso inclui endereço detalhado, construtora, contato, tipologia, mídia, registro legal, amenidades, POIs, coordenadas exatas e data de entrega.
+
+### Preço
+Usar sempre a observação mais recente disponível, independentemente de ter mais de 30 dias. Mostrar valor, data da observação e fonte. Não classificar como preço vigente apenas por ser o registro mais recente; a data deve ficar visível. Sem observação, mostrar “Preço não informado”.
+
+### Localização
+Bairro é o mínimo exigido. Coordenadas exatas não são bloqueio. Coordenadas aproximadas poderão ser usadas quando derivadas de referência geográfica justificável e deverão ser identificadas como aproximadas; não inventar pontos no mapa.
+
+### Disponibilidade e publicação
+A disponibilidade do empreendimento continua separada do estoque por unidade. Ausência de observação individual significa “Disponibilidade da unidade não informada”, nunca “Disponível”. O gate de publicação pública e a comprovação legal pública permanecem independentes da prontidão da ficha interna.
