@@ -9,17 +9,7 @@ class CatalogScreen extends StatefulWidget {
 }
 
 class _CatalogScreenState extends State<CatalogScreen> {
-  static const _cities = [
-    'Todas as cidades',
-    'João Pessoa',
-    'Campina Grande',
-    'Santa Rita',
-    'Bayeux',
-    'Patos',
-  ];
-
   final _search = TextEditingController();
-  String _city = _cities.first;
   late Future<List<Map<String, dynamic>>> _items;
 
   @override
@@ -38,6 +28,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final rows = await Supabase.instance.client
         .from('app_published_developments')
         .select()
+        .eq('municipality_name', 'Campina Grande')
         .order('municipality_name')
         .order('name');
     return List<Map<String, dynamic>>.from(rows);
@@ -98,38 +89,21 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 children: [
                   Text('Empreendimentos', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900)),
                   SizedBox(height: 4),
-                  Text('Catálogo público de imóveis novos verificados', style: TextStyle(color: Color(0xFF91A4BE))),
+                  Text('Campina Grande · catálogo público de imóveis novos verificados', style: TextStyle(color: Color(0xFF91A4BE))),
                 ],
               ),
             ),
             IconButton(onPressed: _refresh, tooltip: 'Atualizar catálogo', icon: const Icon(Icons.refresh)),
           ]),
           const SizedBox(height: 18),
-          LayoutBuilder(builder: (context, constraints) {
-            final wide = constraints.maxWidth > 650;
-            final search = TextField(
-              controller: _search,
-              onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                hintText: 'Buscar empreendimento ou bairro',
-                prefixIcon: Icon(Icons.search),
-              ),
-            );
-            final city = DropdownButtonFormField<String>(
-              value: _city,
-              decoration: const InputDecoration(labelText: 'Município'),
-              items: _cities.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
-              onChanged: (value) => setState(() => _city = value ?? _cities.first),
-            );
-            if (!wide) {
-              return Column(children: [search, const SizedBox(height: 10), city]);
-            }
-            return Row(children: [
-              Expanded(flex: 3, child: search),
-              const SizedBox(width: 12),
-              Expanded(flex: 2, child: city),
-            ]);
-          }),
+          TextField(
+            controller: _search,
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(
+              hintText: 'Buscar empreendimento ou bairro em Campina Grande',
+              prefixIcon: Icon(Icons.search),
+            ),
+          ),
           const SizedBox(height: 16),
           Expanded(
             child: FutureBuilder<List<Map<String, dynamic>>>(
@@ -148,9 +122,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 }
                 final query = _search.text.trim().toLowerCase();
                 final filtered = (snapshot.data ?? []).where((item) {
-                  final cityMatches = _city == _cities.first || item['municipality_name'] == _city;
                   final searchable = '${item['name'] ?? ''} ${item['neighborhood'] ?? ''} ${item['municipality_name'] ?? ''}'.toLowerCase();
-                  return cityMatches && (query.isEmpty || searchable.contains(query));
+                  return query.isEmpty || searchable.contains(query);
                 }).toList();
 
                 if (filtered.isEmpty) {
