@@ -69,6 +69,7 @@ out center tags;`;
     if (!response.ok) throw new Error(`Overpass respondeu HTTP ${response.status}`);
     const payload = await response.json();
     const elements = Array.isArray(payload.elements) ? payload.elements : [];
+    if (elements.length === 0) throw new Error("Overpass retornou zero elementos para o limite municipal; coleta não será marcada como concluída.");
     const { data: categories, error: categoryError } = await admin.from("poi_categories").select("id,category,subcategory");
     if (categoryError) throw categoryError;
     const categoryMap = new Map((categories ?? []).map((c: any) => [`${c.category}|${c.subcategory}`, c.id]));
@@ -117,6 +118,7 @@ out center tags;`;
     await admin.from("data_sources").update({ last_attempt_at: new Date().toISOString(), last_success_at: new Date().toISOString() }).eq("id", source.id);
     return new Response(JSON.stringify({ ok: true, municipality: "Campina Grande", osm_elements: elements.length, poi_upserted: upserted, run_id: runId }), { status: 200, headers: cors });
   } catch (error) {
+    await admin.from("data_sources").update({ last_attempt_at: new Date().toISOString() }).eq("name", "OpenStreetMap Overpass API");
     if (runId) await admin.from("collection_runs").update({ status: "failed", finished_at: new Date().toISOString(), error_summary: String(error) }).eq("id", runId);
     return new Response(JSON.stringify({ ok: false, error: String(error) }), { status: 500, headers: cors });
   }
