@@ -40,7 +40,7 @@ class _AppShellState extends State<AppShell> {
           IconButton(onPressed: () {}, icon: const Icon(Icons.notifications_none)),
           IconButton(onPressed: () async {
             await Supabase.instance.client.auth.signOut();
-            if (context.mounted) context.go('/login');
+            if (context.mounted) context.go('/');
           }, icon: const Icon(Icons.logout)),
           const SizedBox(width: 8),
         ],
