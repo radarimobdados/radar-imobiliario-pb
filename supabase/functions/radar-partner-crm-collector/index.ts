@@ -57,9 +57,9 @@ Deno.serve(async(req:Request)=>{
 
     const availabilityText=match(text,/Disponibilidade\s*:\s*(VENDER|VENDA|UNIDADES DISPON[IÍ]VEIS|ESGOTADO|INDISPON[IÍ]VEL)/i);
     const statusText=match(text,/Situa[cç][aã]o do Empreendimento\s*:\s*([^.;]+)/i);
-    const crmDate=match(text,/(?:Atualizada em|Atualizado em)\s*:\s*(\d{4}-\d{2}-\d{2})/i);
+    const crmDate=source.configuration?.price_table_date??match(text,/(?:Atualizada em|Atualizado em)\s*:\s*(\d{4}-\d{2}-\d{2})/i);
     const observedAt=crmDate?new Date(crmDate+"T12:00:00-03:00").toISOString():now.toISOString();
-    const priceText=match(text,/A partir de\s*:\s*R\$\s*([\d.,]+)/i);
+    const priceText=match(text,/A partir de\s*:\s*(?:R\$\s*)?([\d.,]+)/i);
     const price=priceText?money(priceText):null;
     const areaText=match(text,/Área Privativa\s*:\s*([\d.,]+)\s*m²/i);
     const area=areaText?decimalNumber(areaText):null;
