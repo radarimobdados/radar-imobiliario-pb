@@ -50,7 +50,7 @@ function parseDetail(html:string,record:any,observedAt:string){
   statusLower==="lançamento"?"launch":catalog.claimed_stage??null;
 
  const rawLocation=matchOne(text,/Localização\s+(.+?)(?=\s+Características|\s+Condomínio|\s+Sobre a região)/i);
- const validAddress=(value:string|null)=>!!value&&/(?:^|\s)(Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada|BR-\d+)/i.test(value);
+ const validAddress=(value:string|null)=>!!value&&/^\s*(?:Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada|BR-\d+)/i.test(value);
  const locationHeading=validAddress(rawLocation)?rawLocation:null;
  const rawFooterLocation=matchOne(text,/anúncio publicitário:[\s\S]{0,350}?\s+na\s+((?:Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada|BR-[^ ]+)[\s\S]{0,110}?)(?=\s+\.\s+O Kenlo Portal)/i);
  const footerLocation=rawFooterLocation?.replace(/\s*,?\s*(?:à venda|Venda\s+A partir|A partir de\s+R\$)[\s\S]*$/i,"").trim()??null;
