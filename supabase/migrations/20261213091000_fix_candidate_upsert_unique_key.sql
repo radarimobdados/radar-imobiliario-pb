@@ -1,0 +1,3 @@
+drop index if exists public.discovery_candidates_source_external_uidx;
+create unique index discovery_candidates_source_external_uidx
+on public.discovery_candidates(source_id,external_id);
