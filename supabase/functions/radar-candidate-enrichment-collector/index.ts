@@ -85,8 +85,11 @@ Deno.serve(async(req:Request)=>{
   for(const source of directorySources??[]){
    if(source.configuration?.candidate_discovery!==true||!source.base_url)continue;
    const pages=Math.max(1,Math.min(3,Number(source.configuration?.discovery_pages)||1));
+   const totalPages=Math.max(pages,Math.min(20,Number(source.configuration?.discovery_total_pages)||5));
+   const startPage=Math.min(totalPages,Math.max(1,Number(source.configuration?.discovery_page_cursor)||1));
    const param=String(source.configuration?.pagination_parameter??"pagina");
-   for(let pg=1;pg<=pages;pg++){
+   for(let pageOffset=0;pageOffset<pages;pageOffset++){
+    const pg=((startPage-1+pageOffset)%totalPages)+1;
     try{
      const url=new URL(source.base_url);if(pg>1)url.searchParams.set(param,String(pg));
      const page=await fetchPage(url.toString());
@@ -117,6 +120,7 @@ Deno.serve(async(req:Request)=>{
      }
     }catch(e){discoveryErrors.push({source:source.name,page:pg,error:String(e)});}
    }
+   await admin.from("data_sources").update({configuration:{...(source.configuration??{}),discovery_page_cursor:((startPage-1+pages)%totalPages)+1},updated_at:new Date().toISOString()}).eq("id",source.id);
   }
   const {data:candidates,error:candidateErr}=await admin.from("discovery_candidates").select("id,municipality_id,source_id,external_key,candidate_name,proposed_developer,claimed_stage,claimed_address,source_url,review_status,confidence,raw_claims,canonical_development_id,proposed_developer_id,first_discovered_at").in("review_status",["needs_validation","validating","accepted"]).order("first_discovered_at",{ascending:true}).limit(1200);
   if(candidateErr)throw candidateErr;
