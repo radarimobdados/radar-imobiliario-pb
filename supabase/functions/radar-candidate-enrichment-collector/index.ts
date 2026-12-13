@@ -6,7 +6,7 @@ const admin=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SE
 const IBGE="2504009";
 const CITY_ID="1dede5cd-5889-44b3-ae57-6af557b267a8";
 const CNPJ_SOURCE="BrasilAPI - Consulta CNPJ (agregador público)";
-const NEIGHBORHOODS=["Alto Branco","Aluízio Campos","Acácio Figueiredo","Araxá","Bairro das Cidades","Bela Vista","Bodocongó","Catolé","Centenário","Centro","Cruzeiro","Dinamérica","Distrito Industrial","Estação Velha","Itararé","Jardim Itararé","Jardim Paulistano","Jardim Tavares","José Pinheiro","Lauritzen","Liberdade","Malvinas","Mirante","Monte Santo","Novo Bodocongó","Palmeira","Prata","Presidente Médici","Ramadinha","Sandra Cavalcante","Santa Rosa","Santo Antônio","Serrotão","São José","São Januário","Tambor","Três Irmãs","Universitário","Vila Cabral","Vila Castelo Branco","Vila Ramadinha"];
+const NEIGHBORHOODS=["Alto Branco","Aluízio Campos","Acácio Figueiredo","Alvorada","Araxá","Bairro das Cidades","Bela Vista","Bodocongó","Catolé","Centenário","Centro","Cruzeiro","Dinamérica","Distrito Industrial","Estação Velha","Itararé","Jardim Itararé","Jardim Paulistano","Jardim Tavares","José Pinheiro","Lauritzen","Liberdade","Malvinas","Mirante","Monte Santo","Novo Bodocongó","Palmeira","Prata","Presidente Médici","Ramadinha","Sandra Cavalcante","Santa Rosa","Santo Antônio","Serrotão","São José","São Januário","Tambor","Três Irmãs","Universitário","Vila Cabral","Vila Castelo Branco","Vila Ramadinha"];
 const norm=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
 const slug=(s:string)=>norm(s).replace(/ /g,"-").slice(0,100);
 const clean=(s:string)=>s.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/\s+/g," ").trim();
@@ -22,7 +22,7 @@ function extractProjectAddress(c:any,reg:any):{address:string|null;neighborhood:
  const nb=neighborhoodFrom(direct??"")??(reg?.municipio?.toLowerCase()==="campina grande"?neighborhoodFrom(regAddr??""):null);
  return {address:chosen,neighborhood:nb,provenance:direct?"candidate_or_source_address":chosen?"verified_cnpj_branch_address":null};
 }
-function brandName(s:string):boolean{return /residencial|residence|resort|park|home|club|village|vibe|solar|bosques|bela vista|belle vie|living|inspire|eleve|life|trend|sunflower|paradise|mirante|jardins|alpha|vitta|novo bosque|executar|merces|merc[eê]s/i.test(s)&&!/^edificio multifamiliar$/i.test(s);}
+function brandName(s:string):boolean{return /residencial|residence|resort|park|home|club|village|vibe|solar|bosques|bela vista|belle vie|living|inspire|eleve|life|trend|sunflower|paradise|mirante|jardins|reserva|vitta|novo bosque|executar|merces|merc[eê]s/i.test(s)&&!/^edificio multifamiliar$/i.test(s)&&!/construcoes|construtora|incorporacoes|incorporadora/i.test(s);}
 function cnpjDigits(s:string|null):string|null{if(!s)return null;const d=s.replace(/\D/g,"");return d.length===14?d:null;}
 async function fetchPage(url:string):Promise<{text:string;html:string;pdf:boolean;hash:string}>{
  const r=await fetch(url,{headers:{"User-Agent":"RadarImobiliarioPB/1.0 (public real-estate records)","Accept":"text/html,application/xhtml+xml,application/pdf,*/*"},signal:AbortSignal.timeout(18000),redirect:"follow"});
@@ -97,11 +97,12 @@ Deno.serve(async(req:Request)=>{
       const end=cnpjLines[mi+1]?.i??Math.min(lines.length,entry.i+10);
       const cardLines=lines.slice(entry.i+1,end);
       const context=lines.slice(entry.i,Math.min(end,entry.i+9)).join(" | ");
-      const company=cardLines.find(x=>/(?:LTDA|SPE|S\/A|CONSTRUCOES|CONSTRUÇÕES|INCORPORACOES|INCORPORAÇÕES)/i.test(x))?.trim()??null;
-      const fantasiaLine=cardLines.find(x=>/fantasia\s*:/i.test(x))??"";
+      const companyLine=cardLines.find(x=>/(?:LTDA|SPE|S\/A|CONSTRUCOES|CONSTRUÇÕES|INCORPORACOES|INCORPORAÇÕES)/i.test(x))??"";
+      const fantasiaLine=cardLines.find(x=>/fantasia\s*:/i.test(x))??companyLine;
       const fantasia=fantasiaLine.match(/fantasia\s*:\s*(.+)$/i);
+      const company=companyLine.replace(/\s+Campina Grande.*$/i,"").replace(/\s+·.*$/,"").trim()||null;
       let name=(fantasia?.[1]??"").trim().replace(/\s+(?:CNAE|Ativa|Filial|Matriz|Campina Grande|PB|Aberta em|Incorporacao).*/i,"").trim();
-      if(name.length<4&&company&&/SPE|RESIDENCIAL|RESIDENCE|CONDOMINIO|CONDOMÍNIO/i.test(company))name=company;
+      if(name.length<4&&company)name=company;
       if(name.length<4)continue;
       const externalKey="cnpj:"+cnpj;
       const raw={cnpj,company_name:company,registration_trade_name:name,source_type:"secondary_business_directory",directory_name:source.name,directory_page:url.toString(),directory_context:context.slice(0,1000),cnae:"4110-7/00",not_proof_of_stock:true};
@@ -152,7 +153,7 @@ Deno.serve(async(req:Request)=>{
     }
     const addr=extractProjectAddress(c,reg);
     const combined=norm(c.candidate_name);
-    const exact=(developments??[]).filter((d:any)=>norm(d.name)===combined||norm(d.normalized_name??"")===combined);
+    const exact=(developments??[]).filter((d:any)=>(norm(d.name)===combined||norm(d.normalized_name??"")===combined)&&(!developerId||!d.developer_id||d.developer_id===developerId));
     let developmentId:string|null=null;
     if(exact.length===1){
      developmentId=exact[0].id;matched++;
