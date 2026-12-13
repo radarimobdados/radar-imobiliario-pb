@@ -90,16 +90,16 @@ O catálogo público exige public_listing=true, sales_status available/limited, 
 | Empreendimentos canônicos | 89 |
 | Prontos para ficha interna do corretor | 102 |
 | Publicados no catálogo público | 0 |
-| Desenvolvedores | 131 |
-| CNPJs com verificação registrada | 118 |
+| Desenvolvedores | 153 |
+| CNPJs com verificação registrada | 140 |
 | Fontes cadastradas / habilitadas | 107 / 96 |
-| Candidatos de descoberta | 892 |
-| Candidatos com enriquecimento executado | 172 |
-| Candidatos vinculados a empreendimento canônico | 200 |
-| Matches confirmados | 202 |
-| Registros de fonte | 760 |
-| Evidências | 3.029 |
-| Execuções de coleta | 232 |
+| Candidatos de descoberta | 895 |
+| Candidatos com enriquecimento executado | 208 |
+| Candidatos vinculados a empreendimento canônico | 230 |
+| Matches confirmados | 232 |
+| Registros de fonte | 796 |
+| Evidências | 3.212 |
+| Execuções de coleta | 235 |
 | Tipologias | 218 |
 | Unidades individuais | 119 |
 | Observações de preço | 153 |
