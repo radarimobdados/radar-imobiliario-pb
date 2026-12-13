@@ -106,3 +106,11 @@ Não cadastrar aluguel nem imóveis usados. Imóvel concluído só entra como es
 
 ## Estado real desta entrega
 Este é o ponto de partida técnico: schema, políticas iniciais, telas base e worker esqueleto. Ainda precisam ser desenvolvidos e testados os módulos completos, conectores reais por fonte, agendador de produção, mapas, notificações push, publicação nas lojas e revisão de segurança antes de produção.
+
+
+## Documentação técnica
+
+- [Modelo completo de dados](docs/modelo-de-dados.md) — catálogo das 41 tabelas, 14 views, regras de qualidade e estado real da base.
+- [Guia de integração Flutter](docs/guia-integracao-flutter.md) — tabelas, views, permissões, Storage e contratos de tela.
+- [Catálogo de fontes](docs/catalogo-fontes-imobiliarias-pb.md) — fontes oficiais e comerciais candidatas, com limites de acesso.
+- [Operação de atualização automática](docs/operacao-atualizacao-automatica.md) — agenda, secrets e critérios de importação.
