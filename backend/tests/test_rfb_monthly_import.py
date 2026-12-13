@@ -49,6 +49,7 @@ class MonthlyImportTests(unittest.TestCase):
                     archive.writestr("ESTABELE", ";".join(self.establishment_row()) + "\\n")
                 else:
                     archive.writestr("EMPRECSV", ";".join(self.company_row()) + "\\n")
+            return target.stat().st_size
 
         captured = {}
 
