@@ -51,4 +51,4 @@ jobs:
             echo "::error::Configure SUPABASE_URL, SUPABASE_SECRET_KEY e RFB_SHARE_TOKEN nos secrets do repositório."
             exit 1
           fi
-          python -m radar_worker.rfb_weekly_check
+          python -u -m radar_worker.rfb_weekly_check
