@@ -10,6 +10,7 @@
 | Empreendimentos canônicos | 25 |
 | Status de obra | 13 em construção, 8 lançamento, 4 concluídos |
 | Status comercial | 8 available, 4 limited, 13 unknown |
+| Identidades de empreendimentos verificadas | 0 |
 | Empreendimentos prontos para corretor | 0 |
 | Empreendimentos publicados ao público | 0 |
 | Desenvolvedores | 56 |
@@ -100,9 +101,9 @@ Todos os horários abaixo são locais de Campina Grande, segunda-feira:
 
 ## Auditoria de completude
 
-A view development_data_quality agora calcula 18 critérios por empreendimento, agregando cada domínio separadamente para evitar multiplicação de linhas. Na conferência: média de completude 52,7%, melhor resultado 77,8%, 25 linhas de qualidade, nenhum empreendimento aprovado para corretor.
+A view development_data_quality agora calcula 18 critérios por empreendimento, agregando cada domínio separadamente para evitar multiplicação de linhas. Na conferência: média de completude 52,7%, melhor resultado 77,8%, 25 linhas de qualidade, nenhum empreendimento aprovado para corretor e nenhuma identidade marcada como verificada.
 
-A nova tentativa de geocodificação oficial foi concluída sem novas coordenadas: 10 empreendimentos examinados, 8 sem coordenadas extraíveis dos mapas oficiais e 2 páginas oficiais retornaram HTTP 410. A rotina não inventou coordenadas.
+A nova tentativa de geocodificação oficial foi concluída sem novas coordenadas: 10 empreendimentos examinados, 8 sem coordenadas extraíveis dos mapas oficiais e 2 páginas oficiais retornaram HTTP 410. A rotina não inventou coordenadas; o coletor foi ajustado para marcar páginas retiradas e não repetir esses erros.
 
 ## Bloqueios que impedem a conclusão
 
