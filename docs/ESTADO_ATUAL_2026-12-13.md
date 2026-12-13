@@ -33,7 +33,7 @@
 | Agendas semanais habilitadas | 16 |
 | Cron jobs ativos | 16 |
 
-## Números confirmados no Supabase — auditoria atualizada às 05:20 BRT
+## Números confirmados no Supabase — auditoria atualizada às 05:24 BRT
 
 | Indicador | Valor |
 |---|---:|
@@ -48,7 +48,7 @@
 | Identidade verified | 1 |
 | Identidade partially_verified | 76 |
 | Identidade unverified/candidate | 6 |
-| Prontos para ficha interna de corretor | 83/108 |
+| Prontos para ficha interna de corretor | 83/136 |
 | Publicados ao público | 0 |
 | Desenvolvedores | 109 |
 | CNPJs com verificação registrada | 96 |
@@ -141,18 +141,18 @@ Todos os horários abaixo são locais de Campina Grande, segunda-feira:
 ## Auditoria de completude — consulta atual
 
 A view development_broker_readiness retorna 83 empreendimentos:
-- 77/102 passam no gate interno do corretor.
+- 77/130 passam no gate interno do corretor.
 - 6 não passam: a pendência é identidade validada e/ou bairro, conforme a regra mínima vigente.
 - 16/83 têm alguma observação de preço; 67 devem exibir “Preço não informado”. Quando há preço, a interface mostra valor, data e fonte, sem chamar preço antigo de atual.
 - 3/83 possuem coordenadas exatas; 276 associações de POIs em até 1 km estão concentradas nesses projetos.
 - 0/83 estão publicados no catálogo público; a view public_development_catalog retorna zero linhas.
 - O status de etapa ainda é desconhecido em 54/83 e a situação comercial é desconhecida em 71/83. Não converter ausência de evidência em “em construção”, “disponível” ou “vendido”.
 
-A tentativa de geocodificação oficial continua sem novas coordenadas: 3/108 projetos georreferenciados. Nominatim retornou HTTP 403 e Photon teve conexão recusada; ambos permanecem desabilitados. O coletor não inventa coordenadas.
+A tentativa de geocodificação oficial continua sem novas coordenadas: 3/136 projetos georreferenciados. Nominatim retornou HTTP 403 e Photon teve conexão recusada; ambos permanecem desabilitados. O coletor não inventa coordenadas.
 
 ## Bloqueios e limites atuais
 
-1. **Geolocalização e POIs:** 3/108 projetos têm coordenadas exatas; 2.135 POIs cadastrados e 276 associações até 1 km. A cobertura não é completa. A coleta Overpass permanece desabilitada após bloqueio do endpoint.
+1. **Geolocalização e POIs:** 3/136 projetos têm coordenadas exatas; 2.135 POIs cadastrados e 276 associações até 1 km. A cobertura não é completa. A coleta Overpass permanece desabilitada após bloqueio do endpoint.
 2. **Estoque:** 36 observações de disponibilidade existem no histórico, mas disponibilidade por empreendimento não comprova estoque de unidade. Não há liberação pública de unidade sem observação individual recente e confiável.
 3. **Preços:** 153 observações de preço no banco; apenas 16 dos 83 empreendimentos têm alguma observação. Exibir “Preço não informado” nos demais.
 4. **Documentação legal:** nem todos os projetos têm registro de incorporação confirmado. CNPJ ativo, licença ambiental ou anúncio não substituem certidão/registro de incorporação.
@@ -216,7 +216,7 @@ Foi implantado o fluxo candidate-first:
 
 **Segurança:** o endpoint do coletor exige token interno aleatório guardado apenas no banco, em tabela com RLS e acesso revogado para usuários anon/authenticated. O token não está no repositório. O cron obtém o token diretamente do banco ao chamar a função. Teste de chamada sem token retornou HTTP 401; as chamadas autenticadas anteriores retornaram HTTP 200.
 
-**Última execução autenticada confirmada:** 12 candidatos processados; 11 CNPJs validados; 11 novos empreendimentos canônicos internos materializados; 15 candidatos novos descobertos no diretório; zero falhas no lote; os quatro subprocessos pós-enriquecimento (vínculo cruzado, clusters, projeção Kenlo e materialização mult fonte) terminaram com sucesso.
+**Última execução autenticada confirmada:** 12 candidatos processados; 12 CNPJs validados; 8 novos empreendimentos canônicos internos materializados; zero falhas no lote; os quatro subprocessos pós-enriquecimento (vínculo cruzado, clusters, projeção Kenlo e materialização mult fonte) terminaram com sucesso.
 
 **Limites conhecidos:** diretórios empresariais são fontes de descoberta, não prova de que a empresa possui um empreendimento novo. CNPJ ativo e endereço de filial, isoladamente, não autorizam publicação pública nem estoque disponível. A fila ainda tem candidatos pendentes de enriquecimento; a automação continuará processando os lotes a cada 3 horas. O catálogo público segue com zero linhas.
 
