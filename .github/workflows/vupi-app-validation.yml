@@ -1,0 +1,33 @@
+name: VUPI Flutter validation
+
+on:
+  push:
+    branches:
+      - vupi-app-foundation
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vupi_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate Android and Web platform folders
+        run: flutter create . --platforms=web,android
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Widget tests
+        run: flutter test
+      - name: Build Web
+        run: flutter build web --release --dart-define=SUPABASE_URL=https://eftakdnrioyeuwtxbpzv.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ci_placeholder
+      - name: Build Android APK
+        run: flutter build apk --release --dart-define=SUPABASE_URL=https://eftakdnrioyeuwtxbpzv.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ci_placeholder
