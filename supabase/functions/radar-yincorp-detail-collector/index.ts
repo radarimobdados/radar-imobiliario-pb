@@ -61,12 +61,14 @@ function parseDetail(html:string){
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return new Response(JSON.stringify({ok:false,error:"Method not allowed"}),{status:405,headers:cors});
+ const body=await req.json().catch(()=>({}));
+ const force=body?.force===true;
  const now=new Date();
  try{
   const {data:source,error:sourceError}=await admin.from("data_sources").select("id,name,configuration,last_success_at,last_attempt_at").eq("name","Yincorp/Órulo - Catálogo de empreendimentos").single();
   if(sourceError||!source)throw sourceError??new Error("Yincorp source missing");
-  if(source.last_success_at&&Date.now()-new Date(source.last_success_at).getTime()<24*3600000)return new Response(JSON.stringify({ok:true,skipped:"success cooldown"}),{headers:cors});
-  if(source.last_attempt_at&&Date.now()-new Date(source.last_attempt_at).getTime()<12*3600000)return new Response(JSON.stringify({ok:true,skipped:"attempt cooldown"}),{headers:cors});
+  if(!force&&source.last_success_at&&Date.now()-new Date(source.last_success_at).getTime()<24*3600000)return new Response(JSON.stringify({ok:true,skipped:"success cooldown"}),{headers:cors});
+  if(!force&&source.last_attempt_at&&Date.now()-new Date(source.last_attempt_at).getTime()<12*3600000return new Response(JSON.stringify({ok:true,skipped:"attempt cooldown"}),{headers:cors});
   await admin.from("data_sources").update({last_attempt_at:now.toISOString()}).eq("id",source.id);
   const pages=source.configuration?.detail_pages??[];
   if(!Array.isArray(pages)||pages.length===0)throw new Error("Yincorp detail_pages configuration is empty");
