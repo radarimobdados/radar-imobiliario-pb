@@ -83,7 +83,7 @@ Deno.serve(async(req:Request)=>{
       kenloTotalListings=Number(totalRaw.replace(/\./g,""))||0;
       kenloPagesExpected=Math.max(1,Math.min(20,Math.ceil(kenloTotalListings/12)));
       const {data:municipality}=await admin.from("municipalities").select("id").eq("ibge_code","2504009").single();
-      const pages:{page:number;text:string;hash:string;url:string}[]=[{page:1,text:textContent,hash,url:source.base_url}];
+      const pages:{page:number;text:string;hash:string;url:string;html:string}[]=[{page:1,text:textContent,hash,url:source.base_url,html}];
       kenloPagesFetched=1;
       for(let pageNo=2;pageNo<=kenloPagesExpected;pageNo++){
         const pageUrl=source.base_url+(source.base_url.includes("?")?"&":"?")+"pagina="+pageNo;
@@ -93,7 +93,7 @@ Deno.serve(async(req:Request)=>{
           const pageHtml=await pageResponse.text();
           const pageText=cleanHtml(pageHtml).slice(0,50000);
           const pageHash=await sha256(pageHtml);
-          pages.push({page:pageNo,text:pageText,hash:pageHash,url:pageUrl});
+          pages.push({page:pageNo,text:pageText,hash:pageHash,url:pageUrl,html:pageHtml});
           kenloPagesFetched++;
         }catch(pageError){kenloPageFailures.push("page "+pageNo+": "+String(pageError));}
       }
@@ -110,6 +110,11 @@ Deno.serve(async(req:Request)=>{
         for(let cardIndex=0;cardIndex<listingMatches.length;cardIndex++){
           const card=listingMatches[cardIndex];
           const listingId=card[1];
+          const escapedListingId=listingId.replace(/[.*+?^${}()|[\]\\]/g,"\\          const listingId=card[1];
+          const cardStart=");
+          const detailHrefMatch=page.html.match(new RegExp('<a[^>]+href=["\\']([^"\\']*'+escapedListingId+'[^"\\']*)["\\']',"i"));
+          const detailHref=detailHrefMatch?.[1]??null;
+          const detailUrl=detailHref?new URL(detailHref,page.url).toString():null;
           const cardStart=(card.index??0)+card[0].length;
           const cardEnd=listingMatches[cardIndex+1]?.index??page.text.length;
           const cardText=page.text.slice(cardStart,cardEnd).split(/Ver mais|Explore imóveis|Filtros/i)[0].trim();
@@ -133,7 +138,7 @@ Deno.serve(async(req:Request)=>{
           const priceMin=priceMatch?Number(priceMatch[1].replace(/\./g,"").replace(",", ".")):null;
           const statusLower=status.toLowerCase();
           const stage=statusLower.includes("pronto")||statusLower.includes("conclu")||statusLower.includes("entrega imediata")?"completed":statusLower.includes("constru")||statusLower.includes("obras")?"under_construction":statusLower.includes("futuro")||statusLower.includes("breve")||statusLower.includes("pré")||statusLower.includes("na planta")?"pre_launch":statusLower==="lançamento"?"launch":null;
-          const payload={listing_reference:listingId,advertised_status:status,claimed_stage:stage,property_type:propertyType,area_min_m2:area?.[0]??null,area_max_m2:area?.[1]??area?.[0]??null,bedrooms_min:bedrooms?.[0]??null,bedrooms_max:bedrooms?.[1]??bedrooms?.[0]??null,suites_min:suites?.[0]??null,suites_max:suites?.[1]??suites?.[0]??null,bathrooms_min:bathrooms?.[0]??null,bathrooms_max:bathrooms?.[1]??bathrooms?.[0]??null,parking_min:parking?.[0]??null,parking_max:parking?.[1]??parking?.[0]??null,price_min_brl:priceMin,price_status:priceMin?"starting_from":"sob_consulta",availability:"not_confirmed",source_url:page.url,page_number:page.page,page_hash:page.hash,total_listings:kenloTotalListings,observed_at:new Date().toISOString(),raw_card_text:cardText.slice(0,3000)};
+          const payload={listing_reference:listingId,detail_url:detailUrl,advertised_status:status,claimed_stage:stage,property_type:propertyType,area_min_m2:area?.[0]??null,area_max_m2:area?.[1]??area?.[0]??null,bedrooms_min:bedrooms?.[0]??null,bedrooms_max:bedrooms?.[1]??bedrooms?.[0]??null,suites_min:suites?.[0]??null,suites_max:suites?.[1]??suites?.[0]??null,bathrooms_min:bathrooms?.[0]??null,bathrooms_max:bathrooms?.[1]??bathrooms?.[0]??null,parking_min:parking?.[0]??null,parking_max:parking?.[1]??parking?.[0]??null,price_min_brl:priceMin,price_status:priceMin?"starting_from":"sob_consulta",availability:"not_confirmed",source_url:page.url,page_number:page.page,page_hash:page.hash,total_listings:kenloTotalListings,observed_at:new Date().toISOString(),raw_card_text:cardText.slice(0,3000)};
           const recordPayload={candidate_name:projectName,...payload};
           const recordHash=await sha256(JSON.stringify(recordPayload));
           const {data:upsertResult,error:upsertError}=await admin.rpc("radar_upsert_kenlo_candidate",{
