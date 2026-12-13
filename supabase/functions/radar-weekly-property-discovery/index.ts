@@ -4,7 +4,7 @@ const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"au
 const supabaseUrl=Deno.env.get("SUPABASE_URL")!;
 const serviceRoleKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const admin=createClient(supabaseUrl,serviceRoleKey,{auth:{persistSession:false}});
-const SOURCE_TYPES=["developer_official_site","partner_catalog","real_estate_listing_portal","broker_listing_catalog","broker_listing","business_registry","business_directory"];
+const SOURCE_TYPES=["developer_official_site","partner_catalog","real_estate_listing_portal","broker_listing_catalog","broker_listing","business_registry","business_directory","official_public_record"];
 const BLACKLIST=new Set(["empreendimentos","conheca nossos empreendimentos","conheça nossos empreendimentos","todos os imoveis","todos os imóveis","pre lancamentos","pré-lançamentos","lancamentos","lançamentos","em construcao","em construção","pronto para morar","ver mais imoveis","ver mais imóveis","institucional","contato","blog","home","menu","fale conosco","saiba mais"]);
 function cleanHtml(value:string):string {
  return value.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&#0*38;|&#x26;/gi,"&").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/\s+/g," ").trim();
@@ -88,7 +88,7 @@ Deno.serve(async(req:Request)=>{
       }else{
         const {data:municipality}=await admin.from("municipalities").select("id").eq("ibge_code","2504009").single();
         if(!municipality)throw new Error("Campina Grande municipality is not configured");
-        const {error:insertError}=await admin.from("discovery_candidates").insert({municipality_id:municipality.id,source_id:source.id,external_key:key,candidate_name:heading,proposed_developer:source.configuration?.developer??null,source_url:source.base_url,review_status:"needs_validation",confidence:source.source_type==="developer_official_site"?65:35,raw_claims:{discovered_heading:item.original,normalized_heading:heading,page_title:title,page_hash:hash,source_url:source.base_url,discovery_method:"weekly_html_heading"}});
+        const {error:insertError}=await admin.from("discovery_candidates").insert({municipality_id:municipality.id,source_id:source.id,external_key:key,candidate_name:heading,proposed_developer:source.configuration?.developer??null,source_url:source.base_url,review_status:"needs_validation",confidence:source.source_type==="official_public_record"?85:source.source_type==="developer_official_site"?65:35,raw_claims:{discovered_heading:item.original,normalized_heading:heading,page_title:title,page_hash:hash,source_url:source.base_url,discovery_method:"weekly_html_heading"}});
         if(!insertError)candidatesInserted++;
       }
     }
