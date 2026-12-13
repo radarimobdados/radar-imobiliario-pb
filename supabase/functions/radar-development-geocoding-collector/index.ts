@@ -46,7 +46,9 @@ Deno.serve(async(req:Request)=>{
    .order("updated_at",{ascending:true}).limit(100);
   if(devError)throw devError;
   const eligible=(developments??[]).filter((d:any)=>{
-   const attempted=d.extra_attributes?.geocoding?.attempted_at;
+   const geo=d.extra_attributes?.geocoding??{};
+   if(!force&&geo.status==="source_gone")return false;
+   const attempted=geo.attempted_at;
    return force||!attempted||Date.now()-new Date(attempted).getTime()>30*24*3600000;
   }).slice(0,limit);
   const results:any[]=[];
@@ -80,7 +82,15 @@ Deno.serve(async(req:Request)=>{
     if(updateError)throw updateError;
     results.push({development:d.name,status:updated?"geocoded":"not_updated",latitude:coordinates.lat,longitude:coordinates.lon,source:primarySource.name});
    }catch(error){
-    results.push({development:d.name,status:"failed",error:error instanceof Error?error.message:String(error)});
+    const message=error instanceof Error?error.message:String(error);
+    if(message.includes("HTTP 410")){
+     const attrs={...(d.extra_attributes??{}),geocoding:{attempted_at:now.toISOString(),status:"source_gone",
+      provider:"official_project_page_map_embed",source_url:primarySource?.base_url??null,http_status:410}};
+     await admin.from("developments").update({extra_attributes:attrs,updated_at:new Date().toISOString()}).eq("id",d.id);
+     results.push({development:d.name,status:"source_gone",http_status:410});
+    }else{
+     results.push({development:d.name,status:"failed",error:message});
+    }
    }
   }
   const geocoded=results.filter(x=>x.status==="geocoded").length;
