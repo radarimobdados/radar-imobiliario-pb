@@ -55,10 +55,12 @@ Deno.serve(async(req:Request)=>{
   for(let i=0;i<eligible.length;i++){
    const d=eligible[i];
    if(i>0)await sleep(1100);
+   let primarySource:any=null;
    try{
-    const {data:primarySource,error:primaryError}=await admin.from("data_sources").select("id,name,base_url")
+    const {data:resolvedPrimarySource,error:primaryError}=await admin.from("data_sources").select("id,name,base_url")
      .eq("id",d.primary_source_id).maybeSingle();
     if(primaryError)throw primaryError;
+    primarySource=resolvedPrimarySource;
     if(!primarySource?.base_url)throw new Error("Primary official source URL missing");
     const response=await fetch(primarySource.base_url,{headers:{
      "User-Agent":"Mozilla/5.0 (compatible; RadarImobiliarioPB/1.0; +https://github.com/radarimobdados/radar-imobiliario-pb)",
