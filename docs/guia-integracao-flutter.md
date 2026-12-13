@@ -127,3 +127,14 @@ Essas views são `security_invoker` e exigem papel de equipe; não conceder a cl
 - `market_indicators` e `market_indicator_observations`: catálogo e séries temporais de indicadores como Selic, INCC-M, CUB-PB, IPCA, crédito SBPE e FipeZAP. O catálogo foi semeado, mas nenhuma observação foi inventada ou importada; cada valor futuro precisa de fonte, data, período e confiança.
 
 As migrations 034–037 adicionam views de BI, controles de acesso, aprovações, parcelas, indicadores e definições iniciais dos indicadores.
+
+
+## Estoque comercial e condições de oferta
+
+- `development_inventory_snapshots` registra fotografia datada do estoque por empreendimento: unidades totais, lançadas, vendidas, reservadas, disponíveis e ainda não lançadas, com fonte, evidência, confiança e responsável pela captura.
+- `app_development_inventory_latest` apresenta a fotografia mais recente por empreendimento e calcula sell-through e percentual disponível apenas quando o denominador existe.
+- `app_municipality_supply_summary` agrega o estoque reportado por município. Nunca tratar soma de snapshots antigos como estoque atual.
+- `unit_offers` inclui condições estruturadas de pagamento, comissão, descontos, validade e estado comercial da oferta. Oferta pública exige status `active`, validade vigente, observação nos últimos 30 dias e empreendimento novo publicado/verificado.
+- `app_offer_freshness` classifica observações em fresh, recent, stale ou expired; o app deve exibir a data de observação e validade, não apenas o preço.
+
+A ausência de snapshots ou ofertas significa ausência de dado confirmado, não estoque zero.
