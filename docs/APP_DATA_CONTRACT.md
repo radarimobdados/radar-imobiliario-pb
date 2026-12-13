@@ -72,43 +72,46 @@ Todas as 25 tabelas públicas estavam com RLS habilitado na auditoria de referê
 
 ## 5. Gate mínimo para corretor
 
-A ficha interna de corretor é liberada quando development_broker_readiness confirma: (1) identidade partially_verified ou verified com last_verified_at preenchido; (2) endereço textual; (3) construtora vinculada; (4) ao menos um canal de contato; (5) ao menos uma tipologia. Preço, registro legal, coordenadas, POIs, mídia e estoque são alertas, não bloqueios da ficha. Preços devem permanecer datados e só podem ser apresentados como atuais se observados nos últimos 30 dias, confiança >=85 e fonte primária ou corretor responsável. A situação comercial do empreendimento é distinta do estoque individual.
+A ficha interna de corretor é liberada quando development_broker_readiness confirma somente:
+1. Identidade partially_verified ou verified, com last_verified_at preenchido.
+2. Bairro conhecido (neighborhood).
 
-O catálogo público exige public_listing=true, sales_status available/limited, verification_status=verified, last_verified_at preenchido, endereço, contato comercial e evidência oficial atual do registro de incorporação com confiança >=90. A publicação de uma unidade individual exige observação de disponibilidade available vinculada à própria unidade, nos últimos 14 dias, confiança >=85 e fonte primária ou CRM de vendas autorizado.
+Endereço completo, construtora/contato, tipologia, mídia, registro legal, amenidades, POIs, coordenadas exatas, preço recente e data de entrega são opcionais para a ficha interna. Quando ausentes, mostrar “Não informado”; não bloquear a ficha.
 
-A situação individual de cada unidade é separada da disponibilidade geral do empreendimento. Não marcar todas as unidades como disponíveis só porque o empreendimento está vendendo.
+Preço: sempre exibir a observação mais recente disponível, com valor, data, tipo, moeda, fonte e URL quando existentes. Não chamar preço antigo de atual. Disponibilidade do empreendimento e estoque por unidade são independentes; ausência de observação individual significa “Disponibilidade da unidade não informada”, nunca “Disponível”.
 
-## 6. Estado verificado em 13/12/2026
+O catálogo público exige public_listing=true, sales_status available/limited, verification_status=verified, last_verified_at preenchido, endereço, contato comercial e evidência oficial atual do registro de incorporação com confiança >=90. A publicação de unidade individual exige observação de disponibilidade available vinculada à própria unidade, nos últimos 14 dias, confiança >=85 e fonte primária ou CRM autorizado.
+
+## 6. Estado verificado em 13/12/2026 — consulta ao vivo
 
 | Indicador | Quantidade |
 |---|---:|
-| Municípios cadastrados | 1 — Campina Grande |
-| Empreendimentos canônicos | 25 |
-| Empreendimentos com identidade marcada como verificada | 0 |
-| Empreendimentos prontos para corretor | 0 |
-| Registros no catálogo público | 0 |
-| Incorporadoras/desenvolvedores | 56 |
-| CNPJs com verificação registrada | 42 |
-| Fontes cadastradas / habilitadas | 81 / 72 |
-| Candidatos de descoberta | 377 |
-| Matches confirmados | 68 |
-| Registros de fonte | 559 |
-| Evidências | 2.018 |
-| Execuções de coleta | 174 |
-| Execuções concluídas com sucesso / falha | 143 / 31 |
-| Tipologias | 131 |
-| Unidades individuais | 119 |
-| Observações de preço | 147 |
+| Municípios operacionais | 1 — Campina Grande |
+| Empreendimentos canônicos | 89 |
+| Prontos para ficha interna do corretor | 83 |
+| Publicados no catálogo público | 0 |
+| Desenvolvedores | 109 |
+| CNPJs com verificação registrada | 96 |
+| Fontes cadastradas / habilitadas | 105 / 96 |
+| Candidatos de descoberta | 853 |
+| Candidatos com enriquecimento executado | 136 |
+| Candidatos vinculados a empreendimento canônico | 167 |
+| Matches confirmados | 169 |
+| Registros de fonte | 724 |
+| Evidências | 2.843 |
+| Execuções de coleta | 229 |
+| Tipologias | 218 |
+| Unidades individuais | 17 |
+| Observações de preço | 153 |
 | Observações de disponibilidade | 36 |
-| Associações de lazer/amenidades | 320 |
-| Ativos de mídia | 118 |
+| Associações de lazer/amenidades | 433 |
+| Ativos de mídia | 202 |
 | POIs cadastrados | 2.135 |
-| Associações de POI em até 1 km | 276, distribuídas por 3 empreendimentos |
-| Empreendimentos com coordenadas | 3 |
+| Associações de POI em até 1 km | 276 |
+| Empreendimentos com coordenadas exatas | 3/89 |
+| Cron jobs ativos | 17 |
 
-A view development_data_quality foi recalculada com 18 critérios independentes, sem multiplicação cartesiana de históricos. O resultado atual é média de 52,7%, máximo de 77,8%, com 0 empreendimentos prontos para corretor.
-
-Os 119 registros de unidades individuais incluem 116 unidades do Residencial Leidson Farias, com preços extraídos da tabela oficial de 25/11/2026, e 3 unidades de outro empreendimento. A tabela do Leidson não informa quais unidades estão disponíveis, reservadas ou vendidas; por isso, a situação dessas unidades permanece desconhecida.
+Os 853 candidatos não são 853 empreendimentos confirmados. Incluem anúncios, filiais, SPEs e menções repetidas; a deduplicação e validação determinam se um candidato se vincula a projeto existente ou se pode originar um novo registro canônico interno.
 
 ## 7. Automação semanal
 
@@ -132,7 +135,7 @@ A rotina está configurada para segunda-feira, no fuso America/Fortaleza. Os cro
 | 08:30 | Auditoria de qualidade dos POIs |
 | 09:00 | Semanário Oficial de Campina Grande |
 
-Há 16 cron jobs ativos e 18 definições de agenda, sendo 16 habilitadas e 2 desabilitadas. As 16 agendas habilitadas correspondem a jobs ativos com nomes operacionais distintos; os horários são convertidos de America/Fortaleza para UTC (+3h). A auditoria de execução deve continuar verificando status, duração, registros inseridos/atualizados e erros; agenda habilitada, isoladamente, não prova que uma coleta concluiu.
+Há 17 cron jobs ativos e 19 definições de agenda, sendo 17 habilitadas e 2 desabilitadas. As 16 agendas habilitadas correspondem a jobs ativos com nomes operacionais distintos; os horários são convertidos de America/Fortaleza para UTC (+3h). A auditoria de execução deve continuar verificando status, duração, registros inseridos/atualizados e erros; agenda habilitada, isoladamente, não prova que uma coleta concluiu.
 
 ## 8. Limitações conhecidas
 
@@ -194,3 +197,14 @@ A disponibilidade do empreendimento continua separada do estoque por unidade. Au
 
 
 A ausência de mídia, data de entrega ou coordenadas exatas não deve bloquear nem gerar aviso impeditivo na ficha do corretor. Esses dados são enriquecimentos opcionais. Para todos os campos opcionais, a interface usa o rótulo “Não informado” quando não houver valor.
+
+
+## 13. Descoberta e enriquecimento contínuos — 13/12/2026
+
+O fluxo candidate-first descobre candidatos em diretórios empresariais/CNAE, sites de incorporadoras, catálogos, documentos oficiais, CEHAP e Semanário Oficial. O coletor consulta CNPJ, atualiza a entidade empresarial, registra evidências, tenta vincular o candidato a um empreendimento existente e materializa novos registros canônicos internos somente quando as regras de identidade, município e localização são atendidas.
+
+O processo roda a cada 3 horas, com lote de 10 candidatos e até 3 páginas de diretório por execução. A função suporta lotes de até 12. Cada execução também cruza fontes, atualiza clusters e projeta detalhes Kenlo confirmados. A fila permanece em processamento automático; os candidatos sem evidência suficiente ficam em revisão e não aparecem como projeto confirmado.
+
+O endpoint de enriquecimento exige token interno aleatório armazenado apenas no banco, com RLS e sem permissões para anon/authenticated. O cron injeta o token diretamente do banco; ele não está no código-fonte. Chamada sem token foi testada e retornou HTTP 401.
+
+**Registro de Imóveis:** foi adicionada a fonte oficial do Diário Registral para Campina Grande (CNS 071548). A primeira coleta conseguiu acessar o HTML e gravar o snapshot, mas encontrou apenas a estrutura JavaScript do portal, sem editar/capturar publicações. Portanto, a fonte está cadastrada e monitorada por snapshot, mas a extração de editais ainda não está automatizada. A consulta de certidões/inteiro teor via RI Digital pode gerar emolumentos e não foi automatizada, para evitar custos não autorizados.
