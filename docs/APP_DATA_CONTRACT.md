@@ -158,23 +158,20 @@ Há 17 cron jobs ativos e 19 definições de agenda, sendo 17 habilitadas e 2 de
 
 ## 10. Política aprovada e estado atualizado — 13/12/2026
 
-- Identidade parcialmente verificada libera uso interno se houver data de verificação; identidade plenamente verificada continua obrigatória para publicação pública.
-- Registro legal pendente é alerta para o corretor e bloqueio para o catálogo público.
-- Preço não bloqueia ficha interna; qualquer preço exibido precisa carregar data e fonte. Sem observação primária recente (30 dias, confiança >=85), não apresentar como atual.
-- Estoque é separado por unidade. Status geral do empreendimento não preenche nem comprova o estoque de apartamentos/casas individuais.
-- Endereço textual identificado libera ficha interna; coordenadas e POIs são enriquecimento.
-- Ficha interna exige identidade parcial ou plena validada, endereço, construtora vinculada, contato e tipologia.
-- Catálogo público exige identidade plenamente verificada, status comercial available/limited, endereço, contato e registro de incorporação oficialmente verificado (confiança >=90).
-- View adicional `development_unit_publication_readiness` exige disponibilidade individual `available` nos últimos 14 dias, confiança >=85 e fonte primária/CRM autorizado.
-- Teste pós-migração: 18/25 fichas internas prontas; 0/25 publicáveis; 0/119 unidades com estoque individual confirmado nos critérios.
-
+- Identidade partially_verified com last_verified_at libera ficha interna; verified também libera. O bairro preenchido é o segundo e último requisito mínimo.
+- Endereço completo, incorporadora, contato, tipologia, mídia, registro legal, amenidades, POIs, coordenadas exatas e data de entrega são opcionais na ficha interna; mostrar “Não informado”.
+- Preço mais recente disponível deve ser exibido com data, tipo e fonte. Não rotular como preço vigente apenas por ser o último observado.
+- Estoque é separado por unidade. Status geral do empreendimento não preenche nem comprova estoque individual.
+- Publicação pública continua exigindo identidade verified, publicação autorizada, status comercial available/limited, endereço, contato e registro de incorporação oficialmente verificado (confiança >=90).
+- development_unit_publication_readiness exige disponibilidade individual available nos últimos 14 dias, confiança >=85 e fonte primária/CRM autorizado.
+- Estado atual: 97 empreendimentos; 91 passam no gate interno; 0 publicados no catálogo público; 0/119 unidades passam no gate de disponibilidade individual.
 
 ## 11. Auditoria operacional complementar
 
-- As 25 tabelas públicas seguem com RLS habilitado (25/25).
+- As 26 tabelas públicas seguem com RLS habilitado (26/26), incluindo a tabela interna de token do cron, que não concede acesso a anon/authenticated.
 - `development_broker_readiness` e `development_unit_publication_readiness` têm leitura restrita a `service_role`; a view `public_development_catalog` tem SELECT para `anon` e `authenticated`, mas retorna somente registros aprovados pelo gate público.
 - A view de prontidão individual encontrou 119 unidades; 3 têm alguma observação vinculada à unidade e 0 passam no gate de disponibilidade atual. As outras observações de disponibilidade existentes são de empreendimento/tipologia, não prova de estoque por unidade.
-- A automação semanal foi reconciliada por horário: 16/16 agendas habilitadas possuem cron ativo no horário equivalente em UTC (Fortaleza +3h). Existem 18 linhas de agenda (16 ativas, 2 desativadas) e 16 cron jobs ativos; duas agendas compartilham a janela das 08:00, por isso a junção por horário produz múltiplos vínculos.
+- A automação foi reconciliada: 17 cron jobs ativos e 19 definições de agenda (17 habilitadas, 2 desabilitadas). A rotina candidate-first roda a cada 3 horas; os demais coletores seguem suas janelas configuradas.
 - A rotina de POI está suspensa, não excluída: a execução anterior coletou 2.135 pontos dentro do polígono municipal do IBGE. A última tentativa posterior não foi bem-sucedida por bloqueio do provedor principal e respostas inválidas dos endpoints alternativos.
 
 
