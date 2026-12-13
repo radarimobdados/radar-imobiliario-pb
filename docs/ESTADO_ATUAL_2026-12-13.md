@@ -146,9 +146,9 @@ A ficha interna de empreendimento para o corretor tem somente dois requisitos m�
 1. Identidade `partially_verified` ou `verified`, com `last_verified_at` preenchido.
 2. Bairro conhecido (`neighborhood`).
 
-Endereço completo, construtora/contato, tipologia, mídia, registro legal, amenidades, POIs, coordenadas exatas, preço recente e data de entrega não bloqueiam a ficha. Quando ausentes, o aplicativo deve exibir **“Não informado”**, sem inventar dados.
+Endereço completo, construtora/contato, tipologia, mídia, registro legal, amenidades, POIs, coordenadas exatas, preço recente e data de entrega não bloqueiam a ficha e não são alertas impeditivos. Quando ausentes, o aplicativo deve exibir **“Não informado”**, sem inventar dados.
 
-O preço exibido é sempre a observação mais recente disponível, sem corte de 30 dias e sem exigir fonte primária para aparecer. A interface deve exibir valor, data da observação e fonte; a idade do preço não deve ser escondida nem tratada como confirmação de preço vigente. O histórico de preços é preservado.
+O preço exibido é sempre a observação mais recente disponível, sem corte de 30 dias e sem exigir fonte primária para aparecer. A interface deve exibir valor, data da observação e fonte; a idade do preço não deve ser escondida nem tratada como confirmação de preço vigente. Ausência de mídia, data de entrega ou coordenadas exatas não deve gerar alerta de bloqueio ou impedir a ficha. O histórico de preços é preservado.
 
 Coordenadas aproximadas podem ser usadas futuramente quando houver uma referência geográfica justificável para o bairro; devem ser identificadas como aproximadas. Não atribuir coordenadas fictícias ou simplesmente usar um ponto aleatório. O bairro é o requisito mínimo de localização.
 
@@ -158,5 +158,5 @@ Teste após o ajuste:
 - 25 empreendimentos avaliados.
 - 16 passam no gate interno (identidade parcial/plena validada + bairro).
 - 9 não passam: 7 ainda não têm identidade interna validada e 2 não têm bairro informado.
-- 12 das 16 fichas liberadas têm preço observado; 4 devem mostrar “Preço não informado”.
+- 12 das 16 fichas liberadas têm preço observado; 4 devem mostrar “Preço não informado”. Na base completa, 13/25 têm alguma observação de preço, sem corte de idade.
 - A view expõe o preço mais recente com data, tipo, moeda, confiança, URL e nome da fonte.
