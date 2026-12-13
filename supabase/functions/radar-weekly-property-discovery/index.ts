@@ -74,6 +74,7 @@ Deno.serve(async(req:Request)=>{
     }
     let kenloCardsProcessed=0;
     let kenloPagesFetched=0,kenloPagesExpected=0,kenloTotalListings=0;
+    let kenloPageIdCounts:{page:number;listing_ids:string[]}[]=[];
     const kenloPageFailures:string[]=[];
     if(source.base_url?.includes("portal.kenlo.com.br/imoveis/novos/campina-grande")){
       const listingIdRegex=/\b(\d{6,}-[A-Z]{3,})\b/g;
@@ -96,7 +97,6 @@ Deno.serve(async(req:Request)=>{
           kenloPagesFetched++;
         }catch(pageError){kenloPageFailures.push("page "+pageNo+": "+String(pageError));}
       }
-      const kenloPageIdCounts:{page:number;listing_ids:string[]}[]=[];
       for(const page of pages){
         const listingMatches=[...page.text.matchAll(listingIdRegex)];
         const pageListingIds=listingMatches.map((x:any)=>x[1]);
