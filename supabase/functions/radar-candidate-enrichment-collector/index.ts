@@ -20,10 +20,12 @@ function extractProjectAddress(c:any,reg:any):{address:string|null;neighborhood:
  const direct=c.claimed_address??raw.location_claim??raw.advertisement_address_claim??raw.address??raw.registered_address_text??null;
  const claimedNeighborhood=raw.claimed_neighborhood??raw.neighborhood_claim??null;
  const regAddr=reg? [reg.logradouro,reg.numero,reg.complemento,reg.bairro,reg.municipio,reg.uf].filter(Boolean).join(", "):null;
- const chosen=direct??(reg?.municipio?.toLowerCase()==="campina grande"?regAddr:null);
+ const cnpj=findCnpj(raw);
+ const branchCnpj=Number(cnpj?.slice(8,12))>1||/FILIAL/i.test(String(reg?.descricao_identificador_matriz_filial??""));
+ const chosen=direct??(branchCnpj&&reg?.municipio?.toLowerCase()==="campina grande"?regAddr:null);
  const hasNeighborhoodConflict=Array.isArray(raw.neighborhood_conflict)&&raw.neighborhood_conflict.length>1;
- const nb=hasNeighborhoodConflict?null:(neighborhoodFrom(direct??"")??neighborhoodFrom(claimedNeighborhood??"")??(reg?.municipio?.toLowerCase()==="campina grande"?neighborhoodFrom(regAddr??""):null));
- return {address:chosen,neighborhood:nb,provenance:direct?"candidate_or_source_address":claimedNeighborhood?"secondary_directory_neighborhood":chosen?"verified_cnpj_branch_address":null};
+ const nb=hasNeighborhoodConflict?null:(neighborhoodFrom(direct??"")??(branchCnpj?neighborhoodFrom(regAddr??""):null)??neighborhoodFrom(claimedNeighborhood??""));
+ return {address:chosen,neighborhood:nb,provenance:direct?"candidate_or_source_address":branchCnpj&&chosen?"verified_cnpj_branch_address":claimedNeighborhood?"secondary_directory_neighborhood":null};
 }
 function brandName(s:string):boolean{return /residencial|residence|resort|park|home|club|village|vibe|solar|bosques|bela vista|belle vie|living|inspire|eleve|life|trend|sunflower|paradise|mirante|jardins|reserva|vitta|allure|mall|parque|novo bosque|executar|merces|merc[eê]s/i.test(s)&&!/^edificio multifamiliar$/i.test(s)&&!/construcoes|construtora|incorporacoes|incorporadora/i.test(s);}
 function cnpjDigits(s:string|null):string|null{if(!s)return null;const d=s.replace(/\D/g,"");return d.length===14?d:null;}
@@ -123,23 +125,37 @@ Deno.serve(async(req:Request)=>{
      if(source.name.toLowerCase().includes("cnpjdados")){
       const rowMatches=[...page.html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)];
       const rows=rowMatches.map((row:any)=>{
-       const cells=[...row[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((cell:any)=>cell[1].replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/gi,"&").replace(/\s+/g," ").trim());
-       return cells;
-      }).filter((cells:any[])=>cells.length>=4);
-      const textRows=[...page.text.matchAll(/([A-ZÀ-Ü0-9][A-ZÀ-Ü0-9 .&'/-]{2,90})\s*\|\s*Incorpora[cç][aã]o de empreendimentos imobili[aá]rios\s*\|\s*([A-ZÀ-Ü][A-ZÀ-Ü ]{2,50})\s*\|\s*(\d{2}\/\d{2}\/\d{4})/gi)].map((m:any)=>[m[1], "Incorporação de empreendimentos imobiliários", m[2], m[3]]);
-      for(const cells of (rows.length?rows:textRows)){
-       const name=String(cells[0]??"").trim();
+       const rowHtml=String(row[1]??"");
+       const cells=[...rowHtml.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((cell:any)=>cell[1].replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;|&#x27;/gi,"'").replace(/\s+/g," ").trim());
+       const anchor=rowHtml.match(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i);
+       const detailUrl=anchor?new URL(anchor[1],url.toString()).toString():null;
+       const anchorName=anchor?anchor[2].replace(/<[^>]+>/g," ").replace(/&amp;/gi,"&").replace(/\s+/g," ").trim():null;
+       const cnpjMatch=detailUrl?.match(/(?:consulta-empresa\/|ir\/consulta-empresa\/)(\d{14})-/i);
+       return {cells,detailUrl,anchorName,cnpj:cnpjMatch?.[1]??null};
+      }).filter((r:any)=>r.cells.length>=4);
+      const textRows=[...blockText.matchAll(/([A-ZÀ-Ü0-9][A-ZÀ-Ü0-9 .&'/-]{2,90})\s*\|\s*Incorpora[cç][aã]o de empreendimentos imobili[aá]rios\s*\|\s*([A-ZÀ-Ü][A-ZÀ-Ü ]{2,50})\s*\|\s*(\d{2}\/\d{2}\/\d{4})/gi)].map((m:any)=>({cells:[m[1],"Incorporação de empreendimentos imobiliários",m[2],m[3]],detailUrl:null,anchorName:null,cnpj:null}));
+      for(const row of (rows.length?rows:textRows)){
+       const cells=row.cells;
+       const name=String(row.anchorName??cells[0]??"").replace(/^[A-Z]{1,3}\s+/,"").trim();
        const activity=cells[1]??"";
        const neighborhood=String(cells[2]??"").trim();
        const openedAt=String(cells[3]??"").trim();
        if(name.length<4||!/4110|incorpora[cç][aã]o de empreendimentos imobili[aá]rios/i.test(String(activity))||!neighborhood)continue;
-       const externalKey="directory-row:"+slug(name)+":"+openedAt.replace(/\D/g,"");
-       const raw={source_type:"secondary_business_directory",directory_name:source.name,directory_page:url.toString(),company_name:name,claimed_neighborhood:neighborhood,opened_at:openedAt,cnae:"4110-7/00",not_proof_of_project_sales_or_stock:true};
-       const {data:existing}=await admin.from("discovery_candidates").select("id,raw_claims").eq("source_id",source.id).eq("external_key",externalKey).maybeSingle();
-       if(existing)await admin.from("discovery_candidates").update({candidate_name:name,source_url:url.toString(),last_seen_at:new Date().toISOString(),raw_claims:{...(existing.raw_claims??{}),...raw}}).eq("id",existing.id);
+       const openedIso=openedAt.includes("/")?openedAt.split("/").reverse().join("-"):openedAt;
+       const minimumOpeningDate=String(source.configuration?.minimum_opening_date??"2024-01-01");
+       if(openedIso&&openedIso<minimumOpeningDate)continue;
+       const cnpj=row.cnpj??null;
+       const isBranch=!!cnpj&&Number(cnpj.slice(8,12))>1;
+       const externalKey=cnpj?"cnpj:"+cnpj:"directory-row:"+slug(name)+":"+openedAt.replace(/\D/g,"");
+       const raw={source_type:"secondary_business_directory",directory_name:source.name,directory_page:url.toString(),company_name:name,claimed_neighborhood:neighborhood,opened_at:openedAt,cnae:"4110-7/00",cnpj,secondary_detail_url:row.detailUrl,directory_context:isBranch?"Filial":"Matriz",evidence_type:isBranch?"secondary_cnpj_branch_record":"secondary_cnpj_matrix_record",not_proof_of_project_sales_or_stock:true};
+       const {data:existingByKey}=await admin.from("discovery_candidates").select("id,raw_claims").eq("source_id",source.id).eq("external_key",externalKey).maybeSingle();
+       const {data:existingByName}=existingByKey?{data:null}:await admin.from("discovery_candidates").select("id,raw_claims").eq("source_id",source.id).ilike("candidate_name","%"+name+"%").limit(1).maybeSingle();
+       const existing=existingByKey??existingByName;
+       const updatePayload={external_key:externalKey,candidate_name:name,proposed_developer:name,claimed_stage:"CNPJ de incorporadora recém-identificado",source_url:row.detailUrl??url.toString(),last_seen_at:new Date().toISOString(),confidence:isBranch?75:55,raw_claims:{...(existing?.raw_claims??{}),...raw}};
+       if(existing)await admin.from("discovery_candidates").update(updatePayload).eq("id",existing.id);
        else{
-        const {error}=await admin.from("discovery_candidates").insert({municipality_id:CITY_ID,source_id:source.id,external_key:externalKey,candidate_name:name,claimed_stage:"CNPJ de incorporadora recém-identificado",source_url:url.toString(),review_status:"needs_validation",confidence:55,raw_claims:raw});
-        if(!error)discovery.push({name,neighborhood,source:source.name});
+        const {error}=await admin.from("discovery_candidates").insert({municipality_id:CITY_ID,source_id:source.id,...updatePayload,review_status:"needs_validation",first_discovered_at:new Date().toISOString()});
+        if(!error)discovery.push({name,cnpj,neighborhood,source:source.name});
        }
       }
      }
