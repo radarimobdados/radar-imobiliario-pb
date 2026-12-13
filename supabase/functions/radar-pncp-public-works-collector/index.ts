@@ -19,11 +19,15 @@ Deno.serve(async (req: Request) => {
   const { data: authorized, error: authError } = await admin.rpc("verify_radar_cron_token", { p_token: token });
   if (authError || authorized !== true) return json({ error: "unauthorized" }, 401);
 
+  const requestBody = await req.json().catch(() => ({}));
+  const requestedIbge = String(requestBody.municipality_ibge ?? "");
+  if (!/^25\\d{5}$/.test(requestedIbge)) return json({ error: "municipality_ibge_required" }, 400);
+
   const { data: endpoints, error } = await admin.from("source_endpoints")
     .select("id,source_id,code,endpoint_url,access_notes,sources!inner(code,permission_status,is_active)")
     .eq("is_enabled", true).eq("format", "json")
     .eq("sources.permission_status", "public_allowed").eq("sources.is_active", true)
-    .like("code", "pncp_publicacao_%");
+    .like("code", "pncp_publicacao_%").eq("code", "pncp_publicacao_" + requestedIbge);
   if (error) return json({ error: "endpoint_lookup_failed", detail: error.message }, 500);
 
   const start = new Date();
