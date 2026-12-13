@@ -80,7 +80,6 @@ class MonthlyImportTests(unittest.TestCase):
 
     def test_download_retries_after_transient_network_error(self):
         from unittest.mock import MagicMock
-        import io
         import urllib.error
 
         item = type("RemoteItem", (), {
@@ -96,7 +95,7 @@ class MonthlyImportTests(unittest.TestCase):
         response.__exit__.return_value = False
 
         with patch.object(rfb_monthly_import.urllib.request, "urlopen",
-                          side_effect=[urllib.error.URLError("temporário"), response]), \\
+                          side_effect=[urllib.error.URLError("temporário"), response]), \
              patch.object(rfb_monthly_import.time, "sleep"):
             target = Path("download_retry_test.zip")
             try:
