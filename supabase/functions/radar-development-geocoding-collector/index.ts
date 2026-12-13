@@ -5,6 +5,8 @@ const sleep=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 function extractCoordinates(html:string):{lat:number;lon:number}|null{
  const patterns=[
   /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/i,
+  /!2d(-?\d{1,3}\.\d+)!3d(-?\d{1,2}\.\d+)/i,
+  /@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/i,
   /(?:og:latitude|latitude|data-latitude|data-lat|\blat)\s*["']?\s*[:=]\s*["']?(-?\d{1,2}\.\d+)[\s\S]{0,180}?(?:og:longitude|longitude|data-longitude|data-lng|\blng|\blon)\s*["']?\s*[:=]\s*["']?(-?\d{1,3}\.\d+)/i,
   /(?:q|query|center|ll)=(-?\d{1,2}\.\d+)[,%20]+(-?\d{1,3}\.\d+)/i,
   /geo:(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/i,
@@ -14,7 +16,8 @@ function extractCoordinates(html:string):{lat:number;lon:number}|null{
  for(const pattern of patterns){
   const m=html.match(pattern);
   if(m){
-   const lat=Number(m[1]),lon=Number(m[2]);
+   const reversed=pattern.source.startsWith("!2d");
+   const lat=Number(reversed?m[2]:m[1]),lon=Number(reversed?m[1]:m[2]);
    if(Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=-7.45&&lat<=-7.10&&lon>=-36.20&&lon<=-35.65)return{lat,lon};
   }
  }
