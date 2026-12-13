@@ -92,6 +92,7 @@ A situação individual de cada unidade é separada da disponibilidade geral do 
 |---|---:|
 | Municípios cadastrados | 1 — Campina Grande |
 | Empreendimentos canônicos | 25 |
+| Empreendimentos com identidade marcada como verificada | 0 |
 | Empreendimentos prontos para corretor | 0 |
 | Registros no catálogo público | 0 |
 | Incorporadoras/desenvolvedores | 56 |
@@ -147,7 +148,7 @@ Há 16 cron jobs ativos e 16 definições de agenda habilitadas após a reconcil
 - A coleta de POIs tem 2.135 registros existentes, mas a fonte Overpass anterior foi desabilitada após bloqueios. A auditoria de POIs não equivale a uma coleta nova.
 - O geocodificador Nominatim recebeu HTTP 403 no ambiente de coleta. Foi substituído por tentativa de coordenadas em mapas oficiais e fallback Photon; a conclusão dessa rotina ainda precisa ser confirmada por execução bem-sucedida.
 - Há empreendimentos com preço, mas sem estoque primário recente. Preço publicado não comprova disponibilidade.
-- O catálogo público permanece vazio enquanto nenhum registro cumprir o gate.
+- O catálogo público permanece vazio enquanto nenhum registro cumprir o gate. Nenhum dos 25 empreendimentos tem verification_status=verified; a completude média é 52,7% e a maior é 77,8% em 18 critérios independentes.
 - O código de interface ainda não está implementado: o repositório contém apenas arquivos estáticos de bootstrap em app/web; não há projeto Flutter, pubspec.yaml, telas ou pipeline de build. Este contrato descreve a integração que deverá ser construída, não uma aplicação já entregue.
 
 ## 9. Regras de segurança e publicação
