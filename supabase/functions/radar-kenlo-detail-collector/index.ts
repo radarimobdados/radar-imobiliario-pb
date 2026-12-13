@@ -133,10 +133,11 @@ function parseDetail(html:string,record:any,observedAt:string){
   return [url,{url,alt:item.alt,media_type:/planta|floor.?plan|layout/i.test(item.alt??"")?"floor_plan":/fachada|perspectiva|render|maquete|implantação/i.test(item.alt??"")?"render":"photo"}];
  })).values()].filter((item:any)=>/\.(?:jpe?g|png|webp|gif|avif)(?:[?#].*)?$/i.test(item.url)).slice(0,50);
  const mediaUrls=mediaItems.map((item:any)=>item.url);
- const brokerName=matchOne(text,/(?:Fale com a imobiliária|Contato por WhatsApp)[\s\S]{0,450}?([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L} .'-]{4,90}(?:Corretor|Corretora|Imóveis|Imobiliária))/iu);
+ const brokerName=matchOne(text,/Contato por WhatsApp\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L} .'-]{4,90}(?:Corretor|Corretora|Imóveis|Imobiliária))/iu)
+  ??matchOne(text,/Fale com a imobiliária\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L} .'-]{4,90}(?:Corretor|Corretora|Imóveis|Imobiliária))/iu);
  const whatsappHref=[...html.matchAll(/href=["']([^"']*(?:wa\.me|api\.whatsapp)[^"']*)["']/gi)].map(m=>m[1]).find(x=>x.includes("phone=")||x.includes("wa.me"))??null;
  const hrefPhone=whatsappHref?.match(/(?:phone=|wa\.me\/)(\+?\d{10,15})/i)?.[1]??null;
- const phoneText=matchOne(text,/(?:WhatsApp|Whatsapp|Fala comigo pelo|contato pelo WhatsApp)\s*[:\-]?\s*(?:\+?55\s*)?(\(?\d{2}\)?\s*9?\d{4}[-.\s]?\d{4})/i);
+ const phoneText=matchOne(text,/(?:WhatsApp|Whatsapp|Fala comigo pelo|contato pelo WhatsApp)[\s\S]{0,30}?(?:\+?55\s*)?(\(?\d{2}\)?\s*(?:9?\d{4,5})[-.\s]?\d{4})/i);
  const phoneDigits=phoneText?.replace(/\D/g,"")??null;
  const whatsappPhone=hrefPhone??(phoneDigits&&phoneDigits.length>=10?(phoneDigits.startsWith("55")?phoneDigits:"55"+phoneDigits):null);
  const sourceDisclaimer=/não garante a precisão ou veracidade|responsabilidade da imobiliária/i.test(text);
