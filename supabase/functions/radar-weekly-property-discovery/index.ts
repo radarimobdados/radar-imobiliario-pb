@@ -21,8 +21,21 @@ function extractHeadings(html:string):string[]{
  const found=[...html.matchAll(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/gi)].map(m=>cleanHtml(m[1]));
  return [...new Set(found)].filter(x=>x.length>=4&&!BLACKLIST.has(x.toLowerCase())&&x.length<=120).slice(0,80);
 }
+function cleanProjectHeading(value:string):string {
+ let name=cleanHtml(value).trim();
+ name=name.replace(/\s*[—–]\s*(?:seu novo|apartamento|casa|lançamento|imóvel|imovel)[\s\S]*$/i,"");
+ name=name.replace(/^\s*lançamento\s+/i,"");
+ name=name.replace(/^\s*apartamento\s+à\s+venda\s+no\s+[^-–—]+\s*[-–—]\s*/i,"");
+ name=name.replace(/^\s*apartamento\s+no\s+[^\s]+\s+((?:residencial|residence|resort|club|park|home|village|mirante|inspire|eleve|life|trend|zuhaus|vibe|jardins|terras|aqua|alta)\b.*)$/i,"$1");
+ name=name.replace(/,\s*(?:apartamentos?|casas?|studios?|flats?|lojas?|terrenos?|lotes?|com\s+\d+)[\s\S]*$/i,"");
+ name=name.replace(/\s+com\s+\d+(?:\s*a\s*\d+)?\s*(?:quartos?|suítes?|m²|metros?)[\s\S]*$/i,"");
+ return name.replace(/\s+/g," ").replace(/[,:;–—-]+$/g,"").trim();
+}
 function isProjectHeading(value:string):boolean {
- return /(residencial|residence|resort|flats|home|club|park|inspire|eleve|life|sunflower|recanto|harmony|uniq|trend|gerson|mandriani|leidson|n[oó]z|space|heron|village|skyville|sierra|concept|prestige|vitta|alpha|mirante|zuhaus|uni\s*501|campina\s+residence|vibe|jardins)/i.test(value);
+ const genericListing=/^(apartamento|casa|im[oó]vel|flat|flats|terreno|sala|loja)\b/i.test(value)
+  && !/(residencial|residence|resort|home|club|park|village|mirante|inspire|eleve|life|trend|zuhaus|vibe|jardins|terras|aqua|alta|alpha|vitta|skyville|sierra|concept|prestige|n[oó]z|heron|mandriani|leidson)/i.test(value);
+ if(genericListing)return false;
+ return /(residencial|residence|resort|flats|home|club|park|inspire|eleve|life|sunflower|recanto|harmony|uniq|trend|gerson|mandriani|leidson|n[oó]z|space|heron|village|skyville|sierra|concept|prestige|vitta|alpha|mirante|zuhaus|uni\s*501|campina\s+residence|vibe|jardins|terras|aqua)/i.test(value);
 }
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
@@ -51,7 +64,8 @@ Deno.serve(async(req:Request)=>{
     const textContent=cleanHtml(html).slice(0,12000);
     const isKenloCatalog=source.base_url?.includes("portal.kenlo.com.br/imoveis/novos/campina-grande")===true;
     const headings=isKenloCatalog||["business_registry","business_directory"].includes(source.source_type)?[]:extractHeadings(html);
-    const projectHeadings=headings.filter(isProjectHeading);
+    const projectHeadings=headings.map(original=>({original,name:cleanProjectHeading(original)}))
+      .filter(item=>item.name.length>=4&&isProjectHeading(item.name));
     const hash=await sha256(html);
     const payload={source_name:source.name,source_url:source.base_url,fetched_at:new Date().toISOString(),http_status:response.status,content_type:contentType,title,text_excerpt:textContent,headings,html_length:html.length,sha256:hash};
     const {data:existing}=await admin.from("source_records").select("id,payload_hash,first_seen_at,last_changed_at").eq("source_id",source.id).eq("external_id","weekly-page-snapshot").maybeSingle();
@@ -61,15 +75,18 @@ Deno.serve(async(req:Request)=>{
       await admin.from("source_records").insert({source_id:source.id,external_id:"weekly-page-snapshot",entity_type:"source_page_snapshot",source_url:source.base_url,payload,payload_hash:hash});
     }
     let candidatesInserted=0,candidatesSeen=0;
-    for(const heading of projectHeadings){
+    for(const item of projectHeadings){
+      const heading=item.name;
       const key=`heading:${slug(heading)}`;
-      let {data:prior}=await admin.from("discovery_candidates").select("id,proposed_developer").eq("source_id",source.id).eq("external_key",key).maybeSingle();
-      if(!prior){const {data:nameMatch}=await admin.from("discovery_candidates").select("id,proposed_developer").eq("source_id",source.id).eq("candidate_name",heading).limit(1).maybeSingle();prior=nameMatch;}
+      let {data:prior}=await admin.from("discovery_candidates").select("id,proposed_developer,raw_claims").eq("source_id",source.id).eq("external_key",key).maybeSingle();
+      if(!prior){const {data:nameMatch}=await admin.from("discovery_candidates").select("id,proposed_developer,raw_claims").eq("source_id",source.id).eq("candidate_name",heading).limit(1).maybeSingle();prior=nameMatch;}
       if(prior){
-        await admin.from("discovery_candidates").update({last_seen_at:new Date().toISOString(),proposed_developer:prior.proposed_developer??source.configuration?.developer??null,raw_claims:{discovered_heading:heading,page_title:title,page_hash:hash,source_url:source.base_url,discovery_method:"weekly_html_heading"}}).eq("id",prior.id);
+        await admin.from("discovery_candidates").update({candidate_name:heading,last_seen_at:new Date().toISOString(),proposed_developer:prior.proposed_developer??source.configuration?.developer??null,raw_claims:{...(prior.raw_claims??{}),discovered_heading:item.original,normalized_heading:heading,page_title:title,page_hash:hash,source_url:source.base_url,discovery_method:"weekly_html_heading"}}).eq("id",prior.id);
         candidatesSeen++;
       }else{
-        const {error:insertError}=await admin.from("discovery_candidates").insert({municipality_id:(await admin.from("municipalities").select("id").eq("ibge_code","2504009").single()).data.id,source_id:source.id,external_key:key,candidate_name:heading,proposed_developer:source.configuration?.developer??null,source_url:source.base_url,review_status:"needs_validation",confidence:source.source_type==="developer_official_site"?65:35,raw_claims:{discovered_heading:heading,page_title:title,page_hash:hash,source_url:source.base_url,discovery_method:"weekly_html_heading"}});
+        const {data:municipality}=await admin.from("municipalities").select("id").eq("ibge_code","2504009").single();
+        if(!municipality)throw new Error("Campina Grande municipality is not configured");
+        const {error:insertError}=await admin.from("discovery_candidates").insert({municipality_id:municipality.id,source_id:source.id,external_key:key,candidate_name:heading,proposed_developer:source.configuration?.developer??null,source_url:source.base_url,review_status:"needs_validation",confidence:source.source_type==="developer_official_site"?65:35,raw_claims:{discovered_heading:item.original,normalized_heading:heading,page_title:title,page_hash:hash,source_url:source.base_url,discovery_method:"weekly_html_heading"}});
         if(!insertError)candidatesInserted++;
       }
     }
