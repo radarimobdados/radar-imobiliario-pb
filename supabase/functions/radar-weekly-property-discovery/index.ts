@@ -46,7 +46,8 @@ Deno.serve(async(req:Request)=>{
     const html=await response.text();
     const title=cleanHtml((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)??[])[1]??source.name);
     const textContent=cleanHtml(html).slice(0,12000);
-    const headings=["business_registry","business_directory"].includes(source.source_type)?[]:extractHeadings(html);\n    const projectHeadings=headings.filter(isProjectHeading);
+    const headings=["business_registry","business_directory"].includes(source.source_type)?[]:extractHeadings(html);
+    const projectHeadings=headings.filter(isProjectHeading);
     const hash=await sha256(html);
     const payload={source_name:source.name,source_url:source.base_url,fetched_at:new Date().toISOString(),http_status:response.status,content_type:contentType,title,text_excerpt:textContent,headings,html_length:html.length,sha256:hash};
     const {data:existing}=await admin.from("source_records").select("id,payload_hash,first_seen_at,last_changed_at").eq("source_id",source.id).eq("external_id","weekly-page-snapshot").maybeSingle();
