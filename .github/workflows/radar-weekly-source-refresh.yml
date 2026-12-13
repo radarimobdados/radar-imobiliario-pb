@@ -2,9 +2,6 @@ name: Radar PB - enriquecimento cadastral RFB (manual)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
 
 permissions:
   contents: read
