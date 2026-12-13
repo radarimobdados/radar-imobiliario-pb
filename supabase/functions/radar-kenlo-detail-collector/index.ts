@@ -184,6 +184,7 @@ Deno.serve(async(req:Request)=>{
   if(claimError)throw claimError;
   if(!claimed&&!force)return new Response(JSON.stringify({ok:true,skipped:"another run claimed source"}),{headers:cors});
 
+  await admin.from("collection_schedules").update({last_started_at:now,last_status:"running",updated_at:now}).eq("name","weekly_kenlo_detail_refresh");
   const {data:run,error:runError}=await admin.from("collection_runs").insert({source_id:source.id,status:"running",started_at:now}).select("id").single();
   if(runError)throw runError;
   runId=run.id;
@@ -221,13 +222,17 @@ Deno.serve(async(req:Request)=>{
    }
   }
   const metrics={source_name:source.name,source_catalog:"Kenlo novos Campina Grande",records_available:records.length,records_processed:processed,records_changed:changed,failures,address_conflicts:addressConflicts,unit_table_rows:unitRows,amenity_mentions:amenityTotal,media_urls:mediaTotal,concurrency};
-  await admin.from("collection_runs").update({status:failures.length?"failed":"success",finished_at:new Date().toISOString(),records_seen:records.length,records_inserted:changed,records_updated:processed-changed,records_rejected:failures.length,error_summary:failures.length?JSON.stringify(failures.slice(0,20)):null,metrics}).eq("id",runId);
-  if(!failures.length)await admin.from("data_sources").update({last_success_at:new Date().toISOString(),last_attempt_at:new Date().toISOString()}).eq("id",source.id);
+  const finishedAt=new Date().toISOString();
+  await admin.from("collection_runs").update({status:failures.length?"failed":"success",finished_at:finishedAt,records_seen:records.length,records_inserted:changed,records_updated:processed-changed,records_rejected:failures.length,error_summary:failures.length?JSON.stringify(failures.slice(0,20)):null,metrics}).eq("id",runId);
+  await admin.from("collection_schedules").update({last_finished_at:finishedAt,last_status:failures.length?"failed":"success",updated_at:finishedAt}).eq("name","weekly_kenlo_detail_refresh");
+  if(!failures.length)await admin.from("data_sources").update({last_success_at:finishedAt,last_attempt_at:finishedAt}).eq("id",source.id);
   return new Response(JSON.stringify({ok:failures.length===0,...metrics}),{status:failures.length?207:200,headers:cors});
  }catch(error){
   const message=error instanceof Error?(error.stack??error.message):JSON.stringify(error);
   if(runId)await admin.from("collection_runs").update({status:"failed",finished_at:new Date().toISOString(),error_summary:message}).eq("id",runId);
-  if(detailSource)await admin.from("data_sources").update({last_attempt_at:new Date().toISOString()}).eq("id",detailSource.id);
+  const failedAt=new Date().toISOString();
+  if(detailSource)await admin.from("data_sources").update({last_attempt_at:failedAt}).eq("id",detailSource.id);
+  await admin.from("collection_schedules").update({last_finished_at:failedAt,last_status:"error",updated_at:failedAt}).eq("name","weekly_kenlo_detail_refresh");
   return new Response(JSON.stringify({ok:false,error:message}),{status:500,headers:cors});
  }
 });
