@@ -91,7 +91,7 @@ Deno.serve(async(req:Request)=>{
       const row={development_id:development.id,external_reference:unit.reference,unit_type_name:unit.unit_type_name||priorType?.unit_type_name,area_m2:unit.area_m2??priorType?.area_m2,bedrooms:unit.bedrooms??priorType?.bedrooms,suites:unit.suites??priorType?.suites,bathrooms:unit.bathrooms??priorType?.bathrooms,parking_spaces:unit.parking_spaces??priorType?.parking_spaces,last_reported_price:unit.last_reported_price??priorType?.last_reported_price,reported_stock:unit.reported_stock??priorType?.reported_stock,stock_as_of:unit.reported_stock===null?(priorType?.stock_as_of??null):observedAt,availability_status:unit.reported_stock===null?(priorType?.availability_status??"unknown"):unit.availability_status,source_id:source.id,source_url:page.url,confidence:75,extra_attributes:{...(priorType?.extra_attributes??{}),...unit.extra_attributes}};
       const {data:saved,error:unitError}=await admin.from("development_unit_types").upsert(row,{onConflict:"development_id,external_reference"}).select("id").single();
       if(unitError)throw unitError;
-      if(prior)updated++;else inserted++;
+      if(priorType)updated++;else inserted++;
       if(unit.last_reported_price!==null){
        const {data:pricePrior}=await admin.from("price_observations").select("id").eq("unit_type_id",saved.id).eq("amount",unit.last_reported_price).gte("observed_at",dayStart).lte("observed_at",dayEnd).limit(1).maybeSingle();
        if(!pricePrior)await admin.from("price_observations").insert({development_id:development.id,unit_type_id:saved.id,price_type:"advertised_from",amount:unit.last_reported_price,currency:"BRL",observed_at:observedAt,source_id:source.id,source_url:page.url,confidence:75});
