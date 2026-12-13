@@ -101,7 +101,7 @@ Deno.serve(async(req:Request)=>{
         const listingMatches=[...page.text.matchAll(listingIdRegex)];
         const pageListingIds=listingMatches.map((x:any)=>x[1]);
         kenloPageIdCounts.push({page:page.page,listing_ids:pageListingIds});
-        const pagePayload={page_number:page.page,total_listings:kenloTotalListings,listing_ids:pageListingIds,text_excerpt:page.text.slice(0,14000),page_hash:page.hash,detail_links:[...page.html.matchAll(/(?:href|data-href|data-url|data-link|url)=["']([^"']+)["']/gi)].map((x:any)=>x[1]).filter((h:string)=>/empreendimento|imovel/i.test(h)).slice(0,100)};
+        const pagePayload={page_number:page.page,total_listings:kenloTotalListings,listing_ids:pageListingIds,text_excerpt:page.text.slice(0,14000),page_hash:page.hash,detail_links:[...page.html.matchAll(/<a\\b[^>]*href=(?:"([^"]+)"|'([^']+)'|([^\\s>]+))[^>]*>/gi)].map((x:any)=>x[1]??x[2]??x[3]).filter((h:string)=>/empreendimento|imovel/i.test(h)).slice(0,100)};
         const pagePayloadHash=await sha256(JSON.stringify(pagePayload));
         const pageExternalId="kenlo-page:"+page.page;
         const {data:priorPage}=await admin.from("source_records").select("id").eq("source_id",source.id).eq("external_id",pageExternalId).maybeSingle();
@@ -110,11 +110,14 @@ Deno.serve(async(req:Request)=>{
         for(let cardIndex=0;cardIndex<listingMatches.length;cardIndex++){
           const card=listingMatches[cardIndex];
           const listingId=card[1];
-          const pageLinks=[...page.html.matchAll(/(?:href|data-href|data-url|data-link|url)=["']([^"']+)["']/gi)].map((x:any)=>x[1]);
-          const detailHref=pageLinks.find((h:string)=>h.includes(listingId))??null;
-          const detailUrl=detailHref?new URL(detailHref,page.url).toString():null;
           const idPosition=page.html.indexOf(listingId);
-          const detailUrlProbe=idPosition>=0?page.html.slice(Math.max(0,idPosition-300),idPosition+300):null;
+          const anchorStart=idPosition>=0?page.html.lastIndexOf("<a",idPosition):-1;
+          const anchorEnd=idPosition>=0?page.html.indexOf(">",idPosition):-1;
+          const anchorTag=anchorStart>=0&&anchorEnd>anchorStart?page.html.slice(anchorStart,anchorEnd+1):"";
+          const hrefMatch=anchorTag.match(/href=(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);
+          const detailHref=hrefMatch?.[1]??hrefMatch?.[2]??hrefMatch?.[3]??null;
+          const detailUrl=detailHref?new URL(detailHref,page.url).toString():null;
+          const detailUrlProbe=detailUrl?null:(idPosition>=0?page.html.slice(Math.max(0,idPosition-300),idPosition+300):null);
           const cardStart=(card.index??0)+card[0].length;
           const cardEnd=listingMatches[cardIndex+1]?.index??page.text.length;
           const cardText=page.text.slice(cardStart,cardEnd).split(/Ver mais|Explore imóveis|Filtros/i)[0].trim();
