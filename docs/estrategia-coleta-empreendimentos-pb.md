@@ -52,3 +52,21 @@ Não marcar como accessible ou active só porque a página inicial abre. Exigir 
 - Se os processos exigirem autenticação ou acesso não público, não contornar login, CAPTCHA, controles ou permissões. Solicitar API/dados abertos via canal oficial/LAI.
 - A primeira entrega técnica deve ser uma matriz de acesso por município e fonte, seguida de conectores específicos para os endpoints realmente públicos. Não fabricar dados nem preencher lacunas por inferência.
 - A frequência pretendida é semanal; executar somente consultas incrementais/alteradas sempre que a fonte oferecer filtros, paginação, datas ou identificadores.
+
+## Verificação técnica adicional — 12/12/2026
+
+### SUDEMA / SIGSUDEMA
+- A interface pública SIGSUDEMA confirma a existência de consulta de licenças, consulta por coordenadas/área e recursos de visualização geográfica: https://sig.sudema.pb.gov.br/mapas/
+- O catálogo público de geosserviços está em https://sig.sudema.pb.gov.br/geoservicos/sudema/. A listagem consultada inclui camadas ambientais (ex.: açudes, aterros, bacias, municípios, unidades de conservação e uso do solo), mas não identifica uma camada de licenças/empreendimentos imobiliários.
+- A página institucional do SIGSUDEMA descreve geosserviços, mas não publica no catálogo consultado um endpoint WFS/FeatureServer para a consulta de licenças.
+- Resultado: manter SUDEMA_SIGWEB_LICENCAS inativa, endpoint desabilitado e conector em planned. Não presumir API, não raspar chamadas internas sem validar autorização/termos e não transformar camadas ambientais em dados de licenciamento.
+- Próximo caminho permitido: solicitar à SUDEMA/CODATA o endpoint documentado ou exportação pública da consulta de licenças, incluindo campos, cobertura temporal, limites, licença de reutilização e política de atualização. Contato técnico publicado: setgeo.processos.sudema@gmail.com.
+
+### Portal de Dados Abertos da Paraíba / empresas ativas
+- A documentação pública da API apresenta GET /receita/empresas_ativas_pb: https://api.dadosabertos.codata.pb.gov.br/
+- A página pública de Empresas Ativas da Paraíba, consultada nesta verificação, informa que a base ainda não foi sincronizada e mostra zero registros: https://transparencia.pb.gov.br/empresas-ativas
+- Resultado: não usar esse endpoint para descoberta nem enriquecimento até a sincronização ser concluída e a resposta real, schema, paginação, filtros, licença e atualização serem testados. A existência do endpoint no Swagger não comprova disponibilidade operacional dos dados.
+- O portal de dados abertos informa licença CC BY 4.0 para os dados publicados no portal; confirmar a licença aplicável ao dataset específico antes de replicar ou redistribuir.
+
+### Implicação operacional
+Nenhuma dessas duas fontes está apta a entrar em rotina semanal neste momento. A fonte só poderá mudar para ativa depois de teste repetível de endpoint público, validação de termos/licença, extração de registros reais, evidência rastreável, tratamento de paginação/limites, deduplicação e execução monitorada.
