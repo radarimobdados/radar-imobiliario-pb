@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
     }
     const { data: municipality, error: municipalityError } = await admin
       .from("municipalities").select("id").eq("name","Campina Grande").eq("state_code","PB").single();
-    if (municipalityError || !municipality) throw new Error("Município Campina Grande não cadastrado.");
+    if (municipalityError || !municipality) throw new Error("Município lookup: " + JSON.stringify(municipalityError) + " data=" + JSON.stringify(municipality));
 
     const { data: run, error: runError } = await admin.from("collection_runs")
       .insert({ source_id: source.id, status: "running", started_at: started })
