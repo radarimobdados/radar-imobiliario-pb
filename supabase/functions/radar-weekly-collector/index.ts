@@ -63,16 +63,12 @@ function boundsFromPolygons(polygons:number[][][][]) {
 }
 function makeOverpassQuery(b:any) {
   const filters = [
-    'nwr["amenity"~"school|kindergarten|childcare|college|university|library|hospital|clinic|doctors|dentist|pharmacy|veterinary|bank|atm|police|fire_station|place_of_worship|bus_station|fuel|parking|post_office|restaurant|fast_food|cafe|bar|pub|food_court|cinema|theatre|marketplace|gym"]',
-    'nwr["shop"~"supermarket|convenience|greengrocer|butcher|bakery|mall|clothes|electronics|furniture|hardware|department_store|chemist|books|shoes|sports|optician|mobile_phone|computer"]',
+    'nwr["amenity"~"school|kindergarten|college|university|hospital|clinic|doctors|dentist|pharmacy|bank|atm|police|fire_station|place_of_worship|bus_station|fuel|restaurant|fast_food|cafe|bar|pub|food_court|cinema|theatre|marketplace|gym"]',
+    'nwr["shop"~"supermarket|convenience|greengrocer|butcher|bakery|mall"]',
     'nwr["leisure"~"park|playground|fitness_centre|sports_centre|stadium|pitch"]',
     'nwr["sport"~"fitness|soccer|tennis|swimming"]',
-    'nwr["public_transport"~"station|platform"]',
-    'nwr["highway"="bus_stop"]',
-    'nwr["railway"="station"]',
-    'nwr["tourism"~"hotel|guest_house|hostel|museum|attraction"]'
-  ];
-  const clauses=filters.map(filter=>`${filter}(${b.south},${b.west},${b.north},${b.east});`).join("\n");
+    'nwr["public_transport"~"station|platform"]'
+  ];  const clauses=filters.map(filter=>`${filter}(${b.south},${b.west},${b.north},${b.east});`).join("\n");
   return `[out:json][timeout:90];\n(\n${clauses}\n);\nout center tags;`;
 }
 Deno.serve(async (req: Request) => {
