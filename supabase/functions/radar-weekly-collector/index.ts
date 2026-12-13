@@ -9,7 +9,7 @@ const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
 const MUNICIPAL_CODE = "2504009";
-const PB_GEO_QUERY = "https://server.pbgeo.pb.gov.br/server/rest/services/Dados/Dados_Paraiba/MapServer/0/query";
+const IBGE_MUNICIPAL_MESH = "https://servicodados.ibge.gov.br/api/v3/malhas/municipios/2504009";
 
 function classify(t: Record<string,string>): [string,string] | null {
   const a=t.amenity??"", s=t.shop??"", l=t.leisure??"", sp=t.sport??"", p=t.public_transport??"";
@@ -64,13 +64,13 @@ Deno.serve(async (req: Request) => {
     const {data:run,error:runError}=await admin.from("collection_runs").insert({source_id:source.id,status:"running",started_at:started}).select("id").single();
     if(runError) throw runError; runId=run.id;
 
-    const boundaryUrl=new URL(PB_GEO_QUERY);
-    boundaryUrl.search=new URLSearchParams({where:`cod_municipio='${MUNICIPAL_CODE}'`,outFields:"cod_municipio,nm_municipio,sigla_uf",returnGeometry:"true",outSR:"4326",geometryPrecision:"5",maxAllowableOffset:"0.001",f:"geojson"}).toString();
-    const boundaryResponse=await fetch(boundaryUrl,{headers:{"User-Agent":"RadarImobiliarioPB/1.0"} ,signal:AbortSignal.timeout(75000)});
-    if(!boundaryResponse.ok) throw new Error(`PBGeo HTTP ${boundaryResponse.status}`);
+    const boundaryUrl=new URL(IBGE_MUNICIPAL_MESH);
+    boundaryUrl.search=new URLSearchParams({formato:"application/vnd.geo+json",qualidade:"minima"}).toString();
+    const boundaryResponse=await fetch(boundaryUrl,{headers:{"Accept":"application/vnd.geo+json","User-Agent":"RadarImobiliarioPB/1.0"},signal:AbortSignal.timeout(20000)});
+    if(!boundaryResponse.ok) throw new Error(`IBGE malhas HTTP ${boundaryResponse.status}`);
     const boundary=await boundaryResponse.json();
-    const feature=boundary.features?.find((x:any)=>x.properties?.cod_municipio===MUNICIPAL_CODE);
-    if(!feature) throw new Error("PBGeo não localizou o polígono do código IBGE 2504009.");
+    const feature=boundary.features?.find((x:any)=>String(x.properties?.codarea??x.properties?.CD_MUN??"")===MUNICIPAL_CODE) ?? boundary.features?.[0];
+    if(!feature) throw new Error("IBGE não retornou a geometria do município 2504009.");
     const rings=ringsFromGeoJSON(feature.geometry);
     const polys=rings.filter((ring:any)=>Array.isArray(ring)&&ring.length>=4).map((ring:any)=>ring.map((c:number[])=>`${c[1]} ${c[0]}`).join(" "));
     if(!polys.length) throw new Error("Polígono municipal sem anel externo utilizável.");
@@ -99,9 +99,9 @@ Deno.serve(async (req: Request) => {
       const {error}=await admin.from("points_of_interest").upsert(batch,{onConflict:"external_source,external_id"});
       if(error) throw error; upserted+=batch.length;
     }
-    await admin.from("collection_runs").update({status:"success",finished_at:new Date().toISOString(),records_seen:elements.length,records_inserted:upserted,records_updated:0,records_unchanged:0,metrics:{municipality:"Campina Grande",ibge_code:MUNICIPAL_CODE,osm_elements:elements.length,poi_upserted:upserted,boundary_source:"PBGeo Paraíba"}}).eq("id",runId);
+    await admin.from("collection_runs").update({status:"success",finished_at:new Date().toISOString(),records_seen:elements.length,records_inserted:upserted,records_updated:0,records_unchanged:0,metrics:{municipality:"Campina Grande",ibge_code:MUNICIPAL_CODE,osm_elements:elements.length,poi_upserted:upserted,boundary_source:"IBGE Malha Municipal Digital"}}).eq("id",runId);
     await admin.from("data_sources").update({last_success_at:new Date().toISOString(),last_attempt_at:new Date().toISOString()}).eq("id",source.id);
-    return new Response(JSON.stringify({ok:true,municipality:"Campina Grande",boundary:"PBGeo",osm_elements:elements.length,poi_upserted:upserted,run_id:runId}),{status:200,headers:cors});
+    return new Response(JSON.stringify({ok:true,municipality:"Campina Grande",boundary:"IBGE",osm_elements:elements.length,poi_upserted:upserted,run_id:runId}),{status:200,headers:cors});
   } catch(error) {
     if(sourceId) await admin.from("data_sources").update({last_attempt_at:new Date().toISOString()}).eq("id",sourceId);
     if(runId) await admin.from("collection_runs").update({status:"failed",finished_at:new Date().toISOString(),error_summary:String(error)}).eq("id",runId);
