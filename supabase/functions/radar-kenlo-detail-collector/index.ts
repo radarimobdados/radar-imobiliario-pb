@@ -51,9 +51,17 @@ function parseDetail(html:string,record:any,observedAt:string){
 
  const rawLocation=matchOne(text,/Localização\s+(.+?)(?=\s+Características|\s+Condomínio|\s+Sobre a região)/i);
  const validAddress=(value:string|null)=>!!value&&/^\s*(?:Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada|BR-\d+)/i.test(value);
- const locationHeading=validAddress(rawLocation)?rawLocation:null;
+ const cleanAddress=(value:string|null)=>{
+  if(!value)return null;
+  let cleaned=value.replace(/\s+(?:Fale com a imobiliária|Unidades|Contato por WhatsApp|IMPORTANTE:|Ver mais|Enviar mensagem|Explore imóveis)[\s\S]*$/i,"")
+   .replace(/\s*,?\s*(?:à venda|Venda\s+A partir|A partir de\s+R\$)[\s\S]*$/i,"").trim();
+  const cityEnd=cleaned.match(/^(.+?Campina Grande(?:\/PB|\s*-\s*PB)?)/i);
+  if(cityEnd)cleaned=cityEnd[1];
+  return cleaned.length<=180?cleaned:null;
+ };
+ const locationHeading=validAddress(rawLocation)?cleanAddress(rawLocation):null;
  const rawFooterLocation=matchOne(text,/anúncio publicitário:[\s\S]{0,350}?\s+na\s+((?:Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada|BR-[^ ]+)[\s\S]{0,110}?)(?=\s+\.\s+O Kenlo Portal)/i);
- const footerLocation=rawFooterLocation?.replace(/\s+(?:Fale com a imobiliária|Unidades|Contato por WhatsApp|IMPORTANTE:)[\s\S]*$/i,"").replace(/\s*,?\s*(?:à venda|Venda\s+A partir|A partir de\s+R\$)[\s\S]*$/i,"").trim()??null;
+ const footerLocation=cleanAddress(rawFooterLocation);
  const locationClaim=locationHeading??(validAddress(footerLocation)?footerLocation:null);
  const streetMatches=[...text.matchAll(/\b(?:Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada)\s+([\p{L}\d]+\.?(?:\s+[\p{L}\d]+\.?){1,8})/gu)].map(m=>m[0].trim().replace(/\s+/g," ")).filter(x=>!/(asfaltada|pavimentada|principal|acesso|lazer|circulação)/i.test(x));
  const streetClaims=[...new Set(streetMatches)];
