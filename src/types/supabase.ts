@@ -4808,6 +4808,7 @@ export type Database = {
       app_radar_city_summary: {
         Row: {
           candidate_count: number | null
+          declared_unit_count: number | null
           development_count: number | null
           ibge_code: string | null
           indicator_count: number | null
