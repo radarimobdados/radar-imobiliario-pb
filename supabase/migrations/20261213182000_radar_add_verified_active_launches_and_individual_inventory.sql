@@ -48,7 +48,7 @@ set sales_phone=coalesce(sales_phone,'(83) 2157-9038'),sales_email=coalesce(sale
 where identity_key='cnpj:65355036000133';
 
 insert into public.developer_relationships(child_developer_id,parent_developer_id,relationship_type,relationship_status,confidence,evidence,created_at,updated_at)
-select child.id,parent.id,'HAS_SHAREHOLDER','confirmed',95,
+select child.id,parent.id,'SPE_OF','confirmed',95,
  jsonb_build_object('basis','RL Construção Ltda appears as shareholder in the CNPJ QSA for Vitta 37 Construções SPE.',
  'official_contact_source','https://linktr.ee/rlconstrucoes_','shareholder_cnpj','12.229.457/0001-51'),
  now(),now()
