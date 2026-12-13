@@ -138,3 +138,8 @@ As migrations 034–037 adicionam views de BI, controles de acesso, aprovações
 - `app_offer_freshness` classifica observações em fresh, recent, stale ou expired; o app deve exibir a data de observação e validade, não apenas o preço.
 
 A ausência de snapshots ou ofertas significa ausência de dado confirmado, não estoque zero.
+
+
+### Fontes de indicadores catalogadas
+
+Os indicadores possuem fonte vinculada no catálogo: BCB/SGS série 432 (Meta Selic), FGV IBRE (INCC-M), Sinduscon-PB (CUB-PB), IBGE/SIDRA (IPCA), ABECIP (SBPE) e Fipe/FipeZAP (preços anunciados). Todas as seis fontes foram cadastradas inativas até validação dos conectores. O INCC-M é nacional com abrangência divulgada de sete capitais; FipeZAP depende da cobertura por cidade; SBPE é contexto nacional. Não usar esses indicadores como proxy local para os cinco municípios.
