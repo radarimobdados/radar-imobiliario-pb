@@ -101,7 +101,7 @@ Deno.serve(async(req:Request)=>{
         const listingMatches=[...page.text.matchAll(listingIdRegex)];
         const pageListingIds=listingMatches.map((x:any)=>x[1]);
         kenloPageIdCounts.push({page:page.page,listing_ids:pageListingIds});
-        const pagePayload={page_number:page.page,total_listings:kenloTotalListings,listing_ids:pageListingIds,text_excerpt:page.text.slice(0,14000),page_hash:page.hash};
+        const pagePayload={page_number:page.page,total_listings:kenloTotalListings,listing_ids:pageListingIds,text_excerpt:page.text.slice(0,14000),page_hash:page.hash,detail_links:[...page.html.matchAll(/(?:href|data-href|data-url|data-link|url)=["']([^"']+)["']/gi)].map((x:any)=>x[1]).filter((h:string)=>/empreendimento|imovel/i.test(h)).slice(0,100)};
         const pagePayloadHash=await sha256(JSON.stringify(pagePayload));
         const pageExternalId="kenlo-page:"+page.page;
         const {data:priorPage}=await admin.from("source_records").select("id").eq("source_id",source.id).eq("external_id",pageExternalId).maybeSingle();
@@ -110,9 +110,11 @@ Deno.serve(async(req:Request)=>{
         for(let cardIndex=0;cardIndex<listingMatches.length;cardIndex++){
           const card=listingMatches[cardIndex];
           const listingId=card[1];
-          const detailHrefMatch=page.html.match(new RegExp("<a[^>]+href=[\"']([^\"']*"+listingId+"[^\"']*)[\"']","i"));
-          const detailHref=detailHrefMatch?.[1]??null;
+          const pageLinks=[...page.html.matchAll(/(?:href|data-href|data-url|data-link|url)=["']([^"']+)["']/gi)].map((x:any)=>x[1]);
+          const detailHref=pageLinks.find((h:string)=>h.includes(listingId))??null;
           const detailUrl=detailHref?new URL(detailHref,page.url).toString():null;
+          const idPosition=page.html.indexOf(listingId);
+          const detailUrlProbe=idPosition>=0?page.html.slice(Math.max(0,idPosition-300),idPosition+300):null;
           const cardStart=(card.index??0)+card[0].length;
           const cardEnd=listingMatches[cardIndex+1]?.index??page.text.length;
           const cardText=page.text.slice(cardStart,cardEnd).split(/Ver mais|Explore imóveis|Filtros/i)[0].trim();
@@ -136,7 +138,7 @@ Deno.serve(async(req:Request)=>{
           const priceMin=priceMatch?Number(priceMatch[1].replace(/\./g,"").replace(",", ".")):null;
           const statusLower=status.toLowerCase();
           const stage=statusLower.includes("pronto")||statusLower.includes("conclu")||statusLower.includes("entrega imediata")?"completed":statusLower.includes("constru")||statusLower.includes("obras")?"under_construction":statusLower.includes("futuro")||statusLower.includes("breve")||statusLower.includes("pré")||statusLower.includes("na planta")?"pre_launch":statusLower==="lançamento"?"launch":null;
-          const payload={listing_reference:listingId,detail_url:detailUrl,advertised_status:status,claimed_stage:stage,property_type:propertyType,area_min_m2:area?.[0]??null,area_max_m2:area?.[1]??area?.[0]??null,bedrooms_min:bedrooms?.[0]??null,bedrooms_max:bedrooms?.[1]??bedrooms?.[0]??null,suites_min:suites?.[0]??null,suites_max:suites?.[1]??suites?.[0]??null,bathrooms_min:bathrooms?.[0]??null,bathrooms_max:bathrooms?.[1]??bathrooms?.[0]??null,parking_min:parking?.[0]??null,parking_max:parking?.[1]??parking?.[0]??null,price_min_brl:priceMin,price_status:priceMin?"starting_from":"sob_consulta",availability:"not_confirmed",source_url:page.url,page_number:page.page,page_hash:page.hash,total_listings:kenloTotalListings,observed_at:new Date().toISOString(),raw_card_text:cardText.slice(0,3000)};
+          const payload={listing_reference:listingId,detail_url:detailUrl,detail_url_probe:detailUrl?null:detailUrlProbe,advertised_status:status,claimed_stage:stage,property_type:propertyType,area_min_m2:area?.[0]??null,area_max_m2:area?.[1]??area?.[0]??null,bedrooms_min:bedrooms?.[0]??null,bedrooms_max:bedrooms?.[1]??bedrooms?.[0]??null,suites_min:suites?.[0]??null,suites_max:suites?.[1]??suites?.[0]??null,bathrooms_min:bathrooms?.[0]??null,bathrooms_max:bathrooms?.[1]??bathrooms?.[0]??null,parking_min:parking?.[0]??null,parking_max:parking?.[1]??parking?.[0]??null,price_min_brl:priceMin,price_status:priceMin?"starting_from":"sob_consulta",availability:"not_confirmed",source_url:page.url,page_number:page.page,page_hash:page.hash,total_listings:kenloTotalListings,observed_at:new Date().toISOString(),raw_card_text:cardText.slice(0,3000)};
           const recordPayload={candidate_name:projectName,...payload};
           const recordHash=await sha256(JSON.stringify(recordPayload));
           const {data:upsertResult,error:upsertError}=await admin.rpc("radar_upsert_kenlo_candidate",{
