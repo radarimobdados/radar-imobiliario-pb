@@ -4817,12 +4817,15 @@ export type Database = {
           last_records_new: number | null
           last_records_seen: number | null
           latest_indicator_date: string | null
+          latest_verified_indicator_date: string | null
           municipality_id: string | null
           municipality_name: string | null
           offer_count: number | null
+          pending_indicator_count: number | null
           pending_review_count: number | null
           unit_count: number | null
           verified_development_count: number | null
+          verified_indicator_count: number | null
         }
         ComputedFields: never
         Relationships: []
@@ -4958,6 +4961,7 @@ export type Database = {
           ibge_code: string | null
           indicator_code: string | null
           indicator_name: string | null
+          is_publishable: boolean | null
           metadata: Json | null
           municipality_id: string | null
           municipality_name: string | null
@@ -4965,7 +4969,9 @@ export type Database = {
           observed_date: string | null
           provider: string | null
           reference_period: string | null
+          source_active: boolean | null
           source_name: string | null
+          source_permission_status: string | null
           source_url: string | null
           unit: string | null
           value: number | null
