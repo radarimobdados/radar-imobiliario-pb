@@ -6,12 +6,14 @@ async function sha256(value:string){const b=await crypto.subtle.digest("SHA-256"
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return new Response(JSON.stringify({ok:false,error:"Method not allowed"}),{status:405,headers:cors});
+ const body=await req.json().catch(()=>({}));
+ const force=body?.force===true;
  try{
   const now=new Date();
   const {data:source,error:sourceError}=await admin.from("data_sources").select("id,name,base_url,last_success_at,last_attempt_at").eq("name","CEHAP-PB - Homologações de empreendimentos 2026").single();
   if(sourceError||!source)throw sourceError??new Error("CEHAP source missing");
-  if(source.last_success_at&&Date.now()-new Date(source.last_success_at).getTime()<24*3600000)return new Response(JSON.stringify({ok:true,skipped:"success cooldown"}),{headers:cors});
-  if(source.last_attempt_at&&Date.now()-new Date(source.last_attempt_at).getTime()<12*3600000)return new Response(JSON.stringify({ok:true,skipped:"attempt cooldown"}),{headers:cors});
+  if(!force&&source.last_success_at&&Date.now()-new Date(source.last_success_at).getTime()<24*3600000)return new Response(JSON.stringify({ok:true,skipped:"success cooldown"}),{headers:cors});
+  if(!force&&source.last_attempt_at&&Date.now()-new Date(source.last_attempt_at).getTime()<12*3600000)return new Response(JSON.stringify({ok:true,skipped:"attempt cooldown"}),{headers:cors});
   await admin.from("data_sources").update({last_attempt_at:now.toISOString()}).eq("id",source.id);
   const {data:run,error:runError}=await admin.from("collection_runs").insert({source_id:source.id,status:"running",started_at:now.toISOString()}).select("id").single();
   if(runError)throw runError;
