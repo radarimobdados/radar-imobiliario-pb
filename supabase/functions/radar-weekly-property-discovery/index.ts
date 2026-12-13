@@ -7,7 +7,7 @@ const admin=createClient(supabaseUrl,serviceRoleKey,{auth:{persistSession:false}
 const SOURCE_TYPES=["developer_official_site","partner_catalog","real_estate_listing_portal","broker_listing_catalog","broker_listing","business_registry","business_directory"];
 const BLACKLIST=new Set(["empreendimentos","conheca nossos empreendimentos","conheça nossos empreendimentos","todos os imoveis","todos os imóveis","pre lancamentos","pré-lançamentos","lancamentos","lançamentos","em construcao","em construção","pronto para morar","ver mais imoveis","ver mais imóveis","institucional","contato","blog","home","menu","fale conosco","saiba mais"]);
 function cleanHtml(value:string):string {
- return value.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/\s+/g," ").trim();
+ return value.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&#0*38;|&#x26;/gi,"&").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/\s+/g," ").trim();
 }
 function slug(value:string):string {
  return value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,100);
@@ -33,7 +33,7 @@ Deno.serve(async(req:Request)=>{
   if(error) throw error;
   const results:any[]=[];
   for(const source of (sources??[])){
-   if(source.last_success_at&&Date.now()-new Date(source.last_success_at).getTime()<6*86400000){results.push({source:source.name,skipped:"weekly cooldown"});continue;}
+   if(source.last_success_at&&Date.now()-new Date(source.last_success_at).getTime()<24*3600000){results.push({source:source.name,skipped:"weekly cooldown"});continue;}
    if(source.last_attempt_at&&Date.now()-new Date(source.last_attempt_at).getTime()<12*3600000){results.push({source:source.name,skipped:"attempt cooldown"});continue;}
    await admin.from("data_sources").update({last_attempt_at:now}).eq("id",source.id);
    const {data:run,error:runError}=await admin.from("collection_runs").insert({source_id:source.id,status:"running",started_at:now}).select("id").single();
