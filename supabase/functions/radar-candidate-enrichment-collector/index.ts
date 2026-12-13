@@ -14,7 +14,7 @@ const clean=(s:string)=>s.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<s
 const hash=async(s:string)=>{const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return Array.from(new Uint8Array(d)).map(x=>x.toString(16).padStart(2,"0")).join("");};
 function findDeep(obj:any,keys:string[]):string|null{if(!obj||typeof obj!=="object")return null;for(const [k,v] of Object.entries(obj)){if(keys.includes(k.toLowerCase())&&typeof v==="string"){const m=v.match(/\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}/);if(m)return m[0].replace(/\D/g,"");}if(v&&typeof v==="object"){const x=findDeep(v,keys);if(x)return x;}}return null;}
 function findCnpj(raw:any,text=""):string|null{const from=findDeep(raw,["cnpj","branch_cnpj","cnpj_filial","document"]);const m=(JSON.stringify(raw??{})+" "+text).match(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/);return from??(m?m[0].replace(/\D/g,""):null);}
-function neighborhoodFrom(address:string|null):string|null{if(!address)return null;const n=norm(address);return NEIGHBORHOODS.find(x=>n.includes(norm(x)))??null;}
+function neighborhoodFrom(address:string|null):string|null{if(!address)return null;const n=norm(address);return [...NEIGHBORHOODS].sort((a,b)=>norm(b).length-norm(a).length).find(x=>n.includes(norm(x)))??null;}
 function extractProjectAddress(c:any,reg:any):{address:string|null;neighborhood:string|null;provenance:string|null}{
  const raw=c.raw_claims??{};
  const direct=c.claimed_address??raw.location_claim??raw.advertisement_address_claim??raw.address??raw.registered_address_text??null;
