@@ -8,7 +8,7 @@ on:
       - "supabase/migrations/**"
       - ".github/workflows/radar-backend-tests.yml"
   push:
-    branches: [v006-idempotent-ingestion]
+    branches: [main]
     paths:
       - "backend/**"
       - "supabase/migrations/**"
