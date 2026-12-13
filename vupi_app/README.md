@@ -12,10 +12,8 @@ O projeto usa `--dart-define` para não gravar credenciais no Git:
 
 ```bash
 flutter pub get
-flutter run -d chrome --dart-define=SUPABASE_URL=https://eftakdnrioyeuwtxbpzv.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY= SUA_CHAVE_PUBLISHABLE
+flutter run -d chrome --dart-define=SUPABASE_URL=https://eftakdnrioyeuwtxbpzv.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=SUA_CHAVE_PUBLISHABLE
 ```
-
-Remova o espaço entre `=` e a chave no comando real.
 
 Para Android:
 ```bash
