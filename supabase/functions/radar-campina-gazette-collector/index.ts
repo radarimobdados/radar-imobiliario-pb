@@ -133,7 +133,7 @@ Deno.serve(async (req: Request) => {
 
     const indexHtml = await fetchText(source.base_url || INDEX_URL);
     const indexLinks = anchors(indexHtml, source.base_url || INDEX_URL)
-      .filter((a) => /semanario oficial|separata do semanario oficial/i.test(a.text))
+      .filter((a) => /semanario oficial|separata do semanario oficial/.test(normalize(a.text + " " + a.url)))
       .filter((a) => !a.url.includes("/category/"));
     const articles = [...new Map(indexLinks.map((a) => [a.url, a])).values()].slice(0, limit);
     if (!articles.length) throw new Error("No Semanário Oficial edition links found on index page");
