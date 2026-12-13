@@ -78,7 +78,7 @@ Deno.serve(async(req:Request)=>{
  let runId:string|null=null;let cnpjSourceId:string|null=null;
  try{
   const body=await req.json().catch(()=>({}));
-  const limit=Math.max(1,Math.min(6,Number(body?.limit)||6));
+  const limit=Math.max(1,Math.min(12,Number(body?.limit)||10));
   const force=body?.force===true;
   const {data:cnpjSource}=await admin.from("data_sources").select("id,base_url").eq("name",CNPJ_SOURCE).maybeSingle();
   cnpjSourceId=cnpjSource?.id??null;
