@@ -33,44 +33,45 @@
 | Agendas semanais habilitadas | 16 |
 | Cron jobs ativos | 16 |
 
-## Números confirmados no Supabase — auditoria atualizada às 05:24 BRT
+## Números confirmados no Supabase — auditoria atualizada às 05:25 BRT
 
 | Indicador | Valor |
 |---|---:|
-| Empreendimentos canônicos | 89 |
+| Empreendimentos canônicos | 136 |
 | Em construção | 14 |
 | Em lançamento | 7 |
 | Concluídos | 8 |
-| Etapa ainda desconhecida | 60 |
+| Etapa ainda desconhecida | 107 |
 | Situação comercial available | 8 |
 | Situação comercial limited | 4 |
-| Situação comercial unknown | 71 |
+| Situação comercial unknown | 124 |
 | Identidade verified | 1 |
-| Identidade partially_verified | 76 |
+| Identidade partially_verified | 129 |
 | Identidade unverified/candidate | 6 |
-| Prontos para ficha interna de corretor | 83/136 |
+| Prontos para ficha interna de corretor | 130/136 |
 | Publicados ao público | 0 |
-| Desenvolvedores | 109 |
-| CNPJs com verificação registrada | 96 |
+| Desenvolvedores | 153 |
+| CNPJs com verificação registrada | 140 |
 | Fontes | 107 (96 habilitadas) |
-| Candidatos descobertos | 853 |
-| Candidatos com enriquecimento executado | 136 |
-| Candidatos vinculados a empreendimento canônico | 167 |
-| Matches confirmados | 169 |
-| Registros de fonte | 724 |
-| Evidências | 2.843 |
-| Execuções de coleta | 229 |
+| Candidatos descobertos | 895 |
+| Candidatos com enriquecimento executado | 208 |
+| Candidatos vinculados a empreendimento canônico | 230 |
+| Matches confirmados | 232 |
+| Registros de fonte | 796 |
+| Evidências | 3.212 |
+| Execuções de coleta | 235 |
 | Tipologias | 218 |
+| Unidades individuais | 119 |
 | Observações de preço | 153 |
 | Observações de disponibilidade | 36 |
 | Amenidades associadas | 433 |
 | Ativos de mídia | 202 |
 | POIs | 2.135 |
 | Associações de POI até 1 km | 276 |
-| Empreendimentos georreferenciados | 3/89 |
+| Empreendimentos georreferenciados | 3/136 |
 | Cron jobs ativos | 17 |
 
-Os indicadores de candidatos (853/118/152) medem, respectivamente, registros de descoberta, registros que já passaram pelo coletor de enriquecimento e registros com vínculo canônico. Não são 853 empreendimentos confirmados: múltiplos anúncios, filiais e SPEs podem representar o mesmo projeto, e candidatos sem evidência suficiente permanecem em revisão.
+Os 895 candidatos são registros de descoberta, não 895 empreendimentos confirmados. Incluem anúncios, filiais, SPEs e menções repetidas. A deduplicação e validação determinam se cada candidato é vinculado a um projeto existente ou se pode originar um novo registro canônico interno. Dos 136 empreendimentos, 130 passam no gate interno mínimo do corretor; os seis restantes são um candidato sem identidade validada, cinco registros sem validação (incluindo duas duplicatas arquivadas) e/ou sem bairro.
 
 ## Inventário inicial (snapshot anterior; não representa a lista completa atual)
 
