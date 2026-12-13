@@ -1,9 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 
 import 'features/auth/auth_screen.dart';
+import 'features/catalog/public_catalog_screen.dart';
 import 'features/shell/app_shell.dart';
 
 class RadarApp extends StatelessWidget {
@@ -12,14 +12,18 @@ class RadarApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final router = GoRouter(
-      initialLocation: '/login',
+      initialLocation: '/',
       routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => const PublicCatalogScreen(),
+        ),
         GoRoute(
           path: '/login',
           builder: (_, __) => const AuthScreen(),
         ),
         GoRoute(
-          path: '/',
+          path: '/admin',
           builder: (_, __) => const AppShell(),
         ),
       ],
@@ -41,9 +45,7 @@ class RadarApp extends StatelessWidget {
       title: 'Radar Imobiliário PB',
       debugShowCheckedModeBanner: false,
       theme: base.copyWith(
-        textTheme: GoogleFonts.interTextTheme(
-          base.textTheme,
-        ),
+        textTheme: GoogleFonts.interTextTheme(base.textTheme),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: const Color(0xFF121E31),
