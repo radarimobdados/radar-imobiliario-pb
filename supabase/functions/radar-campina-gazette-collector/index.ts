@@ -131,12 +131,38 @@ Deno.serve(async (req: Request) => {
     await admin.from("collection_schedules").update({ last_started_at: now, last_status: "running", updated_at: now })
       .eq("name", "weekly_campina_gazette_refresh");
 
-    const indexHtml = await fetchText(source.base_url || INDEX_URL);
-    const indexLinks = anchors(indexHtml, source.base_url || INDEX_URL)
-      .filter((a) => /semanario oficial|separata do semanario oficial/.test(normalize(a.text + " " + a.url)))
-      .filter((a) => !a.url.includes("/category/"));
-    const articles = [...new Map(indexLinks.map((a) => [a.url, a])).values()].slice(0, limit);
-    if (!articles.length) throw new Error("No Semanário Oficial edition links found on index page");
+    const indexUrl = source.base_url || INDEX_URL;
+    const apiUrl = new URL("/wp-json/wp/v2/posts", new URL(indexUrl).origin);
+    apiUrl.searchParams.set("search", "semanario");
+    apiUrl.searchParams.set("per_page", String(limit));
+    apiUrl.searchParams.set("orderby", "date");
+    apiUrl.searchParams.set("order", "desc");
+    apiUrl.searchParams.set("_fields", "id,date,link,title,content");
+    let articles: { url: string; text: string }[] = [];
+    let apiFailure: string | null = null;
+    try {
+      const apiResponse = await fetch(apiUrl.toString(), {
+        headers: { "User-Agent": "RadarImobiliarioPB/1.0 (municipal public records)", "Accept": "application/json" },
+        signal: AbortSignal.timeout(18000),
+      });
+      if (!apiResponse.ok) throw new Error("WordPress REST API HTTP " + apiResponse.status);
+      const posts = await apiResponse.json();
+      articles = (Array.isArray(posts) ? posts : [])
+        .filter((post: any) => /semanario oficial|separata do semanario oficial/i.test(normalize((post.title?.rendered ?? "") + " " + (post.link ?? ""))))
+        .map((post: any) => ({ url: post.link, text: cleanHtml(post.title?.rendered ?? "Semanário Oficial") }))
+        .filter((post: any) => !!post.url);
+    } catch (apiError) {
+      apiFailure = apiError instanceof Error ? apiError.message : String(apiError);
+    }
+    if (!articles.length) {
+      const indexHtml = await fetchText(indexUrl);
+      const indexLinks = anchors(indexHtml, indexUrl)
+        .filter((a) => /semanario oficial|separata do semanario oficial/.test(normalize(a.text + " " + a.url)))
+        .filter((a) => !a.url.includes("/category/"));
+      articles = [...new Map(indexLinks.map((a) => [a.url, a])).values()];
+    }
+    articles = articles.slice(0, limit);
+    if (!articles.length) throw new Error("No Semanário Oficial edition posts found via WordPress REST API or index page. API: " + (apiFailure ?? "no matching posts"));
 
     const { data: municipality, error: municipalityError } = await admin.from("municipalities")
       .select("id").eq("ibge_code", "2504009").single();
