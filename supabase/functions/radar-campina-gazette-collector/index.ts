@@ -97,6 +97,119 @@ async function parsePdf(url: string): Promise<{ text: string; pageCount: number;
   }
   return { text: pages.join("\n"), pageCount: pdf.numPages, bytes: bytes.length, hash: await sha256(bytes) };
 }
+
+function slugKey(value: string): string {
+  return normalize(value).replace(/\s+/g, "-").slice(0, 100) || "unknown";
+}
+async function discoverGazetteCandidates(
+  text: string,
+  municipalityId: string,
+  sourceId: string,
+  documentTitle: string,
+  pdfUrl: string,
+  documentHash: string,
+): Promise<{ inserted: number; updated: number; names: string[] }> {
+  let inserted = 0, updated = 0;
+  const names: string[] = [];
+  const seen = new Set<string>();
+  const matches = [...text.matchAll(/\b(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})\b/g)];
+  for (const match of matches) {
+    const cnpj = match[1].replace(/\D/g, "");
+    if (seen.has(cnpj)) continue;
+    const at = match.index ?? 0;
+    const context = text.slice(Math.max(0, at - 420), Math.min(text.length, at + 1500));
+    const normalizedContext = normalize(context);
+    if (!/(licenca|licenciamento|edificacao multifamiliar|empreendimento residencial|condominio residencial|incorporacao imobiliaria|habite se)/.test(normalizedContext)) continue;
+
+    const before = text.slice(Math.max(0, at - 320), at);
+    const companyMatches = [...before.matchAll(/([A-ZÀ-Ü0-9][A-ZÀ-Ü0-9 .&'/-]{4,130}(?:LTDA|SPE|EIRELI|S\/A))/g)];
+    const company = companyMatches.length ? companyMatches[companyMatches.length - 1][1].replace(/\s+/g, " ").trim() : null;
+    if (!company) continue;
+
+    let projectName = company
+      .replace(/\s+(?:AM\s+LMF|CONSTRUCOES|CONSTRUÇÕES|CONSTRUTORA|EMPREENDIMENTOS|INCORPORACOES|INCORPORAÇÕES|INCORPORAÇÃO|SPE|LTDA|EIRELI|S\/A).*$/i, "")
+      .replace(/[\s-]+$/g, "").trim();
+    if (projectName.length < 5 || /^(PLANO|ALPHA|PINHEIRO|CONSTRUTORA|CONSTRUCAO|CONSTRUÇÕES)$/i.test(projectName)) {
+      projectName = "Edifício multifamiliar - " + company;
+    }
+
+    const addressMatch = context.match(/(?:Rua|Avenida|Av\.|Travessa|Estrada|Loteamento|Quadra)\s+[^.;\n]{5,180}/i);
+    const address = addressMatch?.[0]?.replace(/\s+/g, " ").trim() ?? null;
+    const unitsMatch = context.match(/\b(\d{1,4})\s*(?:unidades|apartamentos|apartamento|casas)\b/i);
+    const areaMatch = context.match(/\b([\d.]+(?:,\d{1,2})?)\s*m(?:²|2)\b/i);
+    const processMatch = context.match(/(?:processo|protocolo)\s*(?:n[º°.]?\s*)?(\d{1,4}\/20\d{2})/i);
+    const licenseMatch = context.match(/(?:licen[çc]a)\s*(?:n[º°.]?\s*)?(\d{1,4}\/20\d{2})/i);
+    let stage = "licenciamento municipal mencionado";
+    if (/licenca de instalacao.{0,100}(concedida|emitida|deferida)/i.test(context)) stage = "licença de instalação concedida";
+    else if (/licenca previa.{0,100}(concedida|emitida|deferida)/i.test(context)) stage = "licença prévia concedida";
+    else if (/licenca de operacao.{0,100}(concedida|emitida|deferida)/i.test(context)) stage = "licença de operação concedida";
+    else if (/requer|solicita|solicitou|pedido de licenca/i.test(context)) stage = "requerimento de licença";
+    const externalKey = "gazette-cnpj:" + cnpj + ":" + slugKey(address ?? projectName);
+    if (seen.has(externalKey)) continue;
+    seen.add(externalKey);
+    const rawClaims = {
+      cnpj,
+      company_name: company,
+      project_name_claim: projectName,
+      claimed_units: unitsMatch ? Number(unitsMatch[1]) : null,
+      claimed_built_area_m2: areaMatch ? Number(areaMatch[1].replace(/\./g, "").replace(",", ".")) : null,
+      process_number: processMatch?.[1] ?? null,
+      license_number: licenseMatch?.[1] ?? null,
+      evidence_type: "municipal_official_gazette",
+      document_title: documentTitle,
+      document_url: pdfUrl,
+      document_sha256: documentHash,
+      text_excerpt: context.slice(0, 1800),
+      note: "Candidato descoberto automaticamente em ato municipal. Requerimento não equivale a licença concedida; não comprova estoque comercial.",
+    };
+    const existingCandidate = existingCandidates.find((c: any) => {
+      const oldCnpj = String(c.raw_claims?.cnpj ?? "").replace(/\\D/g, "");
+      const sameAddress = !!address && !!c.claimed_address &&
+        (normalize(c.claimed_address).includes(normalize(address)) || normalize(address).includes(normalize(c.claimed_address)));
+      const sameName = normalize(c.candidate_name) === normalize(projectName) ||
+        normalize(c.candidate_name).replace(/^(residencial|condominio|edificio)\\s+/,"") === normalize(projectName).replace(/^(residencial|condominio|edificio)\\s+/,"");
+      return oldCnpj === cnpj && (sameAddress || sameName);
+    });
+    const { data: existing } = await admin.from("discovery_candidates").select("id,raw_claims")
+      .eq("source_id", sourceId).eq("external_key", externalKey).maybeSingle();
+    const targetId = existingCandidate?.id ?? existing?.id;
+    if (targetId) {
+      const previous = existingCandidate?.raw_claims ?? existing?.raw_claims ?? {};
+      const update: any = {
+        raw_claims: { ...previous, municipal_gazette_latest: rawClaims },
+        last_seen_at: new Date().toISOString(),
+      };
+      if (!existingCandidate?.claimed_address && address) update.claimed_address = address;
+      if (!existingCandidate?.proposed_developer && company) update.proposed_developer = company;
+      if (!existingCandidate?.claimed_stage) update.claimed_stage = stage;
+      await admin.from("discovery_candidates").update(update).eq("id", targetId);
+      const evidenceField = "municipal_gazette_discovery:" + documentHash.slice(0,24);
+      const { data: oldEvidence } = await admin.from("evidence_records").select("id")
+        .eq("candidate_id", targetId).eq("source_id", sourceId).eq("field_name", evidenceField).eq("is_current", true).maybeSingle();
+      if (oldEvidence) await admin.from("evidence_records").update({ is_current: false }).eq("id", oldEvidence.id);
+      await admin.from("evidence_records").insert({
+        source_id: sourceId, candidate_id: targetId, field_name: evidenceField,
+        field_value: rawClaims, source_url: pdfUrl, observed_at: new Date().toISOString(),
+        confidence: 95, is_current: true,
+      });
+      updated++;
+    } else {
+      const { data: created, error } = await admin.from("discovery_candidates").insert({
+        municipality_id: municipalityId, source_id: sourceId, external_key: externalKey,
+        candidate_name: projectName, proposed_developer: company, claimed_stage: stage,
+        claimed_address: address, source_url: pdfUrl, review_status: "needs_validation",
+        confidence: 94, raw_claims: rawClaims,
+      }).select("id").single();
+      if (!error && created) {
+        inserted++;
+        names.push(projectName);
+        existingCandidates.push({ id: created.id, candidate_name: projectName, claimed_address: address, proposed_developer: company, raw_claims: rawClaims });
+      }
+    }
+  }
+  return { inserted, updated, names };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return new Response(JSON.stringify({ ok: false, error: "Method not allowed" }), { status: 405, headers: cors });
@@ -168,7 +281,7 @@ Deno.serve(async (req: Request) => {
       .select("id").eq("ibge_code", "2504009").single();
     if (municipalityError || !municipality) throw municipalityError ?? new Error("Campina Grande municipality missing");
     const { data: candidates, error: candidateError } = await admin.from("discovery_candidates")
-      .select("id,candidate_name,raw_claims").eq("municipality_id", municipality.id)
+      .select("id,candidate_name,claimed_address,proposed_developer,raw_claims").eq("municipality_id", municipality.id)
       .neq("review_status", "rejected").limit(1000);
     if (candidateError) throw candidateError;
     const candidateIndex = (candidates ?? []).map((c: any) => ({ ...c, normalized: normalize(c.candidate_name) }))
@@ -176,7 +289,7 @@ Deno.serve(async (req: Request) => {
 
     const results: any[] = [];
     const failures: any[] = [];
-    let inserted = 0, updated = 0, candidateMatches = 0;
+    let inserted = 0, updated = 0, candidateMatches = 0, candidateDiscoveries = 0, candidateDiscoveryUpdates = 0;
     for (const article of articles) {
       try {
         const articleHtml = await fetchText(article.url);
@@ -188,6 +301,9 @@ Deno.serve(async (req: Request) => {
         const normalizedText = normalize(pdf.text);
         const foundTerms = KEYWORDS.filter((term) => normalizedText.includes(normalize(term)));
         const snippets = extractSnippets(pdf.text, foundTerms);
+        const discovered = await discoverGazetteCandidates(pdf.text, municipality.id, source.id, article.text, pdfLink.url, pdf.hash, candidateIndex);
+        candidateDiscoveries += discovered.inserted;
+        candidateDiscoveryUpdates += discovered.updated;
         const matches = candidateIndex.filter((c: any) => normalizedText.includes(c.normalized))
           .map((c: any) => ({ id: c.id, name: c.candidate_name }));
         const published = cleanHtml((articleHtml.match(/Publicado em[^<]{0,100}/i) ?? [])[0] ?? "");
@@ -258,12 +374,12 @@ Deno.serve(async (req: Request) => {
       status, finished_at: finishedAt, records_seen: results.length + failures.length,
       records_inserted: inserted, records_updated: updated, records_rejected: failures.length,
       error_summary: failures.length ? JSON.stringify(failures.slice(0, 12)) : null,
-      metrics: { articles_found: articles.length, documents_processed: results.length, failures, candidate_matches: candidateMatches, results },
+      metrics: { articles_found: articles.length, documents_processed: results.length, failures, candidate_matches: candidateMatches, candidate_discoveries: candidateDiscoveries, candidate_discovery_updates: candidateDiscoveryUpdates, results },
     }).eq("id", runId);
     await admin.from("collection_schedules").update({ last_finished_at: finishedAt, last_status: status, updated_at: finishedAt })
       .eq("name", "weekly_campina_gazette_refresh");
     if (!failures.length) await admin.from("data_sources").update({ last_success_at: finishedAt, last_attempt_at: finishedAt }).eq("id", source.id);
-    return new Response(JSON.stringify({ ok: !failures.length, articles_found: articles.length, processed: results.length, failures, inserted, updated, candidate_matches: candidateMatches, results }), {
+    return new Response(JSON.stringify({ ok: !failures.length, articles_found: articles.length, processed: results.length, failures, inserted, updated, candidate_matches: candidateMatches, candidate_discoveries: candidateDiscoveries, candidate_discovery_updates: candidateDiscoveryUpdates, results }), {
       status: failures.length ? 207 : 200, headers: cors,
     });
   } catch (error) {
