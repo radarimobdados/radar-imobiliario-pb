@@ -68,7 +68,7 @@ Deno.serve(async(req:Request)=>{
  let runId:string|null=null;let cnpjSourceId:string|null=null;
  try{
   const body=await req.json().catch(()=>({}));
-  const limit=Math.max(1,Math.min(40,Number(body?.limit)||20));
+  const limit=Math.max(1,Math.min(6,Number(body?.limit)||6));
   const force=body?.force===true;
   const {data:cnpjSource}=await admin.from("data_sources").select("id,base_url").eq("name",CNPJ_SOURCE).maybeSingle();
   cnpjSourceId=cnpjSource?.id??null;
@@ -81,7 +81,7 @@ Deno.serve(async(req:Request)=>{
   const {data:directorySources}=await admin.from("data_sources").select("id,name,base_url,configuration").eq("enabled",true).eq("source_type","business_directory");
   for(const source of directorySources??[]){
    if(source.configuration?.candidate_discovery!==true||!source.base_url)continue;
-   const pages=Math.max(1,Math.min(5,Number(source.configuration?.discovery_pages)||1));
+   const pages=Math.max(1,Math.min(2,Number(source.configuration?.discovery_pages)||1));
    const param=String(source.configuration?.pagination_parameter??"pagina");
    for(let pg=1;pg<=pages;pg++){
     try{
