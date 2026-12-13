@@ -76,7 +76,8 @@ Deno.serve(async(req:Request)=>{
     let kenloPagesFetched=0,kenloPagesExpected=0;
     const kenloPageFailures:string[]=[];
     if(source.base_url?.includes("portal.kenlo.com.br/imoveis/novos/campina-grande")){
-      const cardRegex=/(Futuro lançamento|Breve lançamento|Pré-lançamento|Em construção|Em obras|Obras avançadas|Últimas unidades|Pronto para morar|Entrega imediata|Concluído|Concluída|Lançamento|Na planta|Pronto)\s+(\d{6,}-[A-Z]+)\s+([\s\S]*?)(?=(?:Futuro lançamento|Breve lançamento|Pré-lançamento|Em construção|Em obras|Obras avançadas|Últimas unidades|Pronto para morar|Entrega imediata|Concluído|Concluída|Lançamento|Na planta|Pronto)\s+\d{6,}-[A-Z]+|Ver mais|Explore imóveis)/gi;
+      const listingIdRegex=/\b(\d{6,}-[A-Z]{3,})\b/g;
+      const statusRegex=/(Futuro lançamento|Breve lançamento|Pré-lançamento|Em construção|Em obras|Obras avançadas|Últimas unidades|Pronto para morar|Entrega imediata|Concluído|Concluída|Lançamento|Na planta|Pronto)\s*$/i;
       const totalRaw=(textContent.match(/Exibindo\s+([\d.]+)\s+Empreendimentos/i)??[])[1]??"0";
       const totalListings=Number(totalRaw.replace(/\./g,""))||0;
       kenloPagesExpected=Math.max(1,Math.min(20,Math.ceil(totalListings/12)));
@@ -89,16 +90,23 @@ Deno.serve(async(req:Request)=>{
           const pageResponse=await fetch(pageUrl,{headers:{"User-Agent":"RadarImobiliarioPB/1.0 (new-development discovery)","Accept":"text/html,application/xhtml+xml"},signal:AbortSignal.timeout(10000),redirect:"follow"});
           if(!pageResponse.ok)throw new Error("HTTP "+pageResponse.status);
           const pageHtml=await pageResponse.text();
-          const pageText=cleanHtml(pageHtml).slice(0,20000);
+          const pageText=cleanHtml(pageHtml).slice(0,50000);
           const pageHash=await sha256(pageHtml);
           pages.push({page:pageNo,text:pageText,hash:pageHash,url:pageUrl});
           kenloPagesFetched++;
         }catch(pageError){kenloPageFailures.push("page "+pageNo+": "+String(pageError));}
       }
       for(const page of pages){
-        const cards=[...page.text.matchAll(cardRegex)];
-        for(const card of cards){
-          const status=card[1],listingId=card[2],cardText=card[3].trim();
+        const listingMatches=[...page.text.matchAll(listingIdRegex)];
+        for(let cardIndex=0;cardIndex<listingMatches.length;cardIndex++){
+          const card=listingMatches[cardIndex];
+          const listingId=card[1];
+          const cardStart=(card.index??0)+card[0].length;
+          const cardEnd=listingMatches[cardIndex+1]?.index??page.text.length;
+          const cardText=page.text.slice(cardStart,cardEnd).split(/Ver mais|Explore imóveis|Filtros/i)[0].trim();
+          if(cardText.length<8)continue;
+          const before=page.text.slice(Math.max(0,(card.index??0)-120),card.index??0);
+          const status=(before.match(statusRegex)??[])[1]??"Status não identificado";
           const typeMatch=cardText.match(/^(Apartamento(?:\s+garden|\s+duplex|\s+triplex)?|Casa|Studio|Flat|Loja|Terreno|Terrenos|Village|Sobrado|Cobertura|Sala|Lote|Bangalô)\s+/i);
           const propertyType=typeMatch?.[1]??null;
           const details=typeMatch?cardText.slice(typeMatch[0].length).trim():cardText;
@@ -130,9 +138,9 @@ Deno.serve(async(req:Request)=>{
       }
       if(kenloPageFailures.length>0)throw new Error("Kenlo pagination incomplete: "+kenloPageFailures.join("; "));
     }
-    await admin.from("collection_runs").update({status:"success",finished_at:new Date().toISOString(),records_seen:headings.length+kenloCardsProcessed+1,records_inserted:candidatesInserted,records_updated:candidatesSeen,records_unchanged:existing&&existing.payload_hash===hash?1:0,metrics:{source_name:source.name,http_status:response.status,content_type:contentType,html_length:html.length,headings:headings.length,kenlo_cards_processed:kenloCardsProcessed,kenlo_pages_expected:kenloPagesExpected,kenlo_pages_fetched:kenloPagesFetched,kenlo_page_failures:kenloPageFailures,candidates_inserted:candidatesInserted,candidates_seen:candidatesSeen,sha256:hash}}).eq("id",run.id);
+    await admin.from("collection_runs").update({status:"success",finished_at:new Date().toISOString(),records_seen:headings.length+kenloCardsProcessed+1,records_inserted:candidatesInserted,records_updated:candidatesSeen,records_unchanged:existing&&existing.payload_hash===hash?1:0,metrics:{source_name:source.name,http_status:response.status,content_type:contentType,html_length:html.length,headings:headings.length,kenlo_cards_processed:kenloCardsProcessed,kenlo_pages_expected:kenloPagesExpected,kenlo_pages_fetched:kenloPagesFetched,kenlo_page_failures:kenloPageFailures,kenlo_unparsed_count:Math.max(0,totalListings-kenloCardsProcessed),kenlo_complete:kenloCardsProcessed>=totalListings,candidates_inserted:candidatesInserted,candidates_seen:candidatesSeen,sha256:hash}}).eq("id",run.id);
     await admin.from("data_sources").update({last_success_at:new Date().toISOString(),last_attempt_at:new Date().toISOString()}).eq("id",source.id);
-    results.push({source:source.name,status:"success",headings:headings.length,kenlo_cards_processed:kenloCardsProcessed,kenlo_pages_expected:kenloPagesExpected,kenlo_pages_fetched:kenloPagesFetched,candidates_inserted:candidatesInserted,candidates_seen:candidatesSeen,changed:!existing||existing.payload_hash!==hash});
+    results.push({source:source.name,status:"success",headings:headings.length,kenlo_cards_processed:kenloCardsProcessed,kenlo_pages_expected:kenloPagesExpected,kenlo_pages_fetched:kenloPagesFetched,kenlo_unparsed_count:Math.max(0,totalListings-kenloCardsProcessed),kenlo_complete:kenloCardsProcessed>=totalListings,candidates_inserted:candidatesInserted,candidates_seen:candidatesSeen,changed:!existing||existing.payload_hash!==hash});
    }catch(err){
     await admin.from("collection_runs").update({status:"failed",finished_at:new Date().toISOString(),error_summary:String(err)}).eq("id",run.id);
     results.push({source:source.name,status:"failed",error:String(err)});
