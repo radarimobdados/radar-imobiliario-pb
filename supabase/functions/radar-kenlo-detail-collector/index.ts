@@ -77,13 +77,15 @@ function parseDetail(html:string,record:any,observedAt:string){
  const suites=matchRange(text,["Suítes","Suites"]);
  const bathrooms=matchRange(text,["Banheiros"]);
  const parking=matchRange(text,["Vagas"]);
- const priceText=matchOne(text,/Venda\s+A partir de\s+R\$\s*([\d.,]+)/i);
+ const priceText=matchOne(text,/(?:Venda\s+)?A partir de\s+R\$\s*([\d.,]+)/i);
  const priceMin=toNumber(priceText);
- const registryRaw=matchOne(text,/Registro de Incorporação(?:\s+registrado)?(?:\s+no Cartório[^:]+)?(?:\s+n[ºo]\s*)?:\s*([A-Z0-9][A-Z0-9 .–/-]{1,30}?)(?=,|\s+(?:no cartório|registrado|Entrega em|Forma de pagamento)|$)/i);
- const registryNumber=registryRaw?.replace(/[.]$/,"")??null;
- const deliveryEstimate=matchOne(text,/(?:Entrega em|Data de Entrega|Previsão de entrega)\s*:?\s*(.*?)(?=\s+Registro de Incorporação|\s+Forma de pagamento:|\s+Correção:|\s+Sobre a região|$)/i);
- const paymentTerms=matchOne(text,/Forma de pagamento:\s*(.*?)(?=\s+Correção:|\s+Registro de Incorporação:|\s+Entrega em|$)/i);
- const correctionTerms=matchOne(text,/Correção:\s*(.*?)(?=\s+Registro de Incorporação:|\s+Entrega em|$)/i);
+ const registryIndex=text.search(/Registro de Incorporação/i);
+ const registryWindow=registryIndex>=0?text.slice(registryIndex,registryIndex+300):"";
+ const registryNumber=matchOne(registryWindow,/\b(R-?\d{1,3}\s*[-–/]\s*\d{1,3}(?:\.\d{3,6})?)\b/i);
+ const matriculaNumber=matchOne(text,/Matrícula(?:\s+n[ºo])?\s*([0-9.]+)/i);
+ const deliveryEstimate=matchOne(text,/(?:Entrega em|Data de Entrega|Previsão de entrega|Entrega prevista(?: para)?)\s*:?\s*(.*?)(?=\s+(?:Registro de Incorporação|Forma de pagamento|Fluxo de pagamento|Correção|Reajuste|Sobre a região|Ver mais|Fale com a imobiliária|IMPORTANTE)|$)/i);
+ const paymentTerms=matchOne(text,/(?:Forma|Fluxo) de pagamento(?: diferenciado)?\s*:\s*(.*?)(?=\s+(?:Correção|Reajuste|Registro de Incorporação|Entrega em|Data de Entrega|Previsão de entrega)|$)/i);
+ const correctionTerms=matchOne(text,/(?:Correção|Reajuste):\s*(.*?)(?=\s+(?:Registro de Incorporação|Entrega em|Data de Entrega|Previsão de entrega|Sobre a região)|$)/i);
  const architect=matchOne(text,/Arquiteto:\s*([^.;]+)/i);
  const towerMatch=text.match(/(uma|um|duas|dois|três|tres|quatro|cinco|seis|\d+)\s+torres?(?:\s+com\s+(\d+)\s+andares?\s+cada)?/i);
  const towerWords:Record<string,number>={uma:1,um:1,duas:2,dois:2,"três":3,tres:3,quatro:4,cinco:5,seis:6};
@@ -133,7 +135,10 @@ function parseDetail(html:string,record:any,observedAt:string){
  const mediaUrls=mediaItems.map((item:any)=>item.url);
  const brokerName=matchOne(text,/(?:Fale com a imobiliária|Contato por WhatsApp)[\s\S]{0,450}?([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L} .'-]{4,90}(?:Corretor|Corretora|Imóveis|Imobiliária))/iu);
  const whatsappHref=[...html.matchAll(/href=["']([^"']*(?:wa\.me|api\.whatsapp)[^"']*)["']/gi)].map(m=>m[1]).find(x=>x.includes("phone=")||x.includes("wa.me"))??null;
- const whatsappPhone=whatsappHref?.match(/(?:phone=|wa\.me\/)(\+?\d{10,15})/i)?.[1]??null;
+ const hrefPhone=whatsappHref?.match(/(?:phone=|wa\.me\/)(\+?\d{10,15})/i)?.[1]??null;
+ const phoneText=matchOne(text,/(?:WhatsApp|Whatsapp|Fala comigo pelo|contato pelo WhatsApp)\s*[:\-]?\s*(?:\+?55\s*)?(\(?\d{2}\)?\s*9?\d{4}[-.\s]?\d{4})/i);
+ const phoneDigits=phoneText?.replace(/\D/g,"")??null;
+ const whatsappPhone=hrefPhone??(phoneDigits&&phoneDigits.length>=10?(phoneDigits.startsWith("55")?phoneDigits:"55"+phoneDigits):null);
  const sourceDisclaimer=/não garante a precisão ou veracidade|responsabilidade da imobiliária/i.test(text);
  const updatedLabel=matchOne(text,/Atualizado\s+(há\s+\d+\s+[^.]{1,30})/i);
  const developerClaim=matchOne(text,/(?:Construtora|Incorporadora|Realização):\s*([^.;]+)/i);
@@ -142,10 +147,10 @@ function parseDetail(html:string,record:any,observedAt:string){
   detail_page_title:title,advertised_status:advertisedStatus,claimed_stage:claimedStage,
   location_claim:locationClaim,location_heading_claim:locationHeading,advertisement_address_claim:footerLocation,address_claims:addressClaims,address_conflict:addressConflict,location_heading_street:headingStreet,advertisement_footer_street:footerStreet,street_claims:streetClaims,
   area_m2:areaRange,bedrooms,suites,bathrooms,parking,price_min_brl:priceMin,price_status:priceMin?"starting_from":"sob_consulta",
-  registry_number:registryNumber,delivery_estimate:deliveryEstimate,payment_terms:paymentTerms,correction_terms:correctionTerms,
+  registry_number:registryNumber,matricula_number:matriculaNumber,delivery_estimate:deliveryEstimate,payment_terms:paymentTerms,correction_terms:correctionTerms,
   architect,tower_count:towerCount,floors_per_tower:floorsPerTower,unit_table_rows:unitRows,unit_table_row_count:unitRows.length,
   typology_text:typologyText,amenities,amenity_count:amenities.length,description:description?.slice(0,5000)??null,
-  region_description:regionDescription?.slice(0,3000)??null,broker_name:brokerName,broker_whatsapp_url:whatsappHref,broker_whatsapp_phone:whatsappPhone,
+  region_description:regionDescription?.slice(0,3000)??null,broker_name:brokerName,broker_phone_claim:phoneText,broker_whatsapp_url:whatsappHref,broker_whatsapp_phone:whatsappPhone,
   developer_claim:developerClaim,media_urls:mediaUrls,media_items:mediaItems,media_count:mediaUrls.length,source_disclaimer:sourceDisclaimer,
   source_updated_label:updatedLabel,source_confidence:70,availability_status:"not_confirmed",
   observed_at:observedAt,html_length:html.length,text_excerpt:text.slice(0,8000)
