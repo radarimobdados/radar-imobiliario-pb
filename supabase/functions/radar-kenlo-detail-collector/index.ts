@@ -70,7 +70,8 @@ function parseDetail(html:string,record:any,observedAt:string){
  const parking=matchRange(text,["Vagas"]);
  const priceText=matchOne(text,/Venda\s+A partir de\s+R\$\s*([\d.,]+)/i);
  const priceMin=toNumber(priceText);
- const registryNumber=matchOne(text,/Registro de Incorporação(?:\s+registrado)?(?:\s+no Cartório[^:]+)?(?:\s+n[ºo]\s*)?:\s*([A-Z0-9][A-Z0-9 .–/-]{1,30}?)(?=,|\.|\s+Entrega em|\s+Forma de pagamento|$)/i);
+ const registryRaw=matchOne(text,/Registro de Incorporação(?:\s+registrado)?(?:\s+no Cartório[^:]+)?(?:\s+n[ºo]\s*)?:\s*([A-Z0-9][A-Z0-9 .–/-]{1,30}?)(?=,|\s+(?:no cartório|registrado|Entrega em|Forma de pagamento)|$)/i);
+ const registryNumber=registryRaw?.replace(/[.]$/,"")??null;
  const deliveryEstimate=matchOne(text,/(?:Entrega em|Data de Entrega|Previsão de entrega)\s*:?\s*(.*?)(?=\s+Registro de Incorporação|\s+Forma de pagamento:|\s+Correção:|\s+Sobre a região|$)/i);
  const paymentTerms=matchOne(text,/Forma de pagamento:\s*(.*?)(?=\s+Correção:|\s+Registro de Incorporação:|\s+Entrega em|$)/i);
  const correctionTerms=matchOne(text,/Correção:\s*(.*?)(?=\s+Registro de Incorporação:|\s+Entrega em|$)/i);
