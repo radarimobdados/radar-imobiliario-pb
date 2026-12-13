@@ -33,6 +33,45 @@
 | Agendas semanais habilitadas | 16 |
 | Cron jobs ativos | 16 |
 
+## Números confirmados no Supabase — auditoria atualizada às 05:11 BRT
+
+| Indicador | Valor |
+|---|---:|
+| Empreendimentos canônicos | 83 |
+| Em construção | 14 |
+| Em lançamento | 7 |
+| Concluídos | 8 |
+| Etapa ainda desconhecida | 54 |
+| Situação comercial available | 8 |
+| Situação comercial limited | 4 |
+| Situação comercial unknown | 71 |
+| Identidade verified | 1 |
+| Identidade partially_verified | 76 |
+| Identidade unverified/candidate | 6 |
+| Prontos para ficha interna de corretor | 77/83 |
+| Publicados ao público | 0 |
+| Desenvolvedores | 101 |
+| CNPJs com verificação registrada | 88 |
+| Fontes | 104 (95 habilitadas) |
+| Candidatos descobertos | 853 |
+| Candidatos com enriquecimento executado | 118 |
+| Candidatos vinculados a empreendimento canônico | 152 |
+| Matches confirmados | 154 |
+| Registros de fonte | 698 |
+| Evidências | 2.738 |
+| Execuções de coleta | 219 |
+| Tipologias | 218 |
+| Observações de preço | 153 |
+| Observações de disponibilidade | 36 |
+| Amenidades associadas | 433 |
+| Ativos de mídia | 202 |
+| POIs | 2.135 |
+| Associações de POI até 1 km | 276 |
+| Empreendimentos georreferenciados | 3/83 |
+| Cron jobs ativos | 17 |
+
+Os indicadores de candidatos (853/118/152) medem, respectivamente, registros de descoberta, registros que já passaram pelo coletor de enriquecimento e registros com vínculo canônico. Não são 853 empreendimentos confirmados: múltiplos anúncios, filiais e SPEs podem representar o mesmo projeto, e candidatos sem evidência suficiente permanecem em revisão.
+
 ## Empreendimentos canônicos
 
 | Empreendimento | Etapa | Situação comercial |
@@ -160,3 +199,22 @@ Teste após o ajuste:
 - 9 não passam: 7 ainda não têm identidade interna validada e 2 não têm bairro informado.
 - 12 das 16 fichas liberadas têm preço observado; 4 devem mostrar “Preço não informado”. Na base completa, 13/25 têm alguma observação de preço, sem corte de idade.
 - A view expõe o preço mais recente com data, tipo, moeda, confiança, URL e nome da fonte.
+
+
+## Ampliação automatizada da descoberta — 13/12/2026
+
+Foi implantado o fluxo candidate-first:
+1. Novos registros empresariais e candidatos são descobertos em diretórios de CNAE/incorporação, catálogos e documentos oficiais.
+2. Cada candidato entra em fila e recebe consulta de CNPJ, endereço cadastral, contatos empresariais e metadados da fonte.
+3. O endereço cadastral é preservado como endereço da empresa/filial; não é tratado automaticamente como endereço da obra. O vínculo de projeto usa nome, município, endereço/bairro declarado e compatibilidade de incorporadora.
+4. Candidatos compatíveis são vinculados ao empreendimento existente; novos registros canônicos internos só são materializados quando passam pelas regras automatizadas de identidade, fonte e localização.
+5. A ficha interna do corretor é derivada pela regra mínima aprovada: identidade parcialmente verificada ou verificada, com data de verificação, e bairro preenchido.
+6. A publicação pública permanece fechada; nenhuma disponibilidade de unidade é inferida por existir uma SPE, anúncio ou licença.
+
+**Automação:** execução a cada 3 horas, 10 candidatos por lote, até 3 páginas de diretório por execução, com cursor de paginação para percorrer continuamente os resultados. A execução atualiza clusters, cruza fontes, projeta detalhes Kenlo confirmados e tenta materializar os clusters com múltiplas fontes.
+
+**Segurança:** o endpoint do coletor exige token interno aleatório guardado apenas no banco, em tabela com RLS e acesso revogado para usuários anon/authenticated. O token não está no repositório. O cron obtém o token diretamente do banco ao chamar a função. Teste de chamada sem token retornou HTTP 401; as chamadas autenticadas anteriores retornaram HTTP 200.
+
+**Última execução autenticada confirmada:** 6 candidatos processados; 5 CNPJs validados; 1 novo empreendimento canônico interno materializado; zero falhas no lote; os quatro subprocessos pós-enriquecimento (vínculo cruzado, clusters, projeção Kenlo e materialização mult fonte) terminaram com sucesso.
+
+**Limites conhecidos:** diretórios empresariais são fontes de descoberta, não prova de que a empresa possui um empreendimento novo. CNPJ ativo e endereço de filial, isoladamente, não autorizam publicação pública nem estoque disponível. A fila ainda tem candidatos pendentes de enriquecimento; a automação continuará processando os lotes a cada 3 horas. O catálogo público segue com zero linhas.
