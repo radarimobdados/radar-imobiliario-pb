@@ -30,9 +30,9 @@ Deno.serve(async(req:Request)=>{
    if(!/Campina Grande/i.test(fullText))throw new Error("Documento carregado, mas sem ocorrência de Campina Grande.");
    const hash=await sha256(fullText);
    const targets=[
-    {key:"vibe-01-cehap",name:"Condomínio Residencial Vibe 01"},
-    {key:"campina-residence-club-ii-cehap",name:"Campina Residence Club II"},
-    {key:"inspire-itarare-residence-i-cehap",name:"Inspire Itararé Residence I"},
+    {key:"cehap-vibe-01",name:"Condomínio Residencial Vibe 01"},
+    {key:"cehap-campina-residence-club-ii",name:"Campina Residence Club II"},
+    {key:"cehap-inspire-itarare-i",name:"Inspire Itararé Residence I"},
     {key:"living-catole-cehap",name:"Residencial Living Catolé"}
    ];
    let matches=0,updated=0;
