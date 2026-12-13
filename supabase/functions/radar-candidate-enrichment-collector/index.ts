@@ -72,6 +72,9 @@ async function evidence(sourceId:string,candidateId:string,field:string,value:an
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return new Response(JSON.stringify({ok:false,error:"Method not allowed"}),{status:405,headers:cors});
+ const {data:jobAuth,error:jobAuthError}=await admin.from("radar_internal_job_tokens").select("token").eq("job_name","candidate-enrichment").maybeSingle();
+ if(jobAuthError||!jobAuth||req.headers.get("x-radar-internal-token")!==jobAuth.token)
+  return new Response(JSON.stringify({ok:false,error:"Unauthorized"}),{status:401,headers:cors});
  let runId:string|null=null;let cnpjSourceId:string|null=null;
  try{
   const body=await req.json().catch(()=>({}));
