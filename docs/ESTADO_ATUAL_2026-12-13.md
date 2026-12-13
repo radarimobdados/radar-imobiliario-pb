@@ -72,7 +72,7 @@
 
 Os indicadores de candidatos (853/118/152) medem, respectivamente, registros de descoberta, registros que já passaram pelo coletor de enriquecimento e registros com vínculo canônico. Não são 853 empreendimentos confirmados: múltiplos anúncios, filiais e SPEs podem representar o mesmo projeto, e candidatos sem evidência suficiente permanecem em revisão.
 
-## Empreendimentos canônicos
+## Inventário inicial (snapshot anterior; não representa a lista completa atual)
 
 | Empreendimento | Etapa | Situação comercial |
 |---|---|---|
@@ -136,23 +136,28 @@ Todos os horários abaixo são locais de Campina Grande, segunda-feira:
 | 08:20 | Materialização do catálogo interno |
 | 08:25 | Projeção final do catálogo público |
 | 08:30 | Auditoria de POIs |
-| 09:00 | Semanário Oficial de Campina Grande |
+| 09:00 | Semanário Oficial de Campina Grande |\n| A cada 3 horas | Descoberta, enriquecimento CNPJ, vínculo e atualização de candidatos (10 por lote) |
 
-## Auditoria de completude
+## Auditoria de completude — consulta atual
 
-A view development_data_quality calcula 18 critérios por empreendimento, agregando cada domínio separadamente para evitar multiplicação de linhas. Na conferência: média de completude 52,7%, melhor resultado 77,8%, 25 linhas. A regra de prontidão foi separada da pontuação: 18/25 passam no gate interno de corretor; 0/25 passam no gate público. Há 19 identidades com status parcialmente_verificado ou verificado, mas nenhuma está com status estritamente verified.
+A view development_broker_readiness retorna 83 empreendimentos:
+- 77/83 passam no gate interno do corretor.
+- 6 não passam: a pendência é identidade validada e/ou bairro, conforme a regra mínima vigente.
+- 16/83 têm alguma observação de preço; 67 devem exibir “Preço não informado”. Quando há preço, a interface mostra valor, data e fonte, sem chamar preço antigo de atual.
+- 3/83 possuem coordenadas exatas; 276 associações de POIs em até 1 km estão concentradas nesses projetos.
+- 0/83 estão publicados no catálogo público; a view public_development_catalog retorna zero linhas.
+- O status de etapa ainda é desconhecido em 54/83 e a situação comercial é desconhecida em 71/83. Não converter ausência de evidência em “em construção”, “disponível” ou “vendido”.
 
-A tentativa de geocodificação oficial concluiu com status success operacional, sem novas coordenadas: 10 empreendimentos examinados, 8 sem coordenadas extraíveis dos mapas oficiais e 2 páginas oficiais retornaram HTTP 410 e foram marcadas source_gone. A rotina não inventou coordenadas. O coletor foi atualizado para reconhecer também padrões Google Maps !2d/!3d e @lat,lon; versão implantada 7. A cobertura permanece 3/25.
+A tentativa de geocodificação oficial continua sem novas coordenadas: 3/83 projetos georreferenciados. Nominatim retornou HTTP 403 e Photon teve conexão recusada; ambos permanecem desabilitados. O coletor não inventa coordenadas.
 
-## Bloqueios que impedem a conclusão
+## Bloqueios e limites atuais
 
-1. **Geolocalização:** apenas 3/25 empreendimentos têm coordenadas. Nominatim retornou HTTP 403 e Photon teve conexão recusada; ambos permanecem desabilitados. O coletor ativo usa apenas coordenadas incorporadas em mapas oficiais. A última execução operacional foi concluída sem encontrar novas coordenadas.
-2. **POIs:** 2.135 pontos estão cadastrados e todos possuem coordenadas, mas a view de 1 km cobre somente 3 empreendimentos porque apenas 3 projetos têm coordenadas. A coleta Overpass anterior teve execução bem-sucedida e inseriu os 2.135 POIs; a tentativa posterior falhou porque overpass-api.de baniu permanentemente as consultas e os endpoints alternativos responderam páginas XML/HTML de erro. A fonte permanece desabilitada. O job semanal de POI é somente auditoria de qualidade, não coleta.
-3. **Estoque:** muitos projetos têm preço ou status geral, mas não confirmação primária recente de unidades específicas.
-4. **Preços:** ainda existem empreendimentos sem preço recente e primário.
-5. **Documentação legal:** nem todos os projetos têm registro de incorporação ou documentos legais confirmados.
-6. **Aplicação:** não existe ainda projeto Flutter ou frontend funcional no repositório. app/web contém apenas arquivos estáticos de bootstrap. Não há pubspec.yaml, telas, autenticação ou pipeline de build.
-7. **Publicação:** 18/25 passam no gate interno de corretor; 0/25 passam no gate público e a view pública retorna zero linhas. A view interna de prontidão e a view de prontidão por unidade têm SELECT restrito a service_role; não foram liberadas diretamente a authenticated enquanto não existir autorização/RLS por papel.
+1. **Geolocalização e POIs:** 3/83 projetos têm coordenadas exatas; 2.135 POIs cadastrados e 276 associações até 1 km. A cobertura não é completa. A coleta Overpass permanece desabilitada após bloqueio do endpoint.
+2. **Estoque:** 36 observações de disponibilidade existem no histórico, mas disponibilidade por empreendimento não comprova estoque de unidade. Não há liberação pública de unidade sem observação individual recente e confiável.
+3. **Preços:** 153 observações de preço no banco; apenas 16 dos 83 empreendimentos têm alguma observação. Exibir “Preço não informado” nos demais.
+4. **Documentação legal:** nem todos os projetos têm registro de incorporação confirmado. CNPJ ativo, licença ambiental ou anúncio não substituem certidão/registro de incorporação.
+5. **Aplicação:** o repositório ainda não contém frontend funcional. app/web permanece apenas bootstrap; não há telas, autenticação ou pipeline de build.
+6. **Acesso do app:** as views internas de corretor continuam restritas a service_role. Não expor service_role no navegador; antes de abrir o app, criar RPCs/views autorizadas por papel e políticas RLS. O catálogo público permanece vazio e separado.
 
 ## Próximos critérios de conclusão
 
@@ -167,17 +172,13 @@ A tentativa de geocodificação oficial concluiu com status success operacional,
 
 ## Política de qualidade e publicação aprovada (13/12/2026)
 
-Decisões aprovadas:
-- **Identidade:** status partially_verified é suficiente para ficha interna quando last_verified_at está preenchido; status candidate não passa. Publicação pública exige verified.
-- **Registro legal:** pendência aparece como alerta na ficha interna; publicação pública exige evidência atual de incorporação com confiança >=90, proveniente de site oficial da incorporadora ou documento municipal oficial.
-- **Preço:** não é bloqueio da ficha interna. Preço só pode ser rotulado atual quando observado nos últimos 30 dias, confiança >=85 e fonte primária ou corretor responsável. Histórico permanece acessível e datado.
-- **Disponibilidade:** situação comercial do empreendimento não comprova estoque de unidade. A ficha do empreendimento não é bloqueada por falta de estoque individual; publicação de unidade exige observação available vinculada à unidade, nos últimos 14 dias, confiança >=85 e fonte primária/CRM de vendas configurado.
-- **Localização:** endereço textual identificado é suficiente para ficha interna; coordenadas e POIs são enriquecimento, não bloqueio.
-- **Gate interno do corretor:** identidade interna validada, endereço, construtora vinculada, canal de contato e pelo menos uma tipologia.
-- **Gate público:** public_listing=true, sales_status available/limited, identidade verified, last_verified_at, endereço, contato da construtora e documento oficial de incorporação verificado.
-- **Resultado após migração:** 16/25 fichas internas prontas após simplificação do gate; 0/25 empreendimentos publicados; 0/119 unidades individualmente publicáveis. Os 7 restantes falham em identidade interna (7), vínculo da construtora (6), contato (6) e tipologia (1), com sobreposição.
-- **Avisos não bloqueantes atuais:** coordenadas (22), POIs em 1 km (22), preço primário recente (20), documento legal verificado (18), disponibilidade primária recente (18), preço observado em 30 dias (15), referência legal informada (15), entrega (14), situação comercial (13), observação de disponibilidade em 14 dias (11), mídia (11), bairro (9) e amenidades (7).
-
+- **Ficha interna do corretor:** basta identidade partially_verified ou verified, last_verified_at preenchido e bairro conhecido.
+- **Campos opcionais:** endereço completo, construtora/contato, tipologia, mídia, registro legal, amenidades, POIs, coordenadas exatas, preço recente e entrega. Ausentes devem aparecer como “Não informado”; não bloqueiam a ficha interna.
+- **Preço:** sempre mostrar a observação mais recente disponível, com valor, data, fonte e tipo. Não afirmar que é preço vigente quando a observação estiver antiga.
+- **Disponibilidade:** disponibilidade geral do empreendimento e estoque de unidade são conceitos separados. Não inferir unidade disponível a partir de SPE, anúncio, licença ou status comercial geral.
+- **Gate público:** permanece mais rígido e separado; exige identidade plenamente verificada, documentação legal adequada e situação comercial/publicação confirmada. O catálogo público segue fechado.
+- **Integridade:** CNPJ e endereço cadastral identificam empresa/filial, não necessariamente o endereço da obra. Só usar endereço de projeto quando a fonte o declarar ou houver evidência independente.
+- **Evidência:** toda afirmação relevante deve manter fonte, URL, data de observação e histórico. Divergências ficam registradas, não sobrescritas silenciosamente.
 
 ## Regra operacional simplificada — ajuste aprovado em 13/12/2026
 
