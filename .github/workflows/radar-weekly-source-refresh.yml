@@ -1,14 +1,10 @@
-name: Radar PB - atualização semanal de fontes
+name: Radar PB - enriquecimento cadastral RFB (manual)
 
 on:
-  schedule:
-    - cron: "15 12 * * 1"
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - "backend/**"
-      - ".github/workflows/radar-weekly-source-refresh.yml"
 
 permissions:
   contents: read
@@ -18,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  rfb-source-check:
+  rfb-manual-enrichment:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -40,7 +36,7 @@ jobs:
           python -m unittest discover -s tests -v
           python -m compileall -q radar_worker tests
 
-      - name: Verificar competência e importar somente se houver mês novo
+      - name: Executar enriquecimento cadastral nacional sob demanda
         working-directory: backend
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
