@@ -29,13 +29,29 @@ function classify(t: Record<string,string>): [string,string] | null {
   return null;
 }
 function leisureValue(t: Record<string,string>) { return t.leisure ?? t.sport ?? ""; }
-function ringsFromGeoJSON(g: any): number[][][] {
-  if (!g) throw new Error("PBGeo não retornou geometria municipal.");
-  if (g.type==="Polygon") return g.coordinates;
-  if (g.type==="MultiPolygon") return g.coordinates.flat();
-  throw new Error("Geometria municipal PBGeo não é Polygon/MultiPolygon.");
+function polygonsFromGeoJSON(g: any): number[][][][] {
+  if (!g) throw new Error("IBGE não retornou geometria municipal.");
+  if (g.type==="Polygon") return [g.coordinates];
+  if (g.type==="MultiPolygon") return g.coordinates;
+  throw new Error("Geometria municipal IBGE não é Polygon/MultiPolygon.");
 }
-function makeOverpassQuery(polys: string[]) {
+function pointInRing(lon:number,lat:number,ring:number[][]):boolean {
+  let inside=false;
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+    const xi=ring[i][0], yi=ring[i][1], xj=ring[j][0], yj=ring[j][1];
+    const intersects=((yi>lat)!==(yj>lat)) && (lon < (xj-xi)*(lat-yi)/(yj-yi+Number.EPSILON)+xi);
+    if(intersects) inside=!inside;
+  }
+  return inside;
+}
+function pointInMunicipality(lon:number,lat:number,polygons:number[][][][]):boolean {
+  return polygons.some(poly=>pointInRing(lon,lat,poly[0]) && !poly.slice(1).some(hole=>pointInRing(lon,lat,hole)));
+}
+function boundsFromPolygons(polygons:number[][][][]) {
+  const coords=polygons.flat(2);
+  return {south:Math.min(...coords.map(c=>c[1])),west:Math.min(...coords.map(c=>c[0])),north:Math.max(...coords.map(c=>c[1])),east:Math.max(...coords.map(c=>c[0]))};
+}
+function makeOverpassQuery(b:any) {
   const filters = [
     'nwr["amenity"~"school|kindergarten|college|university|hospital|clinic|doctors|dentist|pharmacy|bank|atm|police|fire_station|place_of_worship|bus_station|fuel|restaurant|fast_food|cafe|bar|pub|food_court|cinema|theatre|marketplace|gym"]',
     'nwr["shop"~"supermarket|convenience|greengrocer|butcher|bakery|mall"]',
@@ -43,7 +59,7 @@ function makeOverpassQuery(polys: string[]) {
     'nwr["sport"~"fitness|soccer|tennis|swimming"]',
     'nwr["public_transport"~"station|platform"]'
   ];
-  const clauses = polys.map(poly => filters.map(filter => `${filter}(poly:"${poly}");`).join("\n")).join("\n");
+  const clauses=filters.map(filter=>`${filter}(${b.south},${b.west},${b.north},${b.east});`).join("\n");
   return `[out:json][timeout:90];\n(\n${clauses}\n);\nout center tags;`;
 }
 Deno.serve(async (req: Request) => {
@@ -64,6 +80,8 @@ Deno.serve(async (req: Request) => {
     const {data:run,error:runError}=await admin.from("collection_runs").insert({source_id:source.id,status:"running",started_at:started}).select("id").single();
     if(runError) throw runError; runId=run.id;
 
+    const {data:boundarySource,error:boundarySourceError}=await admin.from("data_sources").select("id").eq("name","IBGE - Malha Municipal Digital API").single();
+    if(boundarySourceError||!boundarySource) throw new Error("Fonte oficial IBGE não cadastrada.");
     const boundaryUrl=new URL(IBGE_MUNICIPAL_MESH);
     boundaryUrl.search=new URLSearchParams({formato:"application/vnd.geo+json",qualidade:"minima"}).toString();
     const boundaryResponse=await fetch(boundaryUrl,{headers:{"Accept":"application/vnd.geo+json","User-Agent":"RadarImobiliarioPB/1.0"},signal:AbortSignal.timeout(20000)});
@@ -71,14 +89,17 @@ Deno.serve(async (req: Request) => {
     const boundary=await boundaryResponse.json();
     const feature=boundary.features?.find((x:any)=>String(x.properties?.codarea??x.properties?.CD_MUN??"")===MUNICIPAL_CODE) ?? boundary.features?.[0];
     if(!feature) throw new Error("IBGE não retornou a geometria do município 2504009.");
-    const rings=ringsFromGeoJSON(feature.geometry);
-    const polys=rings.filter((ring:any)=>Array.isArray(ring)&&ring.length>=4).map((ring:any)=>ring.map((c:number[])=>`${c[1]} ${c[0]}`).join(" "));
-    if(!polys.length) throw new Error("Polígono municipal sem anel externo utilizável.");
-    const query=makeOverpassQuery(polys);
+    const polygons=polygonsFromGeoJSON(feature.geometry);
+    const bounds=boundsFromPolygons(polygons);
+    if(!Number.isFinite(bounds.south)||!Number.isFinite(bounds.west)) throw new Error("Limite municipal IBGE inválido.");
+    const boundaryRecord={municipality_id:municipality.id,source_id:boundarySource.id,boundary_geojson:feature.geometry,bbox:bounds,source_url:boundaryUrl.toString(),observed_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+    const {error:boundarySaveError}=await admin.from("municipality_boundaries").upsert(boundaryRecord,{onConflict:"municipality_id"});
+    if(boundarySaveError) throw boundarySaveError;
+    const query=makeOverpassQuery(bounds);
     const overpass=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","User-Agent":"RadarImobiliarioPB/1.0 (municipal POI enrichment)"},body:new URLSearchParams({data:query}),signal:AbortSignal.timeout(120000)});
     if(!overpass.ok) throw new Error(`Overpass HTTP ${overpass.status}`);
     const payload=await overpass.json(); const elements=Array.isArray(payload.elements)?payload.elements:[];
-    if(!elements.length) throw new Error("Overpass retornou zero elementos; execução não será marcada como sucesso.");
+    if(!elements.length) throw new Error(`Overpass retornou zero elementos. Detalhe: ${payload.remark??"sem observação"}`);
     const {data:categories,error:catError}=await admin.from("poi_categories").select("id,category,subcategory");
     if(catError) throw catError;
     const categoryMap=new Map((categories??[]).map((c:any)=>[`${c.category}|${c.subcategory}`,c.id]));
@@ -86,20 +107,20 @@ Deno.serve(async (req: Request) => {
     for(const el of elements){
       const tags=el.tags??{}; const name=tags.name??tags["name:pt"]??tags.brand;
       const point=el.type==="node"?{lat:el.lat,lon:el.lon}:el.center;
-      if(!name||!point||typeof point.lat!=="number"||typeof point.lon!=="number") continue;
+      if(!name||!point||typeof point.lat!=="number"||typeof point.lon!=="number") continue;\n      if(!pointInMunicipality(point.lon,point.lat,polygons)) continue;
       const cls=classify(tags); if(!cls) continue;
       const categoryId=categoryMap.get(`${cls[0]}|${cls[1]}`); if(!categoryId) continue;
       const externalId=`${el.type}/${el.id}`; if(seen.has(externalId)) continue; seen.add(externalId);
       records.push({municipality_id:municipality.id,category_id:categoryId,name,address:[tags["addr:street"],tags["addr:housenumber"],tags["addr:suburb"]].filter(Boolean).join(", ")||null,latitude:point.lat,longitude:point.lon,phone:tags.phone??tags["contact:phone"]??null,website_url:tags.website??tags["contact:website"]??null,opening_hours:tags.opening_hours?{raw:tags.opening_hours}:null,external_source:"openstreetmap",external_id:externalId,attributes:tags,last_verified_at:new Date().toISOString(),updated_at:new Date().toISOString()});
     }
-    if(!records.length) throw new Error(`Foram encontrados ${elements.length} elementos OSM, mas nenhum corresponde às categorias cadastradas; nenhum sucesso foi registrado.`);
+    if(!records.length) throw new Error(`Overpass retornou ${elements.length} elementos; após filtro exato do polígono IBGE e categorias cadastradas restaram zero. Detalhe: ${payload.remark??"sem observação"}`);
     let upserted=0;
     for(let i=0;i<records.length;i+=200){
       const batch=records.slice(i,i+200);
       const {error}=await admin.from("points_of_interest").upsert(batch,{onConflict:"external_source,external_id"});
       if(error) throw error; upserted+=batch.length;
     }
-    await admin.from("collection_runs").update({status:"success",finished_at:new Date().toISOString(),records_seen:elements.length,records_inserted:upserted,records_updated:0,records_unchanged:0,metrics:{municipality:"Campina Grande",ibge_code:MUNICIPAL_CODE,osm_elements:elements.length,poi_upserted:upserted,boundary_source:"IBGE Malha Municipal Digital"}}).eq("id",runId);
+    await admin.from("collection_runs").update({status:"success",finished_at:new Date().toISOString(),records_seen:elements.length,records_inserted:upserted,records_updated:0,records_unchanged:0,metrics:{municipality:"Campina Grande",ibge_code:MUNICIPAL_CODE,osm_elements:elements.length,poi_upserted:upserted,boundary_source:"IBGE Malha Municipal Digital",municipal_bbox:bounds,pois_inside_municipality:records.length}}).eq("id",runId);
     await admin.from("data_sources").update({last_success_at:new Date().toISOString(),last_attempt_at:new Date().toISOString()}).eq("id",source.id);
     return new Response(JSON.stringify({ok:true,municipality:"Campina Grande",boundary:"IBGE",osm_elements:elements.length,poi_upserted:upserted,run_id:runId}),{status:200,headers:cors});
   } catch(error) {
