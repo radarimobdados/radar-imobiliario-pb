@@ -62,8 +62,8 @@ function extractRows(items:any[],block:string){
 }
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
- if(req.method!=="POST")return new Response(JSON.stringify({ok:false,error:"Method not allowed"}),{status:405,headers:cors});
- const body=await req.json().catch(()=>({}));
+ if(req.method!=="POST"&&req.method!=="GET")return new Response(JSON.stringify({ok:false,error:"Method not allowed"}),{status:405,headers:cors});
+ const body=req.method==="GET"?{force:new URL(req.url).searchParams.get("force")==="true"}:await req.json().catch(()=>({}));
  const force=body?.force===true;
  const now=new Date();
  let runId:string|null=null,sourceId:string|null=null;
