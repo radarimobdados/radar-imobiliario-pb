@@ -37,30 +37,41 @@ function parseOverpassXml(xml:string):any[] {
   return out;
 }
 function classify(t: Record<string,string>): [string,string] | null {
-  const a=t.amenity??"", s=t.shop??"", l=t.leisure??"", sp=t.sport??"", p=t.public_transport??"", tourism=t.tourism??"";
+  const a=t.amenity??"", s=t.shop??"", l=t.leisure??"", sp=t.sport??"", p=t.public_transport??"", tourism=t.tourism??"", office=t.office??"";
   if (["kindergarten","childcare"].includes(a)) return ["education","daycare"];
   if (["school","college","university"].includes(a)) return ["education",a==="school"?"school":"university"];
   if (a==="library") return ["education","library"];
   if (["hospital","clinic","doctors","dentist","pharmacy","veterinary"].includes(a)) return ["health",a==="doctors"?"clinic":a];
+  if (s==="chemist") return ["health","pharmacy"];
+  if (s==="optician") return ["health","clinic"];
   if (["supermarket","convenience","greengrocer","butcher","bakery"].includes(s)) return ["food",s==="supermarket"?"supermarket":"grocery"];
   if (a==="bank" || a==="atm") return ["finance","bank"];
   if (a==="police") return ["safety","police"];
   if (a==="fire_station") return ["safety","fire_station"];
   if (a==="place_of_worship") return ["religion","place_of_worship"];
   if (a==="bus_station" || p==="station") return ["transport","bus_station"];
-  if (p==="platform" || t.highway==="bus_stop") return ["transport","bus_stop"];
+  if (p==="platform" || p==="stop_position" || t.highway==="bus_stop") return ["transport","bus_stop"];
   if (a==="fuel") return ["transport","fuel"];
   if (a==="parking") return ["transport","parking"];
+  if (a==="charging_station") return ["transport","ev_charging"];
+  if (a==="taxi") return ["transport","taxi"];
+  if (a==="bicycle_rental") return ["transport","bicycle_rental"];
   if (t.railway==="station") return ["transport","train_station"];
   if (a==="post_office") return ["services","post_office"];
+  if (["community_centre","social_facility","townhall","courthouse","public_building"].includes(a) || office==="government") return ["services","public_service"];
+  if (office==="estate_agent") return ["services","real_estate_agent"];
+  if (office==="coworking") return ["services","coworking"];
+  if (["lawyer","accountant","architect","insurance","financial"].includes(office)) return ["services","professional_service"];
+  if (["hairdresser","beauty","laundry","dry_cleaning","tailor"].includes(s)) return ["services","personal_care"];
   if (["restaurant","fast_food","food_court"].includes(a)) return ["leisure","restaurant"];
   if (["cafe","bar","pub"].includes(a)) return ["leisure","cafe"];
-  if (["cinema","theatre"].includes(a) || ["museum","attraction"].includes(tourism)) return ["leisure","attraction"];
+  if (["cinema","theatre","museum","arts_centre"].includes(a) || ["museum","attraction","gallery","viewpoint"].includes(tourism)) return ["leisure","attraction"];
   if (a==="marketplace" || s==="mall") return ["shopping",s==="mall"?"mall":"retail"];
-  if (["clothes","electronics","furniture","hardware","department_store","chemist","books","shoes","sports","optician","mobile_phone","computer"].includes(s)) return ["shopping","retail"];
-  if (l==="park" || l==="playground") return ["leisure","park"];
+  if (["clothes","electronics","furniture","hardware","department_store","books","shoes","sports","mobile_phone","computer","florist","pet","pet_grooming","stationery","cosmetics","gift","toys","jewelry","bicycle","car","car_repair","kiosk","newsagent"].includes(s)) return ["shopping","retail"];
+  if (l==="swimming_pool" || l==="water_park") return ["leisure","pool"];
+  if (["park","playground","garden","recreation_ground","dog_park"].includes(l)) return ["leisure","park"];
   if (l==="fitness_centre" || sp==="fitness" || a==="gym") return ["fitness","gym"];
-  if (["sports_centre","stadium","pitch"].includes(l) || ["soccer","tennis","swimming"].includes(sp)) return ["sports","sports_centre"];
+  if (["sports_centre","stadium","pitch"].includes(l) || ["soccer","tennis","swimming","basketball","volleyball","skateboard"].includes(sp)) return ["sports","sports_centre"];
   if (["hotel","guest_house","hostel"].includes(tourism)) return ["lodging","hotel"];
   return null;
 }
@@ -88,13 +99,18 @@ function boundsFromPolygons(polygons:number[][][][]) {
 }
 function makeOverpassQuery(b:any) {
   const filters = [
-    'nwr["amenity"~"school|kindergarten|college|university|hospital|clinic|doctors|dentist|pharmacy|bank|atm|police|fire_station|place_of_worship|bus_station|fuel|restaurant|fast_food|cafe|bar|pub|food_court|cinema|theatre|marketplace|gym"]',
-    'nwr["shop"~"supermarket|convenience|greengrocer|butcher|bakery|mall"]',
-    'nwr["leisure"~"park|playground|fitness_centre|sports_centre|stadium|pitch"]',
-    'nwr["sport"~"fitness|soccer|tennis|swimming"]',
-    'nwr["public_transport"~"station|platform"]'
-  ];  const clauses=filters.map(filter=>`${filter}(${b.south},${b.west},${b.north},${b.east});`).join("\n");
-  return `[out:json][timeout:90];\n(\n${clauses}\n);\nout center tags;`;
+    'nwr["amenity"~"school|kindergarten|childcare|college|university|hospital|clinic|doctors|dentist|pharmacy|veterinary|bank|atm|police|fire_station|place_of_worship|bus_station|fuel|restaurant|fast_food|cafe|bar|pub|food_court|cinema|theatre|library|museum|arts_centre|marketplace|gym|post_office|parking|charging_station|taxi|bicycle_rental|community_centre|social_facility|townhall|courthouse"]',
+    'nwr["shop"~"supermarket|convenience|greengrocer|butcher|bakery|mall|department_store|clothes|electronics|furniture|hardware|chemist|books|shoes|sports|optician|mobile_phone|computer|florist|pet|pet_grooming|stationery|cosmetics|gift|toys|jewelry|laundry|hairdresser|beauty|dry_cleaning|tailor|bicycle|car|car_repair|kiosk|newsagent"]',
+    'nwr["leisure"~"park|playground|fitness_centre|sports_centre|stadium|pitch|swimming_pool|garden|recreation_ground|dog_park|water_park"]',
+    'nwr["sport"~"fitness|soccer|tennis|swimming|basketball|volleyball|skateboard"]',
+    'nwr["public_transport"~"station|platform|stop_position"]',
+    'nwr["office"~"government|estate_agent|coworking|lawyer|accountant|architect|insurance|financial"]',
+    'nwr["tourism"~"hotel|guest_house|hostel|museum|attraction|gallery|viewpoint"]',
+    'nwr["highway"="bus_stop"]',
+    'nwr["railway"="station"]'
+  ];
+  const clauses=filters.map(filter=>filter+"("+b.south+","+b.west+","+b.north+","+b.east+");").join("\n");
+  return "[out:json][timeout:90];\n(\n"+clauses+"\n);\nout center tags;";
 }
 Deno.serve(async (req: Request) => {
   if (req.method==="OPTIONS") return new Response("ok",{headers:cors});
