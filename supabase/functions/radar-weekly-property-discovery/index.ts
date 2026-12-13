@@ -59,9 +59,10 @@ Deno.serve(async(req:Request)=>{
     let candidatesInserted=0,candidatesSeen=0;
     for(const heading of projectHeadings){
       const key=`heading:${slug(heading)}`;
-      const {data:prior}=await admin.from("discovery_candidates").select("id").eq("source_id",source.id).eq("external_key",key).maybeSingle();
+      let {data:prior}=await admin.from("discovery_candidates").select("id,proposed_developer").eq("source_id",source.id).eq("external_key",key).maybeSingle();
+      if(!prior){const {data:nameMatch}=await admin.from("discovery_candidates").select("id,proposed_developer").eq("source_id",source.id).eq("candidate_name",heading).limit(1).maybeSingle();prior=nameMatch;}
       if(prior){
-        await admin.from("discovery_candidates").update({last_seen_at:new Date().toISOString(),raw_claims:{discovered_heading:heading,page_title:title,page_hash:hash,source_url:source.base_url}}).eq("id",prior.id);
+        await admin.from("discovery_candidates").update({last_seen_at:new Date().toISOString(),proposed_developer:prior.proposed_developer??source.configuration?.developer??null,raw_claims:{discovered_heading:heading,page_title:title,page_hash:hash,source_url:source.base_url,discovery_method:"weekly_html_heading"}}).eq("id",prior.id);
         candidatesSeen++;
       }else{
         const {error:insertError}=await admin.from("discovery_candidates").insert({municipality_id:(await admin.from("municipalities").select("id").eq("ibge_code","2504009").single()).data.id,source_id:source.id,external_key:key,candidate_name:heading,proposed_developer:source.configuration?.developer??null,source_url:source.base_url,review_status:"needs_validation",confidence:source.source_type==="developer_official_site"?65:35,raw_claims:{discovered_heading:heading,page_title:title,page_hash:hash,source_url:source.base_url,discovery_method:"weekly_html_heading"}});
