@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: radar-weekly-source-refresh
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   rfb-source-check:
