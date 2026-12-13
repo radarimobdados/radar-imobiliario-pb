@@ -85,17 +85,29 @@ with project_amenities(project_key,source_name,amenity_name,detail) as (
  ('campina-grande|residencialleidsonfarias','Ourovel - Residencial Leidson Farias official detail','Sauna','Página oficial Ourovel'),
  ('campina-grande|residencialleidsonfarias','Ourovel - Residencial Leidson Farias official detail','Varanda gourmet','Página oficial Ourovel')
 )
-insert into public.development_amenities(development_id,amenity_id,status,source_id,source_url,confidence,details,updated_at)
-select d.id,a.id,'included',s.id,s.base_url,case when s.source_type='developer_official_site' then 98 else 95 end,
- jsonb_build_object('evidence',pa.detail,'source_type',s.source_type),now()
+insert into public.evidence_records(source_id,development_id,developer_id,field_name,field_value,source_url,confidence,observed_at,is_current)
+select s.id,d.id,d.developer_id,'official_project_amenities',
+ jsonb_build_object('amenities',jsonb_agg(distinct pa.amenity_name),'evidence_note','Amenity names extracted from the linked official or partner project page.'),
+ s.base_url,case when s.source_type='developer_official_site' then 98 else 95 end,now(),true
+from project_amenities pa
+join public.developments d on d.canonical_key=pa.project_key
+join public.data_sources s on s.name=pa.source_name
+group by s.id,d.id,d.developer_id,s.base_url,s.source_type
+on conflict do nothing;
+
+insert into public.development_amenities(development_id,amenity_id,status,source_evidence_id,details)
+select d.id,a.id,'included',ev.id,pa.detail
 from project_amenities pa
 join public.developments d on d.canonical_key=pa.project_key
 join public.data_sources s on s.name=pa.source_name
 join public.amenity_catalog a on a.normalized_name=regexp_replace(translate(lower(pa.amenity_name),
  'áàâãäéèêëíìîïóòôõöúùûüç','aaaaaeeeeiiiiooooouuuuc'),'[^a-z0-9]+','-','g')
-on conflict(development_id,amenity_id) do update set status='included',source_id=excluded.source_id,
- source_url=excluded.source_url,confidence=greatest(coalesce(public.development_amenities.confidence,0),excluded.confidence),
- details=excluded.details,updated_at=now();
+left join lateral (
+ select e.id from public.evidence_records e where e.development_id=d.id and e.source_id=s.id
+  and e.field_name='official_project_amenities' and e.is_current=true order by e.observed_at desc limit 1
+) ev on true
+on conflict(development_id,amenity_id) do update set status='included',
+ source_evidence_id=excluded.source_evidence_id,details=excluded.details;
 
 update public.developments set address='Avenida Marechal Floriano Peixoto, 2870, Dinamérica, Campina Grande/PB',
  neighborhood='Dinamérica',
