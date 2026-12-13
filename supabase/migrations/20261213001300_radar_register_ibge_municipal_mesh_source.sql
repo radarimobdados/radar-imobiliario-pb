@@ -1,0 +1,3 @@
+insert into public.data_sources(name,source_type,base_url,access_method,terms_url,coverage_notes,enabled,collection_frequency,reliability_score,configuration)
+select 'IBGE - Malha Municipal Digital API','government_geospatial','https://servicodados.ibge.gov.br/api/v3/malhas/municipios/2504009','public_api','https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/15774-malhas.html','Geometria oficial municipal em GeoJSON por código IBGE; delimita a coleta geográfica exclusivamente ao município 2504009.',true,'weekly',99,'{"municipality_ibge_code":"2504009","format":"application/vnd.geo+json","quality":"minima"}'::jsonb
+where not exists(select 1 from public.data_sources where name='IBGE - Malha Municipal Digital API');
