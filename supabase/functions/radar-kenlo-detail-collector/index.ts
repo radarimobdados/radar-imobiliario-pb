@@ -53,7 +53,7 @@ function parseDetail(html:string,record:any,observedAt:string){
  const validAddress=(value:string|null)=>!!value&&/^\s*(?:Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada|BR-\d+)/i.test(value);
  const locationHeading=validAddress(rawLocation)?rawLocation:null;
  const rawFooterLocation=matchOne(text,/anúncio publicitário:[\s\S]{0,350}?\s+na\s+((?:Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada|BR-[^ ]+)[\s\S]{0,110}?)(?=\s+\.\s+O Kenlo Portal)/i);
- const footerLocation=rawFooterLocation?.replace(/\s*,?\s*(?:à venda|Venda\s+A partir|A partir de\s+R\$)[\s\S]*$/i,"").trim()??null;
+ const footerLocation=rawFooterLocation?.replace(/\s+(?:Fale com a imobiliária|Unidades|Contato por WhatsApp|IMPORTANTE:)[\s\S]*$/i,"").replace(/\s*,?\s*(?:à venda|Venda\s+A partir|A partir de\s+R\$)[\s\S]*$/i,"").trim()??null;
  const locationClaim=locationHeading??(validAddress(footerLocation)?footerLocation:null);
  const streetMatches=[...text.matchAll(/\b(?:Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada)\s+([\p{L}\d]+\.?(?:\s+[\p{L}\d]+\.?){1,8})/gu)].map(m=>m[0].trim().replace(/\s+/g," ")).filter(x=>!/(asfaltada|pavimentada|principal|acesso|lazer|circulação)/i.test(x));
  const streetClaims=[...new Set(streetMatches)];
