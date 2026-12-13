@@ -114,37 +114,43 @@ async function discoverGazetteCandidates(
   const names: string[] = [];
   const seen = new Set<string>();
   const matches = [...text.matchAll(/\b(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})\b/g)];
-  for (const match of matches) {
+  for (let matchIndex = 0; matchIndex < matches.length; matchIndex++) {
+    const match = matches[matchIndex];
     const cnpj = match[1].replace(/\D/g, "");
-    if (seen.has(cnpj)) continue;
     const at = match.index ?? 0;
-    const context = text.slice(Math.max(0, at - 420), Math.min(text.length, at + 1500));
-    const normalizedContext = normalize(context);
-    if (!/(licenca|licenciamento|edificacao multifamiliar|empreendimento residencial|condominio residencial|incorporacao imobiliaria|habite se)/.test(normalizedContext)) continue;
-
     const before = text.slice(Math.max(0, at - 320), at);
+    const afterEnd = Math.min(matches[matchIndex + 1]?.index ?? text.length, at + 1200);
+    const after = text.slice(at, afterEnd);
+    const context = before + " " + after;
+    const normalizedContext = normalize(after);
+    const residentialContext = /(edificacao multifamiliar|empreendimento residencial|condominio residencial|unidades habitacionais|apartamentos|casas|condominio vertical residencial)/.test(normalizedContext);
+    if (!residentialContext) continue;
+
     const companyMatches = [...before.matchAll(/([A-ZÀ-Ü0-9][A-ZÀ-Ü0-9 .&'/-]{4,130}(?:LTDA|SPE|EIRELI|S\/A))/g)];
-    const company = companyMatches.length ? companyMatches[companyMatches.length - 1][1].replace(/\s+/g, " ").trim() : null;
+    let company = companyMatches.length ? companyMatches[companyMatches.length - 1][1].replace(/\s+/g, " ").trim() : null;
     if (!company) continue;
+    company = company.replace(/^PB\.?\s*/i, "").replace(/^\d{1,3}\.\d{3}\/20\d{2}\.\s*/i, "").trim();
+    if (!/(SPE|CONSTRUTORA|CONSTRUCOES|CONSTRUÇÕES|CONSTRUCAO|CONSTRUÇÃO|INCORPORADORA|INCORPORACAO|INCORPORAÇÃO)/i.test(company)) continue;
 
     let projectName = company
-      .replace(/\s+(?:AM\s+LMF|CONSTRUCOES|CONSTRUÇÕES|CONSTRUTORA|EMPREENDIMENTOS|INCORPORACOES|INCORPORAÇÕES|INCORPORAÇÃO|SPE|LTDA|EIRELI|S\/A).*$/i, "")
+      .replace(/^LICENCIAMENTO AMBIENTAL\s+/i, "")
+      .replace(/\s+(?:AM\s+LMF|CONSTRUCOES|CONSTRUÇÕES|CONSTRUCAO|CONSTRUÇÃO|CONSTRUTORA|EMPREENDIMENTOS|INCORPORACOES|INCORPORAÇÕES|INCORPORAÇÃO|SPE|LTDA|EIRELI|S\/A).*$/i, "")
       .replace(/[\s-]+$/g, "").trim();
-    if (projectName.length < 5 || /^(PLANO|ALPHA|PINHEIRO|CONSTRUTORA|CONSTRUCAO|CONSTRUÇÕES)$/i.test(projectName)) {
+    if (projectName.length < 5 || /^(PLANO|ALPHA|PINHEIRO|CONSTRUTORA|CONSTRUCAO|CONSTRUÇÕES|JSE E PIRES)$/i.test(projectName)) {
       projectName = "Edifício multifamiliar - " + company;
     }
 
-    const addressMatch = context.match(/(?:Rua|Avenida|Av\.|Travessa|Estrada|Loteamento|Quadra)\s+[^.;\n]{5,180}/i);
+    const addressMatch = after.match(/(?:Rua|Avenida|Av\.|Travessa|Estrada|Loteamento|Quadra)\s+[^.;\n]{5,180}/i);
     const address = addressMatch?.[0]?.replace(/\s+/g, " ").trim() ?? null;
-    const unitsMatch = context.match(/\b(\d{1,4})\s*(?:unidades|apartamentos|apartamento|casas)\b/i);
-    const areaMatch = context.match(/\b([\d.]+(?:,\d{1,2})?)\s*m(?:²|2)\b/i);
-    const processMatch = context.match(/(?:processo|protocolo)\s*(?:n[º°.]?\s*)?(\d{1,4}\/20\d{2})/i);
-    const licenseMatch = context.match(/(?:licen[çc]a)\s*(?:n[º°.]?\s*)?(\d{1,4}\/20\d{2})/i);
+    const unitsMatch = after.match(/\b(\d{1,4})\s*(?:unidades|apartamentos|apartamento|casas)\b/i);
+    const areaMatch = after.match(/\b([\d.]+(?:,[\d]{1,2})?)\s*m(?:²|2)\b/i);
+    const processMatch = after.match(/(?:processo|protocolo)\s*(?:n[º°.]?\s*)?(\d{1,4}\/20\d{2})/i);
+    const licenseMatch = after.match(/(?:licen[çc]a)\s*(?:n[º°.]?\s*)?(\d{1,4}\/20\d{2})/i);
     let stage = "licenciamento municipal mencionado";
-    if (/licenca de instalacao.{0,100}(concedida|emitida|deferida)/i.test(context)) stage = "licença de instalação concedida";
-    else if (/licenca previa.{0,100}(concedida|emitida|deferida)/i.test(context)) stage = "licença prévia concedida";
-    else if (/licenca de operacao.{0,100}(concedida|emitida|deferida)/i.test(context)) stage = "licença de operação concedida";
-    else if (/requer|solicita|solicitou|pedido de licenca/i.test(context)) stage = "requerimento de licença";
+    if (/licenca de instalacao.{0,100}(concedida|emitida|deferida)/i.test(after)) stage = "licença de instalação concedida";
+    else if (/licenca previa.{0,100}(concedida|emitida|deferida)/i.test(after)) stage = "licença prévia concedida";
+    else if (/licenca de operacao.{0,100}(concedida|emitida|deferida)/i.test(after)) stage = "licença de operação concedida";
+    else if (/requer|solicita|solicitou|pedido de licenca/i.test(after)) stage = "requerimento de licença";
     const externalKey = "gazette-cnpj:" + cnpj + ":" + slugKey(address ?? projectName);
     if (seen.has(externalKey)) continue;
     seen.add(externalKey);
