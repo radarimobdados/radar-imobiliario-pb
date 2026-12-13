@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const headers = { "content-type": "application/json", "connection": "keep-alive" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
-const terms = /(obra|constru[cç][aã]o|engenharia|edifica[cç][aã]o|pr[eé]dio|residencial|habitacional|habita[cç][aã]o|urbaniza[cç][aã]o|pavimenta[cç][aã]o|drenagem|saneamento|loteamento|condom[ií]nio|reforma|amplia[cç][aã]o|infraestrutura|ponte|creche|escola|unidade de sa[uú]de)/i;
+const terms = /(execu[cç][aã]o de obra|obra de constru[cç][aã]o|constru[cç][aã]o de (pr[eé]dio|edif[ií]cio|unidade habitacional|residencial|habita[cç][aã]o|condom[ií]nio|escola|creche|unidade de sa[uú]de)|empreendimento imobili[aá]rio|loteamento|condom[ií]nio residencial|urbaniza[cç][aã]o de|pavimenta[cç][aã]o de|infraestrutura urbana)/i;
 const modalities = [8];
 
 Deno.serve(async (req: Request) => {
@@ -83,7 +83,7 @@ Deno.serve(async (req: Request) => {
             const { data: prior } = await admin.from("discovery_candidates").select("id,raw_record_id")
               .eq("source_id", ep.source_id).eq("external_id", externalId).maybeSingle();
             const candidate = {
-              candidate_type: "development", source_id: ep.source_id, raw_record_id: raw.id,
+              candidate_type: "other", source_id: ep.source_id, raw_record_id: raw.id,
               external_id: externalId, candidate_name: objectText.slice(0, 240),
               municipality_id: municipality?.id ?? null,
               candidate_payload: {
@@ -92,7 +92,7 @@ Deno.serve(async (req: Request) => {
                 organ: item.orgaoEntidade?.razaoSocial ?? null, modality: item.modalidadeNome ?? null,
                 publication_date: item.dataPublicacaoPncp ?? null, estimated_value: item.valorTotalEstimado ?? item.valorTotal ?? null,
                 pncp_control_number: externalId, pncp_url: `https://pncp.gov.br/app/editais/${externalId}`,
-                evidentiary_limit: "Public procurement notice or contracting record; contextual lead only, not proof of private launch, permit, construction status or unit availability."
+                evidentiary_limit: "Public procurement notice or contracting record; contextual public-works lead only, not proof of private development launch, permit, construction status or unit availability."
               },
               review_status: "needs_review", match_score: 35,
               review_notes: "Lead detected by public PNCP API keyword filter. Human/secondary evidence required before treating as a development."
