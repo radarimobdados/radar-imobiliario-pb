@@ -107,13 +107,13 @@ A tentativa de geocodificação oficial concluiu com status success operacional,
 
 ## Bloqueios que impedem a conclusão
 
-1. **Geolocalização:** apenas 3/25 empreendimentos têm coordenadas. Nominatim retornou HTTP 403. O coletor agora tenta coordenadas incorporadas em mapas oficiais e Photon como fallback; ainda não há execução bem-sucedida confirmada dessa nova versão.
+1. **Geolocalização:** apenas 3/25 empreendimentos têm coordenadas. Nominatim retornou HTTP 403 e Photon teve conexão recusada; ambos permanecem desabilitados. O coletor ativo usa apenas coordenadas incorporadas em mapas oficiais. A última execução operacional foi concluída sem encontrar novas coordenadas.
 2. **POIs:** 2.135 pontos estão cadastrados, mas a view de 1 km cobre somente 3 empreendimentos. A fonte Overpass antiga está desabilitada; a auditoria de qualidade não substitui coleta nova.
 3. **Estoque:** muitos projetos têm preço ou status geral, mas não confirmação primária recente de unidades específicas.
 4. **Preços:** ainda existem empreendimentos sem preço recente e primário.
 5. **Documentação legal:** nem todos os projetos têm registro de incorporação ou documentos legais confirmados.
 6. **Aplicação:** não existe ainda projeto Flutter ou frontend funcional no repositório. app/web contém apenas arquivos estáticos de bootstrap. Não há pubspec.yaml, telas, autenticação ou pipeline de build.
-7. **Publicação:** 0/25 passam no gate mínimo de corretor e a view pública retorna zero linhas.
+7. **Publicação:** 18/25 passam no gate interno de corretor; 0/25 passam no gate público e a view pública retorna zero linhas.
 
 ## Próximos critérios de conclusão
 
