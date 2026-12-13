@@ -90,7 +90,14 @@ Deno.serve(async(req:Request)=>{
   const pdfResponse=await fetch(latest.url,{headers:{"User-Agent":"RadarImobiliarioPB/1.0 (official price-list refresh)","Accept":"application/pdf"},signal:AbortSignal.timeout(30000)});
   if(!pdfResponse.ok)throw new Error("Price-list PDF HTTP "+pdfResponse.status);
   const bytes=new Uint8Array(await pdfResponse.arrayBuffer());
-  const document=await (pdfjsLib as any).getDocument({data:bytes,useWorkerFetch:false,isEvalSupported:false,disableFontFace:true}).promise;
+  const pdfHeader=new TextDecoder().decode(bytes.slice(0,16));
+  if(!pdfHeader.startsWith("%PDF-"))throw new Error("Official table link did not return a PDF. HTTP "+pdfResponse.status+"; content-type="+(pdfResponse.headers.get("content-type")??"unknown")+"; header="+pdfHeader+"; bytes="+bytes.length);
+  let document:any;
+  try{
+   document=await (pdfjsLib as any).getDocument({data:bytes,useWorkerFetch:false,isEvalSupported:false,disableFontFace:true,verbosity:0}).promise;
+  }catch(pdfError){
+   throw new Error("PDF.js could not parse official table. bytes="+bytes.length+"; header="+pdfHeader+"; content-type="+(pdfResponse.headers.get("content-type")??"unknown")+"; cause="+String(pdfError));
+  }
   const allRows:any[]=[];
   const pageSummaries:any[]=[];
   for(let pageNo=1;pageNo<=document.numPages;pageNo++){
