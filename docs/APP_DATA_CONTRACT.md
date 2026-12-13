@@ -132,15 +132,15 @@ A rotina está configurada para segunda-feira, no fuso America/Fortaleza. Os cro
 | 08:30 | Auditoria de qualidade dos POIs |
 | 09:00 | Semanário Oficial de Campina Grande |
 
-Há 16 cron jobs ativos e 16 definições de agenda habilitadas após a reconciliação. A auditoria de execução deve continuar verificando status, duração, registros inseridos/atualizados e erros; agenda habilitada, isoladamente, não prova que uma coleta concluiu.
+Há 16 cron jobs ativos e 18 definições de agenda, sendo 16 habilitadas e 2 desabilitadas. As 16 agendas habilitadas correspondem a jobs ativos com nomes operacionais distintos; os horários são convertidos de America/Fortaleza para UTC (+3h). A auditoria de execução deve continuar verificando status, duração, registros inseridos/atualizados e erros; agenda habilitada, isoladamente, não prova que uma coleta concluiu.
 
 ## 8. Limitações conhecidas
 
 - Apenas 3 dos 25 empreendimentos possuem coordenadas; por isso, a cobertura de POIs em 1 km ainda é parcial.
 - A coleta de POIs tem 2.135 registros existentes, mas a fonte Overpass anterior foi desabilitada após bloqueios. A auditoria de POIs não equivale a uma coleta nova.
-- O geocodificador Nominatim recebeu HTTP 403 no ambiente de coleta. Foi substituído por tentativa de coordenadas em mapas oficiais e fallback Photon; a conclusão dessa rotina ainda precisa ser confirmada por execução bem-sucedida.
+- O geocodificador Nominatim recebeu HTTP 403 e Photon teve conexão recusada; ambos estão desabilitados. O coletor ativo tenta extrair coordenadas exclusivamente de mapas oficiais incorporados. A última execução operacional examinou 10 projetos, sem coordenadas novas; 2 URLs retornaram HTTP 410 e 8 páginas não continham coordenadas extraíveis.
 - Há empreendimentos com preço, mas sem estoque primário recente. Preço publicado não comprova disponibilidade.
-- O catálogo público permanece vazio enquanto nenhum registro cumprir o gate. Nenhum dos 25 empreendimentos tem verification_status=verified; a completude média é 52,7% e a maior é 77,8% em 18 critérios independentes.
+- O catálogo público permanece vazio enquanto nenhum registro cumprir o gate. Nenhum dos 25 empreendimentos tem verification_status=verified; 18/25 fichas internas passam no novo gate e 0/25 passam no gate público. A completude média é 52,7% e a maior é 77,8% em 18 critérios independentes.
 - O código de interface ainda não está implementado: o repositório contém apenas arquivos estáticos de bootstrap em app/web; não há projeto Flutter, pubspec.yaml, telas ou pipeline de build. Este contrato descreve a integração que deverá ser construída, não uma aplicação já entregue.
 
 ## 9. Regras de segurança e publicação
