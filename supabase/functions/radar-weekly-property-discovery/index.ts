@@ -60,7 +60,7 @@ Deno.serve(async(req:Request)=>{
         await admin.from("discovery_candidates").update({last_seen_at:new Date().toISOString(),raw_claims:{discovered_heading:heading,page_title:title,page_hash:hash,source_url:source.base_url}}).eq("id",prior.id);
         candidatesSeen++;
       }else{
-        const {error:insertError}=await admin.from("discovery_candidates").insert({municipality_id:(await admin.from("municipalities").select("id").eq("ibge_code","2504009").single()).data.id,source_id:source.id,external_key:key,candidate_name:heading,proposed_developer:source.configuration?.developer??null,source_url:source.base_url,review_status:"needs_validation",confidence:source.source_type==="developer_official_site"?65:35,raw_claims:{discovered_heading:heading,page_title:title,page_hash:hash,source_url:source.base_url,discovery_method:"weekly_html_heading"}}});
+        const {error:insertError}=await admin.from("discovery_candidates").insert({municipality_id:(await admin.from("municipalities").select("id").eq("ibge_code","2504009").single()).data.id,source_id:source.id,external_key:key,candidate_name:heading,proposed_developer:source.configuration?.developer??null,source_url:source.base_url,review_status:"needs_validation",confidence:source.source_type==="developer_official_site"?65:35,raw_claims:{discovered_heading:heading,page_title:title,page_hash:hash,source_url:source.base_url,discovery_method:"weekly_html_heading"}});
         if(!insertError)candidatesInserted++;
       }
     }
