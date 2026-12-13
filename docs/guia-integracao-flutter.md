@@ -102,3 +102,28 @@ A view `app_candidate_review_queue` reúne candidatos, município, fonte, URL, c
 - `property_visit_requests`: solicitação/agendamento de visita vinculada a empreendimento, unidade e lead; cliente autenticado solicita, equipe confirma e atualiza.
 
 As tabelas de engajamento foram adicionadas nas migrations 029–031. O app deve usar as policies RLS, não expor dados de leads entre clientes e nunca enviar mensagens de marketing sem consentimento específico.
+
+
+## Painéis operacionais e inteligência de mercado
+
+Views de uso exclusivo da equipe autenticada (o banco aplica RLS e valida o papel da equipe):
+
+- `app_dashboard_overview`: KPIs gerais de empresas, empreendimentos, candidatos, unidades, ofertas, evidências, execuções, leads e visitas.
+- `app_municipality_market_summary`: comparação dos cinco municípios por empresas, candidatos, empreendimentos publicados/verificados, unidades e ofertas recentes.
+- `app_source_monitoring`: situação de fontes, permissões, endpoints, conectores e última execução.
+- `app_offer_freshness`: idade em dias e faixa de atualidade de cada oferta (até 7 dias, até 30 dias, até 90 dias e expirada).
+- `app_market_price_benchmarks`: médias, medianas, mínimos e máximos de preços observados, por município e tipologia. Não calcular benchmark com observações fora da janela de 90 dias.
+- `app_lead_pipeline_summary`: funil comercial, leads novos, sem responsável e datas de acompanhamento.
+- `app_development_data_quality`: lista de pendências estruturais por empreendimento, como ausência de responsável, fonte, localização ou evidência verificada.
+- `app_market_indicator_latest`: indicadores macroeconômicos e setoriais com data, período, fonte e confiança.
+
+Essas views são `security_invoker` e exigem papel de equipe; não conceder a clientes nem ao papel anônimo. Se não houver dados de mercado, o painel deve mostrar zero/sem observações, nunca preencher valores estimados como se fossem observados.
+
+## Aprovações, terrenos e contexto urbanístico
+
+- `development_approvals`: licenças ambientais, alvarás, aprovação de projeto, registro de incorporação, aprovação de loteamento, Habite-se, certificado de conclusão e documentos correlatos. Guardar emissor, protocolo, número, status, datas, URL, fonte e evidência.
+- `development_approval_events`: trilha histórica automática de criação e mudança de status das aprovações.
+- `development_land_parcels`: matrícula/registro imobiliário, inscrição cadastral, lote/quadra, área, testada, zoneamento, uso do solo e referência geográfica. Acesso interno, não publicar dados registrais sem análise.
+- `market_indicators` e `market_indicator_observations`: catálogo e séries temporais de indicadores como Selic, INCC-M, CUB-PB, IPCA, crédito SBPE e FipeZAP. O catálogo foi semeado, mas nenhuma observação foi inventada ou importada; cada valor futuro precisa de fonte, data, período e confiança.
+
+As migrations 034–037 adicionam views de BI, controles de acesso, aprovações, parcelas, indicadores e definições iniciais dos indicadores.
