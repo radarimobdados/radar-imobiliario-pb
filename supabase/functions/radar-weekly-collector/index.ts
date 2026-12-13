@@ -44,7 +44,7 @@ function makeOverpassQuery(polys: string[]) {
     'nwr["public_transport"~"station|platform"]'
   ];
   const clauses = polys.map(poly => filters.map(filter => `${filter}(poly:"${poly}");`).join("\\n")).join("\\n");
-  return `[out:json][timeout:180];\\n(\\n${clauses}\\n);\\nout center tags;`;
+  return `[out:json][timeout:90];\\n(\\n${clauses}\\n);\\nout center tags;`;
 }
 Deno.serve(async (req: Request) => {
   if (req.method==="OPTIONS") return new Response("ok",{headers:cors});
@@ -65,8 +65,8 @@ Deno.serve(async (req: Request) => {
     if(runError) throw runError; runId=run.id;
 
     const boundaryUrl=new URL(PB_GEO_QUERY);
-    boundaryUrl.search=new URLSearchParams({where:`cod_municipio='${MUNICIPAL_CODE}'`,outFields:"cod_municipio,nm_municipio,sigla_uf",returnGeometry:"true",outSR:"4326",f:"geojson"}).toString();
-    const boundaryResponse=await fetch(boundaryUrl,{headers:{"User-Agent":"RadarImobiliarioPB/1.0"} ,signal:AbortSignal.timeout(30000)});
+    boundaryUrl.search=new URLSearchParams({where:`cod_municipio='${MUNICIPAL_CODE}'`,outFields:"cod_municipio,nm_municipio,sigla_uf",returnGeometry:"true",outSR:"4326",geometryPrecision:"5",maxAllowableOffset:"0.001",f:"geojson"}).toString();
+    const boundaryResponse=await fetch(boundaryUrl,{headers:{"User-Agent":"RadarImobiliarioPB/1.0"} ,signal:AbortSignal.timeout(75000)});
     if(!boundaryResponse.ok) throw new Error(`PBGeo HTTP ${boundaryResponse.status}`);
     const boundary=await boundaryResponse.json();
     const feature=boundary.features?.find((x:any)=>x.properties?.cod_municipio===MUNICIPAL_CODE);
@@ -75,7 +75,7 @@ Deno.serve(async (req: Request) => {
     const polys=rings.filter((ring:any)=>Array.isArray(ring)&&ring.length>=4).map((ring:any)=>ring.map((c:number[])=>`${c[1]} ${c[0]}`).join(" "));
     if(!polys.length) throw new Error("Polígono municipal sem anel externo utilizável.");
     const query=makeOverpassQuery(polys);
-    const overpass=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","User-Agent":"RadarImobiliarioPB/1.0 (municipal POI enrichment)"},body:new URLSearchParams({data:query}),signal:AbortSignal.timeout(195000)});
+    const overpass=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","User-Agent":"RadarImobiliarioPB/1.0 (municipal POI enrichment)"},body:new URLSearchParams({data:query}),signal:AbortSignal.timeout(120000)});
     if(!overpass.ok) throw new Error(`Overpass HTTP ${overpass.status}`);
     const payload=await overpass.json(); const elements=Array.isArray(payload.elements)?payload.elements:[];
     if(!elements.length) throw new Error("Overpass retornou zero elementos; execução não será marcada como sucesso.");
