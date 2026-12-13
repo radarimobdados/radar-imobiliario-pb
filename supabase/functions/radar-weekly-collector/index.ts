@@ -107,7 +107,8 @@ Deno.serve(async (req: Request) => {
     for(const el of elements){
       const tags=el.tags??{}; const name=tags.name??tags["name:pt"]??tags.brand;
       const point=el.type==="node"?{lat:el.lat,lon:el.lon}:el.center;
-      if(!name||!point||typeof point.lat!=="number"||typeof point.lon!=="number") continue;\n      if(!pointInMunicipality(point.lon,point.lat,polygons)) continue;
+      if(!name||!point||typeof point.lat!=="number"||typeof point.lon!=="number") continue;
+      if(!pointInMunicipality(point.lon,point.lat,polygons)) continue;
       const cls=classify(tags); if(!cls) continue;
       const categoryId=categoryMap.get(`${cls[0]}|${cls[1]}`); if(!categoryId) continue;
       const externalId=`${el.type}/${el.id}`; if(seen.has(externalId)) continue; seen.add(externalId);
