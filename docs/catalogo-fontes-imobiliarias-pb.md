@@ -204,3 +204,26 @@ Foram cadastradas fontes separadas, desabilitadas, para diretórios secundários
 Os 15 registros foram semeados como confiança D e status `needs_review`. São pistas de razão social/nome fantasia ou filiais com CNAE; não provam projeto aprovado nem estoque novo. Validar CNPJ diretamente na Receita e cruzar com alvarás, registros e fonte comercial primária.
 
 Fontes secundárias: https://cnpj.lazydata.com.br/empresas/paraiba/bayeux/incorporadoras/ e https://cnpj.lazydata.com.br/empresas/paraiba/patos/incorporadoras/
+
+
+## Indicadores econômicos e de mercado adicionados ao catálogo
+
+Estas fontes foram registradas no banco em 12/12/2026 com conectores desativados até validação operacional e de termos:
+
+| Fonte | Indicador | Uso e limitação |
+|---|---|---|
+| Banco Central — SGS série 432 | Meta Selic | Série oficial diária em percentual ao ano; respeitar filtros e limites de consulta. |
+| FGV IBRE | INCC-M | Índice nacional de custo da construção residencial; sua abrangência divulgada contempla sete capitais, não a Paraíba. Usar como contexto nacional, não como custo local. |
+| Sinduscon-PB | CUB-PB | Indicador estadual de custo por m²; registrar padrão, desoneração, norma e mês de referência. |
+| IBGE — SIDRA | IPCA | Estatística oficial de inflação; distinguir abrangência nacional, regional e municipal. |
+| ABECIP | Crédito imobiliário SBPE | Séries de unidades e valores financiados; separar aquisição de imóveis novos/usados e construção. |
+| FipeZAP / Fipe | Preços anunciados residenciais | Índice baseado em anúncios, não em transações concluídas. Usar apenas municípios cobertos pela série, sem extrapolar para os demais. |
+
+Referências verificadas:
+- Banco Central, Meta Selic série 432: https://dadosabertos.bcb.gov.br/dataset/432-taxa-de-juros---meta-selic-definida-pelo-copom
+- FGV IBRE, INCC-M: https://portal.fgv.br/noticias/incc-m-2026
+- Sinduscon-PB, pesquisas e índices: https://sindusconjp.com.br/pesquisas-e-indices/
+- ABECIP, financiamento imobiliário: https://abecip.org.br/financiamento-imobiliario
+- Fipe/FipeZAP, metodologia e séries: https://www.fipe.org.br/pt-br/indices/fipezap/
+
+O catálogo de indicadores foi semeado com os seis códigos correspondentes e vinculado a essas fontes. Nenhuma observação numérica foi inserida; coleta e publicação continuam condicionadas à implementação e validação dos conectores.
