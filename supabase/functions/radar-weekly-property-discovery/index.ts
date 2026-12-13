@@ -113,10 +113,6 @@ Deno.serve(async(req:Request)=>{
           const detailHrefMatch=page.html.match(new RegExp("<a[^>]+href=[\"']([^\"']*"+listingId+"[^\"']*)[\"']","i"));
           const detailHref=detailHrefMatch?.[1]??null;
           const detailUrl=detailHref?new URL(detailHref,page.url).toString():null;
-          const cardStart=");
-          const detailHrefMatch=page.html.match(new RegExp('<a[^>]+href=["\\']([^"\\']*'+escapedListingId+'[^"\\']*)["\\']',"i"));
-          const detailHref=detailHrefMatch?.[1]??null;
-          const detailUrl=detailHref?new URL(detailHref,page.url).toString():null;
           const cardStart=(card.index??0)+card[0].length;
           const cardEnd=listingMatches[cardIndex+1]?.index??page.text.length;
           const cardText=page.text.slice(cardStart,cardEnd).split(/Ver mais|Explore imóveis|Filtros/i)[0].trim();
