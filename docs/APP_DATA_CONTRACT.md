@@ -200,7 +200,7 @@ A ausência de mídia, data de entrega ou coordenadas exatas não deve bloquear 
 
 O fluxo candidate-first descobre candidatos em diretórios empresariais/CNAE, sites de incorporadoras, catálogos, documentos oficiais, CEHAP e Semanário Oficial. O coletor consulta CNPJ, atualiza a entidade empresarial, registra evidências, tenta vincular o candidato a um empreendimento existente e materializa novos registros canônicos internos somente quando as regras de identidade, município e localização são atendidas.
 
-O processo roda a cada 3 horas, com lote de 10 candidatos e até 3 páginas de diretório por execução. A função suporta lotes de até 12. Cada execução também cruza fontes, atualiza clusters e projeta detalhes Kenlo confirmados. A fila permanece em processamento automático; os candidatos sem evidência suficiente ficam em revisão e não aparecem como projeto confirmado.
+O processo roda a cada 3 horas, com lote de 12 candidatos e até 3 páginas de diretório por execução. A função suporta lotes de até 12. Cada execução também cruza fontes, atualiza clusters e projeta detalhes Kenlo confirmados. A fila permanece em processamento automático; os candidatos sem evidência suficiente ficam em revisão e não aparecem como projeto confirmado.
 
 O endpoint de enriquecimento exige token interno aleatório armazenado apenas no banco, com RLS e sem permissões para anon/authenticated. O cron injeta o token diretamente do banco; ele não está no código-fonte. Chamada sem token foi testada e retornou HTTP 401.
 
