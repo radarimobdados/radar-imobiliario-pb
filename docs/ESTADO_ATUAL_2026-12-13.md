@@ -212,7 +212,7 @@ Foi implantado o fluxo candidate-first:
 5. A ficha interna do corretor é derivada pela regra mínima aprovada: identidade parcialmente verificada ou verificada, com data de verificação, e bairro preenchido.
 6. A publicação pública permanece fechada; nenhuma disponibilidade de unidade é inferida por existir uma SPE, anúncio ou licença.
 
-**Automação:** execução a cada 3 horas, 10 candidatos por lote, até 3 páginas de diretório por execução, com cursor de paginação para percorrer continuamente os resultados. A execução atualiza clusters, cruza fontes, projeta detalhes Kenlo confirmados e tenta materializar os clusters com múltiplas fontes.
+**Automação:** execução a cada 3 horas, 12 candidatos por lote, até 3 páginas de diretório por execução, com cursor de paginação para percorrer continuamente os resultados. A execução atualiza clusters, cruza fontes, projeta detalhes Kenlo confirmados e tenta materializar os clusters com múltiplas fontes.
 
 **Segurança:** o endpoint do coletor exige token interno aleatório guardado apenas no banco, em tabela com RLS e acesso revogado para usuários anon/authenticated. O token não está no repositório. O cron obtém o token diretamente do banco ao chamar a função. Teste de chamada sem token retornou HTTP 401; as chamadas autenticadas anteriores retornaram HTTP 200.
 
