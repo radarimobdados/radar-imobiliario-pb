@@ -43,8 +43,8 @@ function makeOverpassQuery(polys: string[]) {
     'nwr["sport"~"fitness|soccer|tennis|swimming"]',
     'nwr["public_transport"~"station|platform"]'
   ];
-  const clauses = polys.map(poly => filters.map(filter => `${filter}(poly:"${poly}");`).join("\\n")).join("\\n");
-  return `[out:json][timeout:90];\\n(\\n${clauses}\\n);\\nout center tags;`;
+  const clauses = polys.map(poly => filters.map(filter => `${filter}(poly:"${poly}");`).join("\n")).join("\n");
+  return `[out:json][timeout:90];\n(\n${clauses}\n);\nout center tags;`;
 }
 Deno.serve(async (req: Request) => {
   if (req.method==="OPTIONS") return new Response("ok",{headers:cors});
