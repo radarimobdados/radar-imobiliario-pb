@@ -83,7 +83,7 @@ Deno.serve(async(req:Request)=>{
   const {data:directorySources}=await admin.from("data_sources").select("id,name,base_url,configuration").eq("enabled",true).eq("source_type","business_directory");
   for(const source of directorySources??[]){
    if(source.configuration?.candidate_discovery!==true||!source.base_url)continue;
-   const pages=Math.max(1,Math.min(2,Number(source.configuration?.discovery_pages)||1));
+   const pages=Math.max(1,Math.min(3,Number(source.configuration?.discovery_pages)||1));
    const param=String(source.configuration?.pagination_parameter??"pagina");
    for(let pg=1;pg<=pages;pg++){
     try{
@@ -119,13 +119,18 @@ Deno.serve(async(req:Request)=>{
   const {data:candidates,error:candidateErr}=await admin.from("discovery_candidates").select("id,municipality_id,source_id,external_key,candidate_name,proposed_developer,claimed_stage,claimed_address,source_url,review_status,confidence,raw_claims,canonical_development_id,proposed_developer_id,first_discovered_at").in("review_status",["needs_validation","validating","accepted"]).order("first_discovered_at",{ascending:true}).limit(1200);
   if(candidateErr)throw candidateErr;
   const now=Date.now();
-  const queue=(candidates??[]).filter((c:any)=>{
+  const eligible=(candidates??[]).filter((c:any)=>{
    const e=c.raw_claims?.radar_enrichment;
    if(force)return true;
    if(!e?.last_processed_at)return true;
    const age=now-new Date(e.last_processed_at).getTime();
    return age>(e.status==="error"?24:6*24)*3600000;
-  }).slice(0,limit);
+  });
+  eligible.sort((a:any,b:any)=>{
+   const score=(c:any)=>{const e=c.raw_claims?.radar_enrichment;const hasCnpj=!!findCnpj(c.raw_claims);if(hasCnpj&&(!e?.legal_entity?.verified_at||e?.cnpj_error))return 0;if(!e?.last_processed_at)return 1;return 2;};
+   return score(a)-score(b)||new Date(a.first_discovered_at).getTime()-new Date(b.first_discovered_at).getTime();
+  });
+  const queue=eligible.slice(0,limit);
   const {data:developments}=await admin.from("developments").select("id,name,normalized_name,address,neighborhood,developer_id,verification_status,canonical_key").eq("municipality_id",CITY_ID);
   const results:any[]=[];let materialized=0,matched=0,verified=0,failed=0;
   for(const c of queue){
