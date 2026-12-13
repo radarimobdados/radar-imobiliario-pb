@@ -133,9 +133,7 @@ function parseDetail(html:string,record:any,observedAt:string){
   return [url,{url,alt:item.alt,media_type:/planta|floor.?plan|layout/i.test(item.alt??"")?"floor_plan":/fachada|perspectiva|render|maquete|implantação/i.test(item.alt??"")?"render":"photo"}];
  })).values()].filter((item:any)=>/\.(?:jpe?g|png|webp|gif|avif)(?:[?#].*)?$/i.test(item.url)).slice(0,50);
  const mediaUrls=mediaItems.map((item:any)=>item.url);
- const contactIndex=text.toLowerCase().lastIndexOf("contato por whatsapp");
- const contactWindow=contactIndex>=0?text.slice(contactIndex,contactIndex+180):"";
- const brokerName=matchOne(contactWindow,/Contato por WhatsApp\s*[:\-]?\s*([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L} .'-]{4,70}?)(?=\s+Unidades|\s+Andares|\s+Tipo|$)/iu);
+ const brokerName=matchOne(text,/Contato\s+por\s+WhatsApp\s+(.+?)\s+(?:Unidades|Andares|Tipo)\b/i);
  const whatsappHref=[...html.matchAll(/href=["']([^"']*(?:wa\.me|api\.whatsapp)[^"']*)["']/gi)].map(m=>m[1]).find(x=>x.includes("phone=")||x.includes("wa.me"))??null;
  const hrefPhone=whatsappHref?.match(/(?:phone=|wa.me\/)(\+?\d{10,15})/i)?.[1]??null;
  const phoneText=matchOne(text,/(?:WhatsApp|Whatsapp|Fala comigo pelo|contato pelo WhatsApp)[\s\S]{0,30}?(?:\+?55\s*)?(\(?\d{2}\)?\s*(?:9?\d{4,5})[-.\s]?\d{4})/i);
