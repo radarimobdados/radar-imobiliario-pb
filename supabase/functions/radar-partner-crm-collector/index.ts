@@ -91,7 +91,7 @@ Deno.serve(async(req:Request)=>{
     let unitTypeId:string|null=null;
     if(unitReference){
      const externalRef=projectName==="Mirante do Vale"?"mirante-do-vale:crm-43.77":
-      projectName==="Vista Borborema"?"vista-borborema:crm-apt53":String(unitReference).toLowerCase();
+      projectName==="Vista Borborema"?"vista-borborema:apt53":String(unitReference).toLowerCase();
      const {data:unitType}=await admin.from("development_unit_types").select("id")
       .eq("development_id",development.id).eq("external_reference",externalRef).maybeSingle();
      unitTypeId=unitType?.id??null;
