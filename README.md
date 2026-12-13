@@ -1,6 +1,6 @@
-# RADAR IMOBILIÁRIO PB — Kit inicial completo
+# RADAR IMOBILIÁRIO PB — Plataforma de inteligência imobiliária
 
-Projeto inicial para começar o desenvolvimento do aplicativo Flutter (Android, iOS e Web), banco Supabase e backend de coleta.
+Plataforma em desenvolvimento para inteligência imobiliária da Paraíba, com aplicativo Flutter (Android, iOS e Web), PostgreSQL/Supabase e backend Python de coleta.
 
 ## O que este kit entrega
 
@@ -8,7 +8,7 @@ Projeto inicial para começar o desenvolvimento do aplicativo Flutter (Android, 
 - RLS inicial: cliente consulta apenas empreendimentos publicados; equipe autenticada consulta a base operacional; papéis administrativos controlam a gestão.
 - Cadastro automático de perfil `client` após signup.
 - Aplicativo Flutter com login, cadastro de cliente, dashboard, menu responsivo e páginas iniciais dos módulos.
-- Backend Python inicial para testar conexão e registrar execuções de coleta.
+- Backend Python para descoberta da competência pública do CNPJ e importação seletiva mensal, com execução agendada no GitHub Actions; a primeira importação real ainda precisa ser validada ponta a ponta.
 - Modelo de configuração e instruções de implantação.
 
 ## Ordem obrigatória de implantação
@@ -17,7 +17,7 @@ Projeto inicial para começar o desenvolvimento do aplicativo Flutter (Android, 
 1. Acesse https://supabase.com e crie um projeto.
 2. Guarde a senha do banco em local seguro.
 3. Abra **SQL Editor**.
-4. Execute `supabase/migrations/001_initial_schema.sql` por inteiro.
+4. Em um projeto novo, execute todas as migrations SQL de `supabase/migrations/` em ordem cronológica, uma única vez cada. Não execute somente a migration 001: as políticas, tabelas e views atuais dependem das migrations posteriores.
 5. Confira as tabelas em **Table Editor**.
 6. Em **Authentication > URL Configuration**, configure a URL local e, depois, as URLs de produção.
 7. Em **Project Settings > API**, copie a Project URL e a chave pública `anon`/publishable.
@@ -81,7 +81,7 @@ Teste:
 python -m radar_worker health
 ```
 
-Este kit NÃO inclui coletores de dados imobiliários reais já ativados. O worker inicial testa a conexão e registra execuções. Cada fonte precisa de um conector próprio, com validação de acesso, termos, limites e formato. A coleta automática só estará ativa depois que esses conectores forem implementados e implantados em um agendador na nuvem.
+O conector RFB de dados abertos CNPJ e o workflow semanal estão implementados. A execução mais recente foi observada em andamento e ainda não há confirmação de carga concluída; portanto não considerar a base cadastral importada. As demais fontes continuam em descoberta/revisão de permissão e precisam de conectores próprios, validação de termos, limites e formato antes de ativação.
 
 ## Modelo de perfis
 
