@@ -88,14 +88,16 @@ Deno.serve(async(req:Request)=>{
         const stage=status==="Pronto para morar"?"completed":status==="Em construção"?"under_construction":status==="Breve lançamento"?"pre_launch":"launch";
         const payload={listing_reference:listingId,advertised_status:status,claimed_stage:stage,property_type:propertyType,area_min_m2:area?.[0]??null,area_max_m2:area?.[1]??area?.[0]??null,bedrooms_min:bedrooms?.[0]??null,bedrooms_max:bedrooms?.[1]??bedrooms?.[0]??null,suites_min:suites?.[0]??null,suites_max:suites?.[1]??suites?.[0]??null,bathrooms_min:bathrooms?.[0]??null,bathrooms_max:bathrooms?.[1]??bathrooms?.[0]??null,parking_min:parking?.[0]??null,parking_max:parking?.[1]??parking?.[0]??null,price_status:"sob_consulta",availability:"not_confirmed",source_url:source.base_url,page_hash:hash,observed_at:new Date().toISOString(),raw_card_text:details};
         const {data:sameSource}=await admin.from("discovery_candidates").select("id,raw_claims,proposed_developer,proposed_developer_id").eq("source_id",source.id).ilike("candidate_name",projectName+"%").limit(1).maybeSingle();
-        const {data:crossSource}=sameSource?{data:null}:await admin.from("discovery_candidates").select("proposed_developer,proposed_developer_id").ilike("candidate_name",projectName+"%").not("proposed_developer_id","is",null).limit(1).maybeSingle();
+        const {data:crossSource}=sameSource?.proposed_developer_id?{data:null}:await admin.from("discovery_candidates").select("proposed_developer,proposed_developer_id").ilike("candidate_name",projectName+"%").not("proposed_developer_id","is",null).limit(1).maybeSingle();
+        const matchedDeveloper=sameSource?.proposed_developer??crossSource?.proposed_developer??null;
+        const matchedDeveloperId=sameSource?.proposed_developer_id??crossSource?.proposed_developer_id??null;
         let candidateId:string|null=sameSource?.id??null;
         if(sameSource){
-          const {error:updateCandidateError}=await admin.from("discovery_candidates").update({candidate_name:projectName,claimed_stage:stage,proposed_developer:sameSource.proposed_developer,proposed_developer_id:sameSource.proposed_developer_id,confidence:65,raw_claims:{...(sameSource.raw_claims??{}),...payload,discovery_method:"kenlo_card_parser"}}).eq("id",sameSource.id);
+          const {error:updateCandidateError}=await admin.from("discovery_candidates").update({candidate_name:projectName,claimed_stage:stage,proposed_developer:matchedDeveloper,proposed_developer_id:matchedDeveloperId,confidence:65,raw_claims:{...(sameSource.raw_claims??{}),...payload,discovery_method:"kenlo_card_parser"}}).eq("id",sameSource.id);
           if(updateCandidateError)throw updateCandidateError;
           candidatesSeen++;
         }else{
-          const {data:newCandidate,error:insertCandidateError}=await admin.from("discovery_candidates").insert({municipality_id:municipality.id,source_id:source.id,external_key:"kenlo:"+listingId,candidate_name:projectName,proposed_developer:crossSource?.proposed_developer??null,proposed_developer_id:crossSource?.proposed_developer_id??null,claimed_stage:stage,source_url:source.base_url,review_status:"needs_validation",confidence:65,raw_claims:{...payload,discovery_method:"kenlo_card_parser"}}).select("id").single();
+          const {data:newCandidate,error:insertCandidateError}=await admin.from("discovery_candidates").insert({municipality_id:municipality.id,source_id:source.id,external_key:"kenlo:"+listingId,candidate_name:projectName,proposed_developer:matchedDeveloper,proposed_developer_id:matchedDeveloperId,claimed_stage:stage,source_url:source.base_url,review_status:"needs_validation",confidence:65,raw_claims:{...payload,discovery_method:"kenlo_card_parser"}}).select("id").single();
           if(insertCandidateError)throw insertCandidateError;
           candidateId=newCandidate.id;
           candidatesInserted++;
