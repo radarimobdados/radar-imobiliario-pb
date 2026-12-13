@@ -108,6 +108,7 @@ async function discoverGazetteCandidates(
   documentTitle: string,
   pdfUrl: string,
   documentHash: string,
+  existingCandidates: any[],
 ): Promise<{ inserted: number; updated: number; names: string[] }> {
   let inserted = 0, updated = 0;
   const names: string[] = [];
