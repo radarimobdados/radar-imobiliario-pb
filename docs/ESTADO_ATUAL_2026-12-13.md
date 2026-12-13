@@ -11,7 +11,7 @@
 | Status de obra | 13 em construção, 8 lançamento, 4 concluídos |
 | Status comercial | 8 available, 4 limited, 13 unknown |
 | Identidades de empreendimentos verificadas | 0 |
-| Empreendimentos prontos para corretor | 0 |
+| Empreendimentos prontos para ficha interna de corretor (regra aprovada) | 18 |
 | Empreendimentos publicados ao público | 0 |
 | Desenvolvedores | 56 |
 | CNPJs com verificação registrada | 42 |
@@ -101,9 +101,9 @@ Todos os horários abaixo são locais de Campina Grande, segunda-feira:
 
 ## Auditoria de completude
 
-A view development_data_quality agora calcula 18 critérios por empreendimento, agregando cada domínio separadamente para evitar multiplicação de linhas. Na conferência: média de completude 52,7%, melhor resultado 77,8%, 25 linhas de qualidade, nenhum empreendimento aprovado para corretor e nenhuma identidade marcada como verificada.
+A view development_data_quality calcula 18 critérios por empreendimento, agregando cada domínio separadamente para evitar multiplicação de linhas. Na conferência: média de completude 52,7%, melhor resultado 77,8%, 25 linhas. A regra de prontidão foi separada da pontuação: 18/25 passam no gate interno de corretor; 0/25 passam no gate público. Há 19 identidades com status parcialmente_verificado ou verificado, mas nenhuma está com status estritamente verified.
 
-A nova tentativa de geocodificação oficial foi concluída sem novas coordenadas: 10 empreendimentos examinados, 8 sem coordenadas extraíveis dos mapas oficiais e 2 páginas oficiais retornaram HTTP 410. A rotina não inventou coordenadas; o coletor foi ajustado para marcar páginas retiradas e não repetir esses erros.
+A tentativa de geocodificação oficial concluiu com status success operacional, sem novas coordenadas: 10 empreendimentos examinados, 8 sem coordenadas extraíveis dos mapas oficiais e 2 páginas oficiais retornaram HTTP 410 e foram marcadas source_gone. A rotina não inventou coordenadas. O coletor foi atualizado para reconhecer também padrões Google Maps !2d/!3d e @lat,lon; versão implantada 7. A cobertura permanece 3/25.
 
 ## Bloqueios que impedem a conclusão
 
@@ -124,3 +124,17 @@ A nova tentativa de geocodificação oficial foi concluída sem novas coordenada
 - Completar fotos, plantas, lazer e POIs em 1 km.
 - Atingir prontidão comercial e só então liberar o catálogo público.
 - Construir e testar as áreas de cliente, corretor e administração.
+
+
+## Política de qualidade e publicação aprovada (13/12/2026)
+
+Decisões aprovadas:
+- **Identidade:** status partially_verified é suficiente para ficha interna quando last_verified_at está preenchido; status candidate não passa. Publicação pública exige verified.
+- **Registro legal:** pendência aparece como alerta na ficha interna; publicação pública exige evidência atual de incorporação com confiança >=90, proveniente de site oficial da incorporadora ou documento municipal oficial.
+- **Preço:** não é bloqueio da ficha interna. Preço só pode ser rotulado atual quando observado nos últimos 30 dias, confiança >=85 e fonte primária ou corretor responsável. Histórico permanece acessível e datado.
+- **Disponibilidade:** situação comercial do empreendimento não comprova estoque de unidade. A ficha do empreendimento não é bloqueada por falta de estoque individual; publicação de unidade exige observação available vinculada à unidade, nos últimos 14 dias, confiança >=85 e fonte primária/CRM de vendas configurado.
+- **Localização:** endereço textual identificado é suficiente para ficha interna; coordenadas e POIs são enriquecimento, não bloqueio.
+- **Gate interno do corretor:** identidade interna validada, endereço, construtora vinculada, canal de contato e pelo menos uma tipologia.
+- **Gate público:** public_listing=true, sales_status available/limited, identidade verified, last_verified_at, endereço, contato da construtora e documento oficial de incorporação verificado.
+- **Resultado após migração:** 18/25 fichas internas prontas; 0/25 empreendimentos publicados; 0/119 unidades individualmente publicáveis. Os 7 restantes falham em identidade interna (7), vínculo da construtora (6), contato (6) e tipologia (1), com sobreposição.
+- **Avisos não bloqueantes atuais:** coordenadas (22), POIs em 1 km (22), preço primário recente (20), documento legal verificado (18), disponibilidade primária recente (18), preço observado em 30 dias (15), referência legal informada (15), entrega (14), situação comercial (13), observação de disponibilidade em 14 dias (11), mídia (11), bairro (9) e amenidades (7).
