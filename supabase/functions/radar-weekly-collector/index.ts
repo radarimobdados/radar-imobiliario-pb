@@ -139,15 +139,15 @@ Deno.serve(async (req: Request) => {
     for(const endpoint of overpassEndpoints){
       try{
         const response=await fetch(endpoint.url,{method:"POST",headers:{"Content-Type":endpoint.form?"application/x-www-form-urlencoded":"text/plain;charset=UTF-8","User-Agent":"RadarImobiliarioPB/1.0 (municipal POI enrichment)"},body:endpoint.form?new URLSearchParams({data:query}):query,signal:AbortSignal.timeout(35000)});
-        if(!response.ok){endpointDiagnostics.push(\`\${endpoint.url}: HTTP \${response.status}\`);continue;}
+        if(!response.ok){endpointDiagnostics.push(endpoint.url + ": HTTP " + response.status);continue;}
         const body=await response.text(); let candidate:any;
         try{candidate=JSON.parse(body);}catch{candidate={elements:parseOverpassXml(body),remark:body.match(/<remark>([\s\S]*?)<\/remark>/i)?.[1]??null};}
         const found=Array.isArray(candidate.elements)?candidate.elements:[];
         if(found.length){payload=candidate;break;}
-        endpointDiagnostics.push(\`\${endpoint.url}: zero elements \${candidate.remark??body.slice(0,120)}\`);
-      }catch(err){endpointDiagnostics.push(\`\${endpoint.url}: \${String(err)}\`);}
+        endpointDiagnostics.push(endpoint.url + ": zero elements " + (candidate.remark??body.slice(0,120)));
+      }catch(err){endpointDiagnostics.push(endpoint.url + ": " + String(err));}
     }
-    if(!payload) throw new Error(\`Nenhum servidor Overpass retornou elementos. \${endpointDiagnostics.join(" | ")}\`);
+    if(!payload) throw new Error("Nenhum servidor Overpass retornou elementos. " + endpointDiagnostics.join(" | "));
     const elements=Array.isArray(payload.elements)?payload.elements:[];
     const {data:categories,error:catError}=await admin.from("poi_categories").select("id,category,subcategory");
     if(catError) throw catError;
