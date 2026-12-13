@@ -3,7 +3,7 @@
 **Data da auditoria:** 1113/12/2026  
 **Município:** Campina Grande/PB (IBGE 2504009), único município operacional.
 
-## Números confirmados no Supabase
+## Snapshot histórico da base inicial (antes do fluxo candidate-first)
 
 | Indicador | Valor |
 |---|---:|
@@ -141,13 +141,13 @@ Todos os horários abaixo são locais de Campina Grande, segunda-feira:
 
 ## Auditoria de completude — consulta atual
 
-A view development_broker_readiness retorna 83 empreendimentos:
-- 77/130 passam no gate interno do corretor.
-- 6 não passam: a pendência é identidade validada e/ou bairro, conforme a regra mínima vigente.
-- 16/83 têm alguma observação de preço; 67 devem exibir “Preço não informado”. Quando há preço, a interface mostra valor, data e fonte, sem chamar preço antigo de atual.
-- 3/83 possuem coordenadas exatas; 276 associações de POIs em até 1 km estão concentradas nesses projetos.
-- 0/83 estão publicados no catálogo público; a view public_development_catalog retorna zero linhas.
-- O status de etapa ainda é desconhecido em 54/83 e a situação comercial é desconhecida em 71/83. Não converter ausência de evidência em “em construção”, “disponível” ou “vendido”.
+A view development_broker_readiness retorna 136 empreendimentos:
+- 130/136 passam no gate interno do corretor.
+- 6 não passam: um candidato sem identidade validada e cinco registros sem validação e/ou bairro (incluindo duas duplicatas arquivadas).
+- 16/136 têm alguma observação de preço; 120 devem exibir “Preço não informado”. Quando há preço, a interface mostra valor, data e fonte, sem chamar preço antigo de atual.
+- 3/136 possuem coordenadas exatas; 276 associações de POIs em até 1 km estão concentradas nesses projetos.
+- 0/136 estão publicados no catálogo público; a view public_development_catalog retorna zero linhas.
+- O status de etapa ainda é desconhecido em 107/136 e a situação comercial é desconhecida em 124/136. Não converter ausência de evidência em “em construção”, “disponível” ou “vendido”.
 
 A tentativa de geocodificação oficial continua sem novas coordenadas: 3/136 projetos georreferenciados. Nominatim retornou HTTP 403 e Photon teve conexão recusada; ambos permanecem desabilitados. O coletor não inventa coordenadas.
 
@@ -155,7 +155,7 @@ A tentativa de geocodificação oficial continua sem novas coordenadas: 3/136 pr
 
 1. **Geolocalização e POIs:** 3/136 projetos têm coordenadas exatas; 2.135 POIs cadastrados e 276 associações até 1 km. A cobertura não é completa. A coleta Overpass permanece desabilitada após bloqueio do endpoint.
 2. **Estoque:** 36 observações de disponibilidade existem no histórico, mas disponibilidade por empreendimento não comprova estoque de unidade. Não há liberação pública de unidade sem observação individual recente e confiável.
-3. **Preços:** 153 observações de preço no banco; apenas 16 dos 83 empreendimentos têm alguma observação. Exibir “Preço não informado” nos demais.
+3. **Preços:** 153 observações de preço no banco; apenas 16 dos 136 empreendimentos têm alguma observação. Exibir “Preço não informado” nos demais.
 4. **Documentação legal:** nem todos os projetos têm registro de incorporação confirmado. CNPJ ativo, licença ambiental ou anúncio não substituem certidão/registro de incorporação.
 5. **Aplicação:** o repositório ainda não contém frontend funcional. app/web permanece apenas bootstrap; não há telas, autenticação ou pipeline de build.
 6. **Acesso do app:** as views internas de corretor continuam restritas a service_role. Não expor service_role no navegador; antes de abrir o app, criar RPCs/views autorizadas por papel e políticas RLS. O catálogo público permanece vazio e separado.
@@ -184,10 +184,10 @@ A tentativa de geocodificação oficial continua sem novas coordenadas: 3/136 pr
 ## Regra operacional simplificada — ajuste aprovado em 13/12/2026
 
 A ficha interna de empreendimento para o corretor tem somente dois requisitos mínimos:
-1. Identidade `partially_verified` ou `verified`, com `last_verified_at` preenchido.
-2. Bairro conhecido (`neighborhood`).
+1. Identidade partially_verified ou verified, com last_verified_at preenchido.
+2. Bairro conhecido (neighborhood).
 
-Endereço completo, construtora/contato, tipologia, mídia, registro legal, amenidades, POIs, coordenadas exatas, preço recente e data de entrega não bloqueiam a ficha e não são alertas impeditivos. Quando ausentes, o aplicativo deve exibir **“Não informado”**, sem inventar dados.
+Endereço completo, construtora/contato, tipologia, mídia, registro legal, amenidades, POIs, coordenadas exatas, preço recente e data de entrega não bloqueiam a ficha e não são alertas impeditivos. Quando ausentes, o aplicativo deve exibir “Não informado”, sem inventar dados.
 
 O preço exibido é sempre a observação mais recente disponível, sem corte de 30 dias e sem exigir fonte primária para aparecer. A interface deve exibir valor, data da observação e fonte; a idade do preço não deve ser escondida nem tratada como confirmação de preço vigente. Ausência de mídia, data de entrega ou coordenadas exatas não deve gerar alerta de bloqueio ou impedir a ficha. O histórico de preços é preservado.
 
@@ -195,11 +195,11 @@ Coordenadas aproximadas podem ser usadas futuramente quando houver uma referênc
 
 Disponibilidade continua separada por unidade: ausência de estoque individual não bloqueia a ficha do empreendimento e jamais deve ser convertida em “disponível”. O gate público e a verificação legal pública permanecem separados do gate interno do corretor.
 
-Teste após o ajuste:
-- 25 empreendimentos avaliados.
-- 16 passam no gate interno (identidade parcial/plena validada + bairro).
-- 9 não passam: 7 ainda não têm identidade interna validada e 2 não têm bairro informado.
-- 12 das 16 fichas liberadas têm preço observado; 4 devem mostrar “Preço não informado”. Na base completa, 13/25 têm alguma observação de preço, sem corte de idade.
+Teste de auditoria atual:
+- 136 empreendimentos avaliados.
+- 130 passam no gate interno (identidade parcial/plena validada + bairro).
+- 6 não passam por identidade não validada e/ou bairro ausente.
+- 16 das 136 fichas têm preço observado; 120 devem mostrar “Preço não informado”.
 - A view expõe o preço mais recente com data, tipo, moeda, confiança, URL e nome da fonte.
 
 
