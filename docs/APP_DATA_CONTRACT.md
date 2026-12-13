@@ -148,7 +148,7 @@ Há 16 cron jobs ativos e 18 definições de agenda, sendo 16 habilitadas e 2 de
 - Não expor service_role key no cliente.
 - Usar somente a chave publishable/anon no frontend, com RLS e políticas testadas.
 - Clientes leem exclusivamente public_development_catalog.
-- Corretores e administradores usam superfícies internas após autenticação e autorização de papel.
+- Corretores e administradores deverão usar superfícies internas após autenticação e autorização de papel. No estado atual, development_broker_readiness e development_unit_publication_readiness têm leitura restrita a service_role; não conceder acesso direto a authenticated até implementar e testar políticas específicas por papel.
 - Nunca expor candidatos, evidências internas ou contatos privados no catálogo público.
 - Preservar histórico e não apagar observações antigas quando preço ou estoque mudar.
 
@@ -164,3 +164,12 @@ Há 16 cron jobs ativos e 18 definições de agenda, sendo 16 habilitadas e 2 de
 - Catálogo público exige identidade plenamente verificada, status comercial available/limited, endereço, contato e registro de incorporação oficialmente verificado (confiança >=90).
 - View adicional `development_unit_publication_readiness` exige disponibilidade individual `available` nos últimos 14 dias, confiança >=85 e fonte primária/CRM autorizado.
 - Teste pós-migração: 18/25 fichas internas prontas; 0/25 publicáveis; 0/119 unidades com estoque individual confirmado nos critérios.
+
+
+## 11. Auditoria operacional complementar
+
+- As 25 tabelas públicas seguem com RLS habilitado (25/25).
+- `development_broker_readiness` e `development_unit_publication_readiness` têm leitura restrita a `service_role`; a view `public_development_catalog` tem SELECT para `anon` e `authenticated`, mas retorna somente registros aprovados pelo gate público.
+- A view de prontidão individual encontrou 119 unidades; 3 têm alguma observação vinculada à unidade e 0 passam no gate de disponibilidade atual. As outras observações de disponibilidade existentes são de empreendimento/tipologia, não prova de estoque por unidade.
+- A automação semanal foi reconciliada por horário: 16/16 agendas habilitadas possuem cron ativo no horário equivalente em UTC (Fortaleza +3h). Existem 18 linhas de agenda (16 ativas, 2 desativadas) e 16 cron jobs ativos; duas agendas compartilham a janela das 08:00, por isso a junção por horário produz múltiplos vínculos.
+- A rotina de POI está suspensa, não excluída: a execução anterior coletou 2.135 pontos dentro do polígono municipal do IBGE. A última tentativa posterior não foi bem-sucedida por bloqueio do provedor principal e respostas inválidas dos endpoints alternativos.
