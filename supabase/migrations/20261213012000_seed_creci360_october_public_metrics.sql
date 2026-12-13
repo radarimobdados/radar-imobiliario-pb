@@ -7,7 +7,7 @@ with vals(code,municipality_id,value,metadata) as (
  ('CRECI360_TOTAL_UNITS',null::uuid,8982::numeric,'{"geography":"João Pessoa + Cabedelo","period":"2026-10","scope":"units_in_creci360_database_not_available_stock"}'::jsonb),
  ('CRECI360_LAUNCHES',null::uuid,367::numeric,'{"geography":"João Pessoa + Cabedelo","period":"2026-10","scope":"monthly_launches_report_summary","geography_assignment":"aggregate_only_due_report_layout"}'::jsonb),
  ('CRECI360_SALES',null::uuid,346::numeric,'{"geography":"João Pessoa + Cabedelo","period":"2026-10","scope":"monthly_sales_report_summary"}'::jsonb),
- ('CRECI360_SALES','31440c3f-143d-4c5a-8be5-3f2bd979cdae'::uuid,282::numeric,'{"municipality":"João Pessoa","period":"2026-10","scope":"units_sold_in_month"}'::jsonb),
+ ('CRECI360_SALES',(select id from public.municipalities where ibge_code='2507507'),282::numeric,'{"municipality":"João Pessoa","period":"2026-10","scope":"units_sold_in_month"}'::jsonb),
  ('CRECI360_VGV','31440c3f-143d-4c5a-8be5-3f2bd979cdae'::uuid,199310000::numeric,'{"municipality":"João Pessoa","period":"2026-10","scope":"global_sales_value","currency":"BRL"}'::jsonb),
  ('CRECI360_VGL',null::uuid,310080000::numeric,'{"geography":"João Pessoa + Cabedelo","period":"2026-10","scope":"global_launch_value_monthly","geography_assignment":"aggregate_only_due_report_layout","currency":"BRL"}'::jsonb)
 )
