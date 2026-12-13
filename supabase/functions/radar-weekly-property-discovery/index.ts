@@ -35,7 +35,10 @@ Deno.serve(async(req:Request)=>{
   for(const source of (sources??[])){
    if(source.last_success_at&&Date.now()-new Date(source.last_success_at).getTime()<24*3600000){results.push({source:source.name,skipped:"weekly cooldown"});continue;}
    if(source.last_attempt_at&&Date.now()-new Date(source.last_attempt_at).getTime()<12*3600000){results.push({source:source.name,skipped:"attempt cooldown"});continue;}
-   await admin.from("data_sources").update({last_attempt_at:now}).eq("id",source.id);
+   const attemptCutoff=new Date(Date.now()-12*3600000).toISOString();
+   const {data:claimedSource,error:claimError}=await admin.from("data_sources").update({last_attempt_at:now}).eq("id",source.id).or("last_attempt_at.is.null,last_attempt_at.lt."+attemptCutoff).select("id").maybeSingle();
+   if(claimError)throw claimError;
+   if(!claimedSource){results.push({source:source.name,skipped:"another collection run claimed this source"});continue;}
    const {data:run,error:runError}=await admin.from("collection_runs").insert({source_id:source.id,status:"running",started_at:now}).select("id").single();
    if(runError){results.push({source:source.name,error:String(runError)});continue;}
    try{
@@ -114,32 +117,14 @@ Deno.serve(async(req:Request)=>{
           const statusLower=status.toLowerCase();
           const stage=statusLower.includes("pronto")||statusLower.includes("conclu")||statusLower.includes("entrega imediata")?"completed":statusLower.includes("constru")||statusLower.includes("obras")?"under_construction":statusLower.includes("futuro")||statusLower.includes("breve")||statusLower.includes("pré")||statusLower.includes("na planta")?"pre_launch":statusLower==="lançamento"?"launch":null;
           const payload={listing_reference:listingId,advertised_status:status,claimed_stage:stage,property_type:propertyType,area_min_m2:area?.[0]??null,area_max_m2:area?.[1]??area?.[0]??null,bedrooms_min:bedrooms?.[0]??null,bedrooms_max:bedrooms?.[1]??bedrooms?.[0]??null,suites_min:suites?.[0]??null,suites_max:suites?.[1]??suites?.[0]??null,bathrooms_min:bathrooms?.[0]??null,bathrooms_max:bathrooms?.[1]??bathrooms?.[0]??null,parking_min:parking?.[0]??null,parking_max:parking?.[1]??parking?.[0]??null,price_min_brl:priceMin,price_status:priceMin?"starting_from":"sob_consulta",availability:"not_confirmed",source_url:page.url,page_number:page.page,page_hash:page.hash,total_listings:totalListings,observed_at:new Date().toISOString(),raw_card_text:cardText.slice(0,3000)};
-          const {data:byExternal}=await admin.from("discovery_candidates").select("id,raw_claims,proposed_developer,proposed_developer_id,claimed_stage").eq("source_id",source.id).eq("external_key","kenlo:"+listingId).maybeSingle();
-          const {data:sameSource}=byExternal??await admin.from("discovery_candidates").select("id,raw_claims,proposed_developer,proposed_developer_id,claimed_stage").eq("source_id",source.id).ilike("candidate_name",projectName+"%").limit(1).maybeSingle();
-          const {data:crossSource}=sameSource?.proposed_developer_id?{data:null}:await admin.from("discovery_candidates").select("proposed_developer,proposed_developer_id").ilike("candidate_name",projectName+"%").not("proposed_developer_id","is",null).limit(1).maybeSingle();
-          const matchedDeveloper=sameSource?.proposed_developer??crossSource?.proposed_developer??null;
-          const matchedDeveloperId=sameSource?.proposed_developer_id??crossSource?.proposed_developer_id??null;
-          const previousCards=Array.isArray(sameSource?.raw_claims?.listing_cards)?sameSource.raw_claims.listing_cards:[];
-          const previousRefs=Array.isArray(sameSource?.raw_claims?.listing_references)?sameSource.raw_claims.listing_references:[];
-          const mergedClaims={...(sameSource?.raw_claims??{}),...payload,listing_references:[...new Set([...previousRefs,listingId])],listing_cards:[...previousCards.filter((x:any)=>x.listing_reference!==listingId),payload],discovery_method:"kenlo_paginated_card_parser"};
-          let candidateId:string|null=sameSource?.id??null;
-          if(sameSource){
-            const {error:updateCandidateError}=await admin.from("discovery_candidates").update({candidate_name:projectName,claimed_stage:stage??sameSource.claimed_stage,proposed_developer:matchedDeveloper,proposed_developer_id:matchedDeveloperId,confidence:65,raw_claims:mergedClaims}).eq("id",sameSource.id);
-            if(updateCandidateError)throw updateCandidateError;
-            candidatesSeen++;
-          }else{
-            const {data:newCandidate,error:insertCandidateError}=await admin.from("discovery_candidates").insert({municipality_id:municipality.id,source_id:source.id,external_key:"kenlo:"+listingId,candidate_name:projectName,proposed_developer:matchedDeveloper,proposed_developer_id:matchedDeveloperId,claimed_stage:stage,source_url:page.url,review_status:"needs_validation",confidence:65,raw_claims:{...payload,listing_references:[listingId],listing_cards:[payload],discovery_method:"kenlo_paginated_card_parser"}}).select("id").single();
-            if(insertCandidateError)throw insertCandidateError;
-            candidateId=newCandidate.id;
-            candidatesInserted++;
-          }
-          if(!candidateId)continue;
-          const externalId="kenlo:"+listingId;
           const recordPayload={candidate_name:projectName,...payload};
           const recordHash=await sha256(JSON.stringify(recordPayload));
-          const {data:priorRecord}=await admin.from("source_records").select("id").eq("source_id",source.id).eq("external_id",externalId).maybeSingle();
-          if(priorRecord)await admin.from("source_records").update({candidate_id:candidateId,entity_type:"development_candidate",source_url:page.url,payload:recordPayload,payload_hash:recordHash,last_seen_at:new Date().toISOString(),last_changed_at:new Date().toISOString()}).eq("id",priorRecord.id);
-          else await admin.from("source_records").insert({source_id:source.id,external_id:externalId,entity_type:"development_candidate",candidate_id:candidateId,source_url:page.url,payload:recordPayload,payload_hash:recordHash,first_seen_at:new Date().toISOString(),last_seen_at:new Date().toISOString(),last_changed_at:new Date().toISOString()});
+          const {data:upsertResult,error:upsertError}=await admin.rpc("radar_upsert_kenlo_candidate",{
+            p_source_id:source.id,p_municipality_id:municipality.id,p_listing_id:listingId,p_candidate_name:projectName,
+            p_claimed_stage:stage,p_confidence:65,p_source_url:page.url,p_payload:payload,p_payload_hash:recordHash
+          });
+          if(upsertError)throw upsertError;
+          if(upsertResult?.inserted)candidatesInserted++;else candidatesSeen++;
           kenloCardsProcessed++;
         }
       }
