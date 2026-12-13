@@ -1,0 +1,37 @@
+name: Flutter web validation
+
+on:
+  push:
+    branches: [main, feature/campina-grande-only]
+    paths:
+      - "app/**"
+      - ".github/workflows/flutter-web-check.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/flutter-web-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Dependencies
+        working-directory: app
+        run: flutter pub get
+      - name: Analyze
+        working-directory: app
+        run: flutter analyze
+      - name: Tests
+        working-directory: app
+        run: flutter test
+      - name: Web build
+        working-directory: app
+        run: flutter build web --release
