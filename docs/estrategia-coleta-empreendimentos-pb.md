@@ -26,6 +26,8 @@ O workflow nacional da Receita Federal deixou de ser semanal e passou a ser acio
 | Paraíba | SUDEMA | https://sudema.pb.gov.br/informacoes-ao-cidadao-1 | Licenciamento ambiental de projetos/obras quando aplicável | Dados e filtros municipais ainda a validar |
 | Paraíba | Dados Abertos PB | https://dados.pb.gov.br/ | Conjuntos de dados estaduais | Catálogo atual não mostra dataset específico de alvarás/obras |
 
+| Nacional | MMA / PNLA | https://pnla.mma.gov.br/ e https://pnla2.mma.gov.br/pnla/pesquisa-licenciamentos/ | Consulta pública de processos licenciados/em licenciamento, tipo de licença, órgão e situação | Serviço oficial sem cadastro; pesquisa usa iframe JavaScript/Vaadin; cobertura PB e API de dados ainda não verificadas; fonte cadastrada, porém inativa |
+
 ## Estratégia de coleta por camadas
 1. Descoberta: portais municipais, diários oficiais, licenças/alvarás públicos, licenciamento ambiental, registros públicos e páginas oficiais de incorporadoras.
 2. Extração de candidato: nome do projeto, endereço da obra/terreno, município/bairro, tipo, protocolo/licença, responsável, datas, URL e trecho de evidência.
@@ -70,3 +72,7 @@ Não marcar como accessible ou active só porque a página inicial abre. Exigir 
 
 ### Implicação operacional
 Nenhuma dessas duas fontes está apta a entrar em rotina semanal neste momento. A fonte só poderá mudar para ativa depois de teste repetível de endpoint público, validação de termos/licença, extração de registros reais, evidência rastreável, tratamento de paginação/limites, deduplicação e execução monitorada.
+
+
+### PNLA — nova fonte nacional candidata (12/12/2026)
+O serviço federal informa que a consulta pública do PNLA pode ser feita por qualquer pessoa sem cadastro e reúne dados básicos de empreendimentos licenciados ou em licenciamento. O portal informa integração em tempo real com o sistema federal e sistemas de 26 unidades da Federação. Isso não comprova que a Paraíba esteja entre as integrações operacionais nem que todos os registros relevantes estejam disponíveis. A pesquisa carrega em iframe uma aplicação Vaadin/JavaScript; a leitura automatizada da página externa não expôs um endpoint documentado. A fonte foi cadastrada no Supabase como `PNLA_MMA_LICENCIAMENTO`, mas permanece inativa e o conector `PNLA_MMA_DISCOVERY` permanece `planned`, sem cron. Próxima validação técnica: verificar filtros/resultado para Paraíba pela interface pública, identificar documentação oficial de integração e testar se os registros retornados incluem município, endereço, empreendedor, tipo/situação da licença e URL do processo. Não contornar controles nem tratar licença ambiental isolada como confirmação de empreendimento ou disponibilidade comercial.
