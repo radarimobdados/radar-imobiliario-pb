@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../dashboard/dashboard_screen.dart';
+import '../catalog/catalog_screen.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -52,7 +53,13 @@ class _AppShellState extends State<AppShell> {
           backgroundColor: const Color(0xFF0D1728),
           destinations: _items.map((e) => NavigationRailDestination(icon: Icon(e.$1), label: Text(e.$2))).toList(),
         ),
-        Expanded(child: _selected == 0 ? const DashboardScreen() : _ModulePlaceholder(title: _items[_selected].$2)),
+        Expanded(
+          child: _selected == 0
+              ? const DashboardScreen()
+              : _selected == 1
+                  ? const CatalogScreen()
+                  : _ModulePlaceholder(title: _items[_selected].$2),
+        ),
       ]),
       bottomNavigationBar: wide ? null : NavigationBar(
         selectedIndex: _selected.clamp(0, 3),
