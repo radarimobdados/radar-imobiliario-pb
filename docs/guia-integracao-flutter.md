@@ -143,3 +143,10 @@ A ausência de snapshots ou ofertas significa ausência de dado confirmado, não
 ### Fontes de indicadores catalogadas
 
 Os indicadores possuem fonte vinculada no catálogo: BCB/SGS série 432 (Meta Selic), FGV IBRE (INCC-M), Sinduscon-PB (CUB-PB), IBGE/SIDRA (IPCA), ABECIP (SBPE) e Fipe/FipeZAP (preços anunciados). Todas as seis fontes foram cadastradas inativas até validação dos conectores. O INCC-M é nacional com abrangência divulgada de sete capitais; FipeZAP depende da cobertura por cidade; SBPE é contexto nacional. Não usar esses indicadores como proxy local para os cinco municípios.
+
+
+### Matriz de cobertura por município
+
+- `source_municipality_coverage` liga cada fonte a um dos cinco municípios, finalidade de uso, evidência e estado de cobertura.
+- `app_source_coverage_summary` apresenta itens mapeados, acessos confirmados, cobertura parcial, bloqueios e fontes não aplicáveis por município.
+- O estado `mapped` significa que a fonte foi associada à cidade e finalidade; não significa que o endpoint foi testado, que a permissão foi aprovada ou que existem dados coletados. Somente `accessible` deve ser usado como acesso técnico confirmado, e execução bem-sucedida precisa ser confirmada em `collection_runs`.
