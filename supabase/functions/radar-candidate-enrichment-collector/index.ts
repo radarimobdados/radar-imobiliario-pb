@@ -189,6 +189,7 @@ Deno.serve(async(req:Request)=>{
     const candidateUnits=Number(raw.units??raw.claimed_units??raw.total_units)||null;
     const isCommercial=/mall|shopping|centro comercial|galeria comercial|salas comerciais|lojas comerciais/i.test(c.candidate_name)||raw.property_type_hint==="commercial";
     const isMixed=/uso misto|mixed use|residencial e comercial/i.test(c.candidate_name)||raw.property_type_hint==="mixed";
+    const hasNeighborhoodConflict=Array.isArray(raw.neighborhood_conflict)&&raw.neighborhood_conflict.length>1;
     const candidateNeighborhood=neighborhoodFrom(c.claimed_address);
     const branchIdentityOk=source?.source_type!=="business_directory"||(Number(cnpj?.slice(8,12))>1||/FILIAL/i.test(String(reg?.descricao_identificador_matriz_filial??"")));
     const directProjectAddressOk=source?.source_type==="business_directory"?branchIdentityOk:!!c.claimed_address;
