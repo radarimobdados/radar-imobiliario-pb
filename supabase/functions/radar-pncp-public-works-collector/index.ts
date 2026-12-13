@@ -4,7 +4,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const headers = { "content-type": "application/json", "connection": "keep-alive" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
 const terms = /(obra|constru[cç][aã]o|engenharia|edifica[cç][aã]o|pr[eé]dio|residencial|habitacional|habita[cç][aã]o|urbaniza[cç][aã]o|pavimenta[cç][aã]o|drenagem|saneamento|loteamento|condom[ií]nio|reforma|amplia[cç][aã]o|infraestrutura|ponte|creche|escola|unidade de sa[uú]de)/i;
-const modalities = [4, 6, 8];
+const modalities = [8];
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -46,7 +46,7 @@ Deno.serve(async (req: Request) => {
     const failures: string[] = [];
     try {
       for (const modality of modalities) {
-        for (let page = 1; page <= 5; page++) {
+        for (let page = 1; page <= 3; page++) {
           const qs = new URLSearchParams({
             dataInicial, dataFinal, codigoModalidadeContratacao: String(modality),
             uf: "PB", codigoMunicipioIbge: ibge, pagina: String(page), tamanhoPagina: "10"
