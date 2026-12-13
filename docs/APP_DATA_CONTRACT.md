@@ -88,20 +88,20 @@ O catálogo público exige public_listing=true, sales_status available/limited, 
 |---|---:|
 | Municípios operacionais | 1 — Campina Grande |
 | Empreendimentos canônicos | 89 |
-| Prontos para ficha interna do corretor | 83 |
+| Prontos para ficha interna do corretor | 102 |
 | Publicados no catálogo público | 0 |
-| Desenvolvedores | 109 |
-| CNPJs com verificação registrada | 96 |
-| Fontes cadastradas / habilitadas | 105 / 96 |
-| Candidatos de descoberta | 853 |
-| Candidatos com enriquecimento executado | 136 |
-| Candidatos vinculados a empreendimento canônico | 167 |
-| Matches confirmados | 169 |
-| Registros de fonte | 724 |
-| Evidências | 2.843 |
-| Execuções de coleta | 229 |
+| Desenvolvedores | 131 |
+| CNPJs com verificação registrada | 118 |
+| Fontes cadastradas / habilitadas | 107 / 96 |
+| Candidatos de descoberta | 892 |
+| Candidatos com enriquecimento executado | 172 |
+| Candidatos vinculados a empreendimento canônico | 200 |
+| Matches confirmados | 202 |
+| Registros de fonte | 760 |
+| Evidências | 3.029 |
+| Execuções de coleta | 232 |
 | Tipologias | 218 |
-| Unidades individuais | 17 |
+| Unidades individuais | 119 |
 | Observações de preço | 153 |
 | Observações de disponibilidade | 36 |
 | Associações de lazer/amenidades | 433 |
@@ -164,7 +164,7 @@ Há 17 cron jobs ativos e 19 definições de agenda, sendo 17 habilitadas e 2 de
 - Estoque é separado por unidade. Status geral do empreendimento não preenche nem comprova estoque individual.
 - Publicação pública continua exigindo identidade verified, publicação autorizada, status comercial available/limited, endereço, contato e registro de incorporação oficialmente verificado (confiança >=90).
 - development_unit_publication_readiness exige disponibilidade individual available nos últimos 14 dias, confiança >=85 e fonte primária/CRM autorizado.
-- Estado atual: 97 empreendimentos; 91 passam no gate interno; 0 publicados no catálogo público; 0/119 unidades passam no gate de disponibilidade individual.
+- Estado atual: 97 empreendimentos; 102 passam no gate interno; 0 publicados no catálogo público; 0/119 unidades passam no gate de disponibilidade individual.
 
 ## 11. Auditoria operacional complementar
 
