@@ -96,10 +96,20 @@ Deno.serve(async (req: Request) => {
     const {error:boundarySaveError}=await admin.from("municipality_boundaries").upsert(boundaryRecord,{onConflict:"municipality_id"});
     if(boundarySaveError) throw boundarySaveError;
     const query=makeOverpassQuery(bounds);
-    const overpass=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","User-Agent":"RadarImobiliarioPB/1.0 (municipal POI enrichment)"},body:new URLSearchParams({data:query}),signal:AbortSignal.timeout(120000)});
-    if(!overpass.ok) throw new Error(`Overpass HTTP ${overpass.status}`);
-    const payload=await overpass.json(); const elements=Array.isArray(payload.elements)?payload.elements:[];
-    if(!elements.length) throw new Error(`Overpass retornou zero elementos. Detalhe: ${payload.remark??"sem observação"}`);
+    let payload:any=null; const endpointDiagnostics:string[]=[];
+    const overpassEndpoints=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
+    for(const endpoint of overpassEndpoints){
+      try{
+        const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","User-Agent":"RadarImobiliarioPB/1.0 (municipal POI enrichment)"},body:new URLSearchParams({data:query}),signal:AbortSignal.timeout(35000)});
+        if(!response.ok){endpointDiagnostics.push(`${endpoint}: HTTP ${response.status}`);continue;}
+        const candidate=await response.json();
+        const found=Array.isArray(candidate.elements)?candidate.elements:[];
+        if(found.length){payload=candidate;break;}
+        endpointDiagnostics.push(`${endpoint}: zero elements ${candidate.remark??""}`);
+      }catch(err){endpointDiagnostics.push(`${endpoint}: ${String(err)}`);}
+    }
+    if(!payload) throw new Error(`Nenhum servidor Overpass retornou elementos. ${endpointDiagnostics.join(" | ")}`);
+    const elements=Array.isArray(payload.elements)?payload.elements:[];
     const {data:categories,error:catError}=await admin.from("poi_categories").select("id,category,subcategory");
     if(catError) throw catError;
     const categoryMap=new Map((categories??[]).map((c:any)=>[`${c.category}|${c.subcategory}`,c.id]));
