@@ -1,78 +1,70 @@
-# Estratégia definitiva de coleta — Radar Imobiliário PB
+# Estratégia de coleta — Campina Grande/PB
 
-## Objetivo do produto
-Descobrir e acompanhar empreendimentos imobiliários novos na Paraíba: planejados/anunciados, licenciados, em construção, próximos da conclusão e entregues. O endereço da obra é o dado central. Endereço cadastral de construtora não é localização de empreendimento.
+**Atualizada em 13/12/2026**  
+**Escopo territorial único:** Campina Grande, Paraíba, IBGE 2504009.
 
-## Regra de escopo
-- Estado: Paraíba (PB).
-- Municípios inicialmente monitorados: João Pessoa (2507507), Campina Grande (2504009), Santa Rita (2513703), Bayeux (2501807) e Patos (2510808).
-- Incluir somente imóvel novo/empreendimento novo e estoque novo associado.
-- Excluir revenda de usado e locação.
-- Não transformar alvará, licença ambiental, notícia ou CNPJ isolado em empreendimento confirmado.
-- Cada afirmação deve guardar fonte, URL, data de coleta, trecho/documento de evidência e nível de confiança.
-- CNPJ é enriquecimento opcional para identificar responsável, não fonte primária de descoberta.
+## Objetivo
 
-## Mudança de arquitetura
-O workflow nacional da Receita Federal deixou de ser semanal e passou a ser acionado manualmente em .github/workflows/radar-weekly-source-refresh.yml. A Receita pode ser consultada pontualmente para validar dados empresariais de um responsável já encontrado. Não deve baixar a base nacional como rotina de descoberta de obras.
+Descobrir e manter atualizada a base de empreendimentos novos e imóveis novos destinados à venda em Campina Grande. Não coletar municípios vizinhos como área operacional e não incluir revenda de imóveis usados ou aluguel.
 
-## Fontes oficiais já identificadas (ainda não equivalem a integração automatizada validada)
-| Município/abrangência | Fonte | Evidência pública conhecida | O que pode fornecer | Situação |
-|---|---|---|---|---|
-| João Pessoa | Aprova Digital / SEPLAN | https://joaopessoa-app.aprova.com.br/ | Catálogo de serviços de alvará, canteiro de obras, habite-se e processos de licenciamento | Portal identificado; consulta automatizada a processos/dados ainda não comprovada |
-| Campina Grande | Carta de Serviços / SECOB / 1Doc | https://campinagrande.pb.gov.br/servicos/ e https://campinagrande.1doc.com.br/ | Licença de construção, projetos multifamiliares, atualização de projeto e Habite-se | Serviços identificados; consulta automatizada a processos/dados ainda não comprovada |
-| Santa Rita | 1Doc / urbanismo | https://santarita.1doc.com.br/ | Possíveis certidões e alvarás | Acesso público e dados pesquisáveis ainda a validar |
-| Bayeux | Transparência / Habite-se | https://transparencia.bayeux.pb.gov.br/ | Possíveis registros de conclusão/licenças | Endpoint e conjunto de dados ainda a validar |
-| Patos | Diário Oficial / portal municipal | https://patos.pb.gov.br/servicos/diario-oficial | Publicações oficiais, atos e licenças eventualmente divulgados | Busca e formato de dados ainda a validar |
-| Paraíba | SUDEMA | https://sudema.pb.gov.br/informacoes-ao-cidadao-1 | Licenciamento ambiental de projetos/obras quando aplicável | Dados e filtros municipais ainda a validar |
-| Paraíba | Dados Abertos PB | https://dados.pb.gov.br/ | Conjuntos de dados estaduais | Catálogo atual não mostra dataset específico de alvarás/obras |
+## Fontes prioritárias
 
-| Nacional | MMA / PNLA | https://pnla.mma.gov.br/ e https://pnla2.mma.gov.br/pnla/pesquisa-licenciamentos/ | Consulta pública de processos licenciados/em licenciamento, tipo de licença, órgão e situação | Serviço oficial sem cadastro; pesquisa usa iframe JavaScript/Vaadin; cobertura PB e API de dados ainda não verificadas; fonte cadastrada, porém inativa |
+1. Sites oficiais de incorporadoras e construtoras.
+2. CRMs comerciais e catálogos de vendas publicados por incorporadoras.
+3. Documentos municipais: Semanário Oficial, licenças, alvarás, habite-se e atos urbanísticos.
+4. CEHAP e documentos públicos de habitação, quando relevantes para identificar projetos e situação jurídica.
+5. Portais de anúncios e feeds imobiliários como descoberta secundária.
+6. Corretores e imobiliárias locais como evidência secundária de preço e oferta.
+7. CNPJ e cadastros públicos para validar entidades e relações societárias.
+8. Mapas oficiais, geocodificação e bases geoespaciais para endereço e POIs.
 
-## Estratégia de coleta por camadas
-1. Descoberta: portais municipais, diários oficiais, licenças/alvarás públicos, licenciamento ambiental, registros públicos e páginas oficiais de incorporadoras.
-2. Extração de candidato: nome do projeto, endereço da obra/terreno, município/bairro, tipo, protocolo/licença, responsável, datas, URL e trecho de evidência.
-3. Resolução: deduplicar por protocolo/documento, endereço/geolocalização, nome e responsável; não criar empreendimento confirmado por simples menção.
-4. Enriquecimento: consultar CNPJ apenas se necessário para validar incorporadora/construtora.
-5. Acompanhamento: comparar evidências e atualizações semanalmente; registrar mudança de fase somente com evidência nova.
-6. Publicação: só promover a empreendimento confirmado quando houver evidência suficiente e cumprir as regras de revisão/confiança do produto.
+## Hierarquia de evidência
 
-## Campos mínimos por observação
-- source_id, municipality_id, source_url, fetched_at, HTTP status, bytes, duração, hash do conteúdo;
-- tipo de documento, número de protocolo/licença, emissor, datas de emissão/validade;
-- nome do empreendimento, endereço da obra, bairro, coordenadas quando publicadas;
-- responsável/incorporadora/construtora se explicitamente identificados;
-- fase observada, trecho de evidência, confiança e status de revisão.
+- Fonte primária: incorporadora, CRM oficial, documento público emitido pelo órgão competente.
+- Fonte secundária: portal, imobiliária ou corretor.
+- Fonte de descoberta: indexadores, páginas de busca e diretórios.
 
-## Monitoramento obrigatório
-Cada fonte/coleta precisa registrar execução, início/fim, resultado, HTTP status, duração, bytes transferidos, itens/links examinados, candidatos encontrados, candidatos novos/atualizados/duplicados/rejeitados, erro e heartbeat. O progresso deve ser por fonte e município, não apenas por workflow.
+Fontes secundárias podem revelar oportunidades, mas não devem confirmar estoque individual quando não publicam uma confirmação recente da incorporadora.
 
-## Critérios para considerar uma fonte automatizada
-Não marcar como accessible ou active só porque a página inicial abre. Exigir endpoint público e permitido identificado; teste repetível de consulta/listagem; extração de campos reais e evidências; cobertura municipal documentada; teste de deduplicação e atualização; logs/heartbeat e execução semanal bem-sucedida.
+## Pipeline semanal
 
-## Limitações conhecidas e próximos passos
-- Os portais Aprova Digital e 1Doc identificam serviços e fluxos de licenciamento, mas as páginas públicas encontradas não provam que exista listagem pública automatizável de todos os processos ou documentos.
-- Se os processos exigirem autenticação ou acesso não público, não contornar login, CAPTCHA, controles ou permissões. Solicitar API/dados abertos via canal oficial/LAI.
-- A primeira entrega técnica deve ser uma matriz de acesso por município e fonte, seguida de conectores específicos para os endpoints realmente públicos. Não fabricar dados nem preencher lacunas por inferência.
-- A frequência pretendida é semanal; executar somente consultas incrementais/alteradas sempre que a fonte oferecer filtros, paginação, datas ou identificadores.
+Segunda-feira, fuso America/Fortaleza:
+- Descoberta geral de fontes e candidatos.
+- Detalhamento Kenlo e Yincorp.
+- Verificação CNPJ.
+- Atualização dos CRMs comerciais da Colinas.
+- Atualização da tabela oficial de unidades/preços do Residencial Leidson Farias.
+- Leitura do Semanário Oficial e de documentos CEHAP.
+- Deduplicação e consolidação de candidatos.
+- Geocodificação de endereços.
+- Materialização das views internas e projeção do catálogo público.
+- Auditoria de qualidade de POIs.
 
-## Verificação técnica adicional — 12/12/2026
+## Idempotência
 
-### SUDEMA / SIGSUDEMA
-- A interface pública SIGSUDEMA confirma a existência de consulta de licenças, consulta por coordenadas/área e recursos de visualização geográfica: https://sig.sudema.pb.gov.br/mapas/
-- O catálogo público de geosserviços está em https://sig.sudema.pb.gov.br/geoservicos/sudema/. A listagem consultada inclui camadas ambientais (ex.: açudes, aterros, bacias, municípios, unidades de conservação e uso do solo), mas não identifica uma camada de licenças/empreendimentos imobiliários.
-- A página institucional do SIGSUDEMA descreve geosserviços, mas não publica no catálogo consultado um endpoint WFS/FeatureServer para a consulta de licenças.
-- Resultado: manter SUDEMA_SIGWEB_LICENCAS inativa, endpoint desabilitado e conector em planned. Não presumir API, não raspar chamadas internas sem validar autorização/termos e não transformar camadas ambientais em dados de licenciamento.
-- Próximo caminho permitido: solicitar à SUDEMA/CODATA o endpoint documentado ou exportação pública da consulta de licenças, incluindo campos, cobertura temporal, limites, licença de reutilização e política de atualização. Contato técnico publicado: setgeo.processos.sudema@gmail.com.
+- Usar external_id e payload_hash em source_records.
+- Usar canonical_key para empreendimento.
+- Usar identity_key para unidade individual.
+- Usar chaves externas por fonte para candidatos e tipologias.
+- Atualizar o registro existente quando a fonte mudar; manter observações históricas de preço e disponibilidade.
+- Não duplicar empreendimento só porque apareceu em outro portal.
 
-### Portal de Dados Abertos da Paraíba / empresas ativas
-- A documentação pública da API apresenta GET /receita/empresas_ativas_pb: https://api.dadosabertos.codata.pb.gov.br/
-- A página pública de Empresas Ativas da Paraíba, consultada nesta verificação, informa que a base ainda não foi sincronizada e mostra zero registros: https://transparencia.pb.gov.br/empresas-ativas
-- Resultado: não usar esse endpoint para descoberta nem enriquecimento até a sincronização ser concluída e a resposta real, schema, paginação, filtros, licença e atualização serem testados. A existência do endpoint no Swagger não comprova disponibilidade operacional dos dados.
-- O portal de dados abertos informa licença CC BY 4.0 para os dados publicados no portal; confirmar a licença aplicável ao dataset específico antes de replicar ou redistribuir.
+## Regras de dados
 
-### Implicação operacional
-Nenhuma dessas duas fontes está apta a entrar em rotina semanal neste momento. A fonte só poderá mudar para ativa depois de teste repetível de endpoint público, validação de termos/licença, extração de registros reais, evidência rastreável, tratamento de paginação/limites, deduplicação e execução monitorada.
+- Não inferir disponibilidade a partir de preço.
+- Não interpretar destaque de cor em PDF como unidade disponível sem legenda.
+- Não transformar planta/tipologia em unidade individual.
+- Não usar endereço incompleto para afirmar coordenada precisa.
+- Não descartar divergências de endereço, pavimentos, entrega ou estágio; registrar as duas fontes e manter a pendência.
+- Não publicar candidatos nem empreendimentos sem gate comercial.
 
+## Limitações técnicas identificadas
 
-### PNLA — nova fonte nacional candidata (12/12/2026)
-O serviço federal informa que a consulta pública do PNLA pode ser feita por qualquer pessoa sem cadastro e reúne dados básicos de empreendimentos licenciados ou em licenciamento. O portal informa integração em tempo real com o sistema federal e sistemas de 26 unidades da Federação. Isso não comprova que a Paraíba esteja entre as integrações operacionais nem que todos os registros relevantes estejam disponíveis. A pesquisa carrega em iframe uma aplicação Vaadin/JavaScript; a leitura automatizada da página externa não expôs um endpoint documentado. A fonte foi cadastrada no Supabase como `PNLA_MMA_LICENCIAMENTO`, mas permanece inativa e o conector `PNLA_MMA_DISCOVERY` permanece `planned`, sem cron. Próxima validação técnica: verificar filtros/resultado para Paraíba pela interface pública, identificar documentação oficial de integração e testar se os registros retornados incluem município, endereço, empreendedor, tipo/situação da licença e URL do processo. Não contornar controles nem tratar licença ambiental isolada como confirmação de empreendimento ou disponibilidade comercial.
+- A fonte Overpass anterior foi desabilitada após bloqueios. A auditoria atual de POIs não coleta novos pontos.
+- O Nominatim respondeu HTTP 403 no ambiente de execução. A rotina de geocodificação foi ajustada para procurar coordenadas em mapas oficiais e usar Photon como fallback, mas ainda requer execução bem-sucedida comprovada.
+- Apenas 3 empreendimentos possuem coordenadas na última auditoria; a view de POIs em 1 km cobre somente esses empreendimentos.
+- Não usar endpoints públicos de geocodificação em volume ou fora dos limites publicados pelo provedor.
+
+## Critério de conclusão
+
+A coleta não é considerada concluída por ter retornado HTTP 200. É necessário confirmar registros inseridos/atualizados, ausência de duplicidade, fonte, data, confiança, cobertura e pendências. O catálogo público permanece fechado até a aprovação pelo gate.
