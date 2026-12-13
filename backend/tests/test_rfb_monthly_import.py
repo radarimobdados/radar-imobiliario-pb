@@ -77,6 +77,43 @@ class MonthlyImportTests(unittest.TestCase):
         self.assertEqual(len(captured["establishments"]), 1)
         self.assertEqual(captured["companies"][0][0], "12345678")
 
+
+    def test_download_retries_after_transient_network_error(self):
+        from unittest.mock import MagicMock
+        import io
+        import urllib.error
+
+        item = type("RemoteItem", (), {
+            "name": "Empresas0.zip",
+            "href": "https://arquivos.receitafederal.gov.br/public.php/webdav/2026-11/Empresas0.zip",
+            "size_bytes": 4,
+            "modified": None,
+        })()
+        response = MagicMock()
+        response.headers = {"Content-Length": "4"}
+        response.read = MagicMock(side_effect=[b"data", b""])
+        response.__enter__.return_value = response
+        response.__exit__.return_value = False
+
+        with patch.object(rfb_monthly_import.urllib.request, "urlopen",
+                          side_effect=[urllib.error.URLError("temporário"), response]), \\
+             patch.object(rfb_monthly_import.time, "sleep"):
+            target = Path("download_retry_test.zip")
+            try:
+                rfb_monthly_import._download(item, target, "token")
+                self.assertEqual(target.read_bytes(), b"data")
+            finally:
+                target.unlink(missing_ok=True)
+
+    def test_zip_validation_rejects_corrupt_archive(self):
+        target = Path("corrupt_test.zip")
+        try:
+            target.write_bytes(b"not a zip")
+            with self.assertRaises(Exception):
+                rfb_monthly_import._check_zip_size(target)
+        finally:
+            target.unlink(missing_ok=True)
+
     def test_cancels_when_zip_size_is_unknown(self):
         items = [
             type("RemoteItem", (), {"name": "Estabelecimentos0.zip", "href": "https://example.test/e", "size_bytes": None, "modified": None})(),
