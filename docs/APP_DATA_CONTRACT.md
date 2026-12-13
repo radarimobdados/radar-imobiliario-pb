@@ -164,7 +164,7 @@ Há 17 cron jobs ativos e 19 definições de agenda, sendo 17 habilitadas e 2 de
 - Estoque é separado por unidade. Status geral do empreendimento não preenche nem comprova estoque individual.
 - Publicação pública continua exigindo identidade verified, publicação autorizada, status comercial available/limited, endereço, contato e registro de incorporação oficialmente verificado (confiança >=90).
 - development_unit_publication_readiness exige disponibilidade individual available nos últimos 14 dias, confiança >=85 e fonte primária/CRM autorizado.
-- Estado atual: 136 empreendimentos; 102 passam no gate interno; 0 publicados no catálogo público; 0/119 unidades passam no gate de disponibilidade individual.
+- Estado atual: 136 empreendimentos; 130 passam no gate interno; 0 publicados no catálogo público; 0/119 unidades passam no gate de disponibilidade individual.
 
 ## 11. Auditoria operacional complementar
 
