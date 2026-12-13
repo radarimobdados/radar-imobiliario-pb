@@ -88,7 +88,7 @@ Em 13/12/2026:
 - 0 empreendimentos aprovados para corretor.
 - 0 registros na view pública.
 - 56 desenvolvedores; 42 CNPJs com verificação registrada.
-- 80 fontes, 72 habilitadas.
+- 81 fontes, 72 habilitadas.
 - 377 candidatos e 68 matches confirmados.
 - 559 registros de fonte e 2.018 evidências.
 - 131 tipologias, 119 unidades individuais, 147 observações de preço e 36 de disponibilidade.
