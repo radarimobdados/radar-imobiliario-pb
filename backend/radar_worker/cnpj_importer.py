@@ -284,7 +284,7 @@ def run_import(directory: Path, apply: bool, limit: int | None = None, competenc
 
     source = sb.table("sources").upsert({
         "code": SOURCE_CODE, "name": "Receita Federal — Dados Abertos do CNPJ",
-        "category": "government_registry", "base_url": "https://dadosabertos.rfb.gov.br/CNPJ/",
+        "category": "government_registry", "base_url": "https://arquivos.receitafederal.gov.br/public.php/webdav/Dados/Cadastros/CNPJ/",
         "access_method": "bulk_download", "permission_status": "public_allowed",
         "reliability_level": 5, "default_frequency": "monthly",
         "notes": "Dados cadastrais públicos. CNAE indica atividade declarada, não comprova incorporação, estoque ou venda de imóveis novos."
@@ -371,7 +371,7 @@ def run_import(directory: Path, apply: bool, limit: int | None = None, competenc
                 raw_rows.append({
                     "source_id": source["id"], "collection_run_id": run["id"],
                     "external_id": entity.cnpj, "record_type": "cnpj_establishment",
-                    "source_url": "https://dadosabertos.rfb.gov.br/CNPJ/",
+                    "source_url": "https://arquivos.receitafederal.gov.br/public.php/webdav/Dados/Cadastros/CNPJ/",
                     "payload": payload, "payload_hash": payload_hash,
                 })
 
@@ -407,7 +407,7 @@ def run_import(directory: Path, apply: bool, limit: int | None = None, competenc
                     link_rows.append({
                         "company_id": company_ids[entity.cnpj], "raw_record_id": raw_id,
                         "source_id": source["id"],
-                        "source_url": "https://dadosabertos.rfb.gov.br/CNPJ/",
+                        "source_url": "https://arquivos.receitafederal.gov.br/public.php/webdav/Dados/Cadastros/CNPJ/",
                         "evidence_note": "Registro cadastral importado da base pública CNPJ; CNAE não comprova atuação imobiliária comercial.",
                     })
             if link_rows:
