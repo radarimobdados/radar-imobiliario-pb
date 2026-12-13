@@ -158,7 +158,7 @@ Deno.serve(async(req:Request)=>{
    return age>(e.status==="error"?24:6*24)*3600000;
   });
   eligible.sort((a:any,b:any)=>{
-   const score=(c:any)=>{const e=c.raw_claims?.radar_enrichment;const claim=c.raw_claims??{};const hasCnpj=!!findCnpj(claim);if(claim.evidence_type==="CEHAP official delivery")return -1;if(claim.evidence_type==="secondary_cnpj_branch_record")return -0.5;if(claim.evidence_type==="CEHAP public homologation"||claim.evidence_type==="municipal_official_gazette")return 0;if(hasCnpj&&(!e?.legal_entity?.verified_at||e?.cnpj_error))return 1;if(!e?.last_processed_at)return 2;return 3;};
+   const score=(c:any)=>{const e=c.raw_claims?.radar_enrichment;const claim=c.raw_claims??{};const hasCnpj=!!findCnpj(claim);if(claim.evidence_type==="CEHAP official delivery")return -1;if(claim.evidence_type==="secondary_cnpj_branch_record")return -0.5;if(claim.evidence_type==="developer_official_portfolio")return -0.25;if(claim.evidence_type==="CEHAP public homologation"||claim.evidence_type==="municipal_official_gazette")return 0;if(claim.evidence_type==="broker_listing_detail")return 0.25;if(hasCnpj&&(!e?.legal_entity?.verified_at||e?.cnpj_error))return 1;if(!e?.last_processed_at)return 2;return 3;};
    return score(a)-score(b)||new Date(a.first_discovered_at).getTime()-new Date(b.first_discovered_at).getTime();
   });
   const queue=eligible.slice(0,limit);
