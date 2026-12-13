@@ -14,12 +14,12 @@
 | Empreendimentos publicados ao público | 0 |
 | Desenvolvedores | 56 |
 | CNPJs com verificação registrada | 42 |
-| Fontes | 80 (72 habilitadas) |
+| Fontes | 81 (72 habilitadas) |
 | Candidatos | 377 |
 | Matches confirmados | 68 |
 | Registros de fonte | 559 |
 | Evidências | 2.018 |
-| Execuções de coleta | 171 (143 sucesso, 28 falha) |
+| Execuções de coleta | 174 (143 sucesso, 31 falha) |
 | Tipologias | 131 |
 | Unidades individuais | 119 |
 | Observações de preço | 147 |
@@ -97,6 +97,12 @@ Todos os horários abaixo são locais de Campina Grande, segunda-feira:
 | 08:25 | Projeção final do catálogo público |
 | 08:30 | Auditoria de POIs |
 | 09:00 | Semanário Oficial de Campina Grande |
+
+## Auditoria de completude
+
+A view development_data_quality agora calcula 18 critérios por empreendimento, agregando cada domínio separadamente para evitar multiplicação de linhas. Na conferência: média de completude 52,7%, melhor resultado 77,8%, 25 linhas de qualidade, nenhum empreendimento aprovado para corretor.
+
+A nova tentativa de geocodificação oficial foi concluída sem novas coordenadas: 10 empreendimentos examinados, 8 sem coordenadas extraíveis dos mapas oficiais e 2 páginas oficiais retornaram HTTP 410. A rotina não inventou coordenadas.
 
 ## Bloqueios que impedem a conclusão
 
