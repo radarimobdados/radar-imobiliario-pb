@@ -124,7 +124,8 @@ async function discoverGazetteCandidates(
     const context = before + " " + after;
     const normalizedContext = normalize(after);
     const residentialContext = /(edificacao multifamiliar|empreendimento residencial|condominio residencial|unidades habitacionais|apartamentos|casas|condominio vertical residencial)/.test(normalizedContext);
-    if (!residentialContext) continue;
+    const commercialContext = /(edificio comercial|centro comercial|galeria comercial|shopping|mall|salas comerciais|lojas comerciais)/.test(normalizedContext);
+    if (!residentialContext && !commercialContext) continue;
 
     const companyMatches = [...before.matchAll(/([A-ZÀ-Ü0-9][A-ZÀ-Ü0-9 .&'/-]{4,130}(?:LTDA|SPE|EIRELI|S\/A))/g)];
     let company = companyMatches.length ? companyMatches[companyMatches.length - 1][1].replace(/\s+/g, " ").trim() : null;
@@ -137,7 +138,7 @@ async function discoverGazetteCandidates(
       .replace(/\s+(?:AM\s+LMF|CONSTRUCOES|CONSTRUÇÕES|CONSTRUCAO|CONSTRUÇÃO|CONSTRUTORA|EMPREENDIMENTOS|INCORPORACOES|INCORPORAÇÕES|INCORPORAÇÃO|SPE|LTDA|EIRELI|S\/A).*$/i, "")
       .replace(/[\s-]+$/g, "").trim();
     if (projectName.length < 5 || /^(PLANO|ALPHA|PINHEIRO|CONSTRUTORA|CONSTRUCAO|CONSTRUÇÕES|JSE E PIRES)$/i.test(projectName)) {
-      projectName = "Edifício multifamiliar - " + company;
+      projectName = (commercialContext ? "Edifício comercial - " : "Edifício multifamiliar - ") + company;
     }
 
     const addressMatch = after.match(/(?:Rua|Avenida|Av\.|Travessa|Estrada|Loteamento|Quadra)\s+[^.;\n]{5,180}/i);
@@ -163,6 +164,7 @@ async function discoverGazetteCandidates(
       process_number: processMatch?.[1] ?? null,
       license_number: licenseMatch?.[1] ?? null,
       evidence_type: "municipal_official_gazette",
+      property_type_hint: commercialContext && !residentialContext ? "commercial" : "residential",
       document_title: documentTitle,
       document_url: pdfUrl,
       document_sha256: documentHash,
