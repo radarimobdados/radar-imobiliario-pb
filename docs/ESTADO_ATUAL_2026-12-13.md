@@ -1,6 +1,6 @@
 # Estado atual — Radar Imobiliário PB
 
-**Data da auditoria:** 13/12/2026  
+**Data da auditoria:** 113/12/2026  
 **Município:** Campina Grande/PB (IBGE 2504009), único município operacional.
 
 ## Números confirmados no Supabase
@@ -33,33 +33,33 @@
 | Agendas semanais habilitadas | 16 |
 | Cron jobs ativos | 16 |
 
-## Números confirmados no Supabase — auditoria atualizada às 05:11 BRT
+## Números confirmados no Supabase — auditoria atualizada às 05:17 BRT
 
 | Indicador | Valor |
 |---|---:|
-| Empreendimentos canônicos | 83 |
+| Empreendimentos canônicos | 89 |
 | Em construção | 14 |
 | Em lançamento | 7 |
 | Concluídos | 8 |
-| Etapa ainda desconhecida | 54 |
+| Etapa ainda desconhecida | 60 |
 | Situação comercial available | 8 |
 | Situação comercial limited | 4 |
 | Situação comercial unknown | 71 |
 | Identidade verified | 1 |
 | Identidade partially_verified | 76 |
 | Identidade unverified/candidate | 6 |
-| Prontos para ficha interna de corretor | 77/83 |
+| Prontos para ficha interna de corretor | 83/89 |
 | Publicados ao público | 0 |
-| Desenvolvedores | 101 |
-| CNPJs com verificação registrada | 88 |
-| Fontes | 104 (95 habilitadas) |
+| Desenvolvedores | 109 |
+| CNPJs com verificação registrada | 96 |
+| Fontes | 105 (96 habilitadas) |
 | Candidatos descobertos | 853 |
-| Candidatos com enriquecimento executado | 118 |
-| Candidatos vinculados a empreendimento canônico | 152 |
-| Matches confirmados | 154 |
-| Registros de fonte | 698 |
-| Evidências | 2.738 |
-| Execuções de coleta | 219 |
+| Candidatos com enriquecimento executado | 136 |
+| Candidatos vinculados a empreendimento canônico | 167 |
+| Matches confirmados | 169 |
+| Registros de fonte | 724 |
+| Evidências | 2.843 |
+| Execuções de coleta | 229 |
 | Tipologias | 218 |
 | Observações de preço | 153 |
 | Observações de disponibilidade | 36 |
@@ -67,7 +67,7 @@
 | Ativos de mídia | 202 |
 | POIs | 2.135 |
 | Associações de POI até 1 km | 276 |
-| Empreendimentos georreferenciados | 3/83 |
+| Empreendimentos georreferenciados | 3/89 |
 | Cron jobs ativos | 17 |
 
 Os indicadores de candidatos (853/118/152) medem, respectivamente, registros de descoberta, registros que já passaram pelo coletor de enriquecimento e registros com vínculo canônico. Não são 853 empreendimentos confirmados: múltiplos anúncios, filiais e SPEs podem representar o mesmo projeto, e candidatos sem evidência suficiente permanecem em revisão.
@@ -148,11 +148,11 @@ A view development_broker_readiness retorna 83 empreendimentos:
 - 0/83 estão publicados no catálogo público; a view public_development_catalog retorna zero linhas.
 - O status de etapa ainda é desconhecido em 54/83 e a situação comercial é desconhecida em 71/83. Não converter ausência de evidência em “em construção”, “disponível” ou “vendido”.
 
-A tentativa de geocodificação oficial continua sem novas coordenadas: 3/83 projetos georreferenciados. Nominatim retornou HTTP 403 e Photon teve conexão recusada; ambos permanecem desabilitados. O coletor não inventa coordenadas.
+A tentativa de geocodificação oficial continua sem novas coordenadas: 3/89 projetos georreferenciados. Nominatim retornou HTTP 403 e Photon teve conexão recusada; ambos permanecem desabilitados. O coletor não inventa coordenadas.
 
 ## Bloqueios e limites atuais
 
-1. **Geolocalização e POIs:** 3/83 projetos têm coordenadas exatas; 2.135 POIs cadastrados e 276 associações até 1 km. A cobertura não é completa. A coleta Overpass permanece desabilitada após bloqueio do endpoint.
+1. **Geolocalização e POIs:** 3/89 projetos têm coordenadas exatas; 2.135 POIs cadastrados e 276 associações até 1 km. A cobertura não é completa. A coleta Overpass permanece desabilitada após bloqueio do endpoint.
 2. **Estoque:** 36 observações de disponibilidade existem no histórico, mas disponibilidade por empreendimento não comprova estoque de unidade. Não há liberação pública de unidade sem observação individual recente e confiável.
 3. **Preços:** 153 observações de preço no banco; apenas 16 dos 83 empreendimentos têm alguma observação. Exibir “Preço não informado” nos demais.
 4. **Documentação legal:** nem todos os projetos têm registro de incorporação confirmado. CNPJ ativo, licença ambiental ou anúncio não substituem certidão/registro de incorporação.
@@ -216,6 +216,11 @@ Foi implantado o fluxo candidate-first:
 
 **Segurança:** o endpoint do coletor exige token interno aleatório guardado apenas no banco, em tabela com RLS e acesso revogado para usuários anon/authenticated. O token não está no repositório. O cron obtém o token diretamente do banco ao chamar a função. Teste de chamada sem token retornou HTTP 401; as chamadas autenticadas anteriores retornaram HTTP 200.
 
-**Última execução autenticada confirmada:** 6 candidatos processados; 5 CNPJs validados; 1 novo empreendimento canônico interno materializado; zero falhas no lote; os quatro subprocessos pós-enriquecimento (vínculo cruzado, clusters, projeção Kenlo e materialização mult fonte) terminaram com sucesso.
+**Última execução autenticada confirmada:** 12 candidatos processados; 12 CNPJs validados; 8 vínculos com projetos canônicos existentes; 4 novos empreendimentos canônicos internos materializados; zero falhas no lote; os quatro subprocessos pós-enriquecimento (vínculo cruzado, clusters, projeção Kenlo e materialização mult fonte) terminaram com sucesso.
 
 **Limites conhecidos:** diretórios empresariais são fontes de descoberta, não prova de que a empresa possui um empreendimento novo. CNPJ ativo e endereço de filial, isoladamente, não autorizam publicação pública nem estoque disponível. A fila ainda tem candidatos pendentes de enriquecimento; a automação continuará processando os lotes a cada 3 horas. O catálogo público segue com zero linhas.
+
+
+## Fonte registral oficial adicionada — 13/12/2026
+
+Foi cadastrada a fonte do Diário Registral do Registro de Imóveis do Brasil para Campina Grande (CNS 071548). A primeira coleta retornou HTTP 200, armazenou o snapshot HTML e identificou seis headings de navegação, mas nenhum candidato. O portal renderiza os editais por JavaScript; a rotina atual não extrai o conteúdo dos editais. A fonte fica monitorada como referência oficial, sem alegar que a captura de editais está pronta. Certidões digitais e pesquisas qualificadas podem gerar emolumentos; nenhuma compra ou consulta paga foi automatizada.
