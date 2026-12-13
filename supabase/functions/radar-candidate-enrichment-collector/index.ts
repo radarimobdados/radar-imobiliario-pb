@@ -18,10 +18,11 @@ function neighborhoodFrom(address:string|null):string|null{if(!address)return nu
 function extractProjectAddress(c:any,reg:any):{address:string|null;neighborhood:string|null;provenance:string|null}{
  const raw=c.raw_claims??{};
  const direct=c.claimed_address??raw.location_claim??raw.advertisement_address_claim??raw.address??raw.registered_address_text??null;
+ const claimedNeighborhood=raw.claimed_neighborhood??raw.neighborhood_claim??null;
  const regAddr=reg? [reg.logradouro,reg.numero,reg.complemento,reg.bairro,reg.municipio,reg.uf].filter(Boolean).join(", "):null;
  const chosen=direct??(reg?.municipio?.toLowerCase()==="campina grande"?regAddr:null);
- const nb=neighborhoodFrom(direct??"")??(reg?.municipio?.toLowerCase()==="campina grande"?neighborhoodFrom(regAddr??""):null);
- return {address:chosen,neighborhood:nb,provenance:direct?"candidate_or_source_address":chosen?"verified_cnpj_branch_address":null};
+ const nb=neighborhoodFrom(direct??"")??neighborhoodFrom(claimedNeighborhood??"")??(reg?.municipio?.toLowerCase()==="campina grande"?neighborhoodFrom(regAddr??""):null);
+ return {address:chosen,neighborhood:nb,provenance:direct?"candidate_or_source_address":claimedNeighborhood?"secondary_directory_neighborhood":chosen?"verified_cnpj_branch_address":null};
 }
 function brandName(s:string):boolean{return /residencial|residence|resort|park|home|club|village|vibe|solar|bosques|bela vista|belle vie|living|inspire|eleve|life|trend|sunflower|paradise|mirante|jardins|reserva|vitta|allure|mall|parque|novo bosque|executar|merces|merc[eê]s/i.test(s)&&!/^edificio multifamiliar$/i.test(s)&&!/construcoes|construtora|incorporacoes|incorporadora/i.test(s);}
 function cnpjDigits(s:string|null):string|null{if(!s)return null;const d=s.replace(/\D/g,"");return d.length===14?d:null;}
@@ -118,6 +119,29 @@ Deno.serve(async(req:Request)=>{
        if(!error)discovery.push({name,cnpj,source:source.name});
       }
      }
+     if(source.name.toLowerCase().includes("cnpjdados")){
+      const rowMatches=[...page.html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)];
+      const rows=rowMatches.map((row:any)=>{
+       const cells=[...row[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((cell:any)=>cell[1].replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/gi,"&").replace(/\s+/g," ").trim());
+       return cells;
+      }).filter((cells:any[])=>cells.length>=4);
+      const textRows=[...page.text.matchAll(/([A-ZÀ-Ü0-9][A-ZÀ-Ü0-9 .&'/-]{2,90})\s*\|\s*Incorpora[cç][aã]o de empreendimentos imobili[aá]rios\s*\|\s*([A-ZÀ-Ü][A-ZÀ-Ü ]{2,50})\s*\|\s*(\d{2}\/\d{2}\/\d{4})/gi)].map((m:any)=>[m[1], "Incorporação de empreendimentos imobiliários", m[2], m[3]]);
+      for(const cells of (rows.length?rows:textRows)){
+       const name=String(cells[0]??"").trim();
+       const activity=cells[1]??"";
+       const neighborhood=String(cells[2]??"").trim();
+       const openedAt=String(cells[3]??"").trim();
+       if(name.length<4||!/4110|incorpora[cç][aã]o de empreendimentos imobili[aá]rios/i.test(String(activity))||!neighborhood)continue;
+       const externalKey="directory-row:"+slug(name)+":"+openedAt.replace(/\D/g,"");
+       const raw={source_type:"secondary_business_directory",directory_name:source.name,directory_page:url.toString(),company_name:name,claimed_neighborhood:neighborhood,opened_at:openedAt,cnae:"4110-7/00",not_proof_of_project_sales_or_stock:true};
+       const {data:existing}=await admin.from("discovery_candidates").select("id,raw_claims").eq("source_id",source.id).eq("external_key",externalKey).maybeSingle();
+       if(existing)await admin.from("discovery_candidates").update({candidate_name:name,source_url:url.toString(),last_seen_at:new Date().toISOString(),raw_claims:{...(existing.raw_claims??{}),...raw}}).eq("id",existing.id);
+       else{
+        const {error}=await admin.from("discovery_candidates").insert({municipality_id:CITY_ID,source_id:source.id,external_key:externalKey,candidate_name:name,claimed_stage:"CNPJ de incorporadora recém-identificado",source_url:url.toString(),review_status:"needs_validation",confidence:55,raw_claims:raw});
+        if(!error)discovery.push({name,neighborhood,source:source.name});
+       }
+      }
+     }
     }catch(e){discoveryErrors.push({source:source.name,page:pg,error:String(e)});}
    }
    await admin.from("data_sources").update({configuration:{...(source.configuration??{}),discovery_page_cursor:((startPage-1+pages)%totalPages)+1},updated_at:new Date().toISOString()}).eq("id",source.id);
@@ -148,7 +172,7 @@ Deno.serve(async(req:Request)=>{
     const targetUrl=detailUrl??c.source_url;
     const rawCnpj=cnpjDigits(findCnpj(raw));
     const genericCatalog=!detailUrl&&/\/imoveis\/novos\/|\/lancamentos(?:[/?]|$)|\/campina-grande(?:[/?]|$)/i.test(c.source_url??"");
-    const skipPageFetch=genericCatalog||(!!rawCnpj&&["business_directory","municipal_official_document","official_government"].includes(source?.source_type)&&!detailUrl);
+    const skipPageFetch=genericCatalog||(source?.source_type==="business_directory"&&!detailUrl)||(!!rawCnpj&&["municipal_official_document","official_government"].includes(source?.source_type)&&!detailUrl);
     if(targetUrl&&!skipPageFetch){try{const page=await fetchPage(targetUrl);textContent=page.text.slice(0,40000);pageHash=page.hash;}catch(e){fetchError=String(e);}}
     const cnpj=cnpjDigits(findCnpj(raw,textContent));
     let reg:any=null;let developerId:string|null=null;let cnpjError:string|null=null;
