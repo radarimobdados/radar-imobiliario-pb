@@ -191,3 +191,6 @@ Bairro é o mínimo exigido. Coordenadas exatas não são bloqueio. Coordenadas 
 
 ### Disponibilidade e publicação
 A disponibilidade do empreendimento continua separada do estoque por unidade. Ausência de observação individual significa “Disponibilidade da unidade não informada”, nunca “Disponível”. O gate de publicação pública e a comprovação legal pública permanecem independentes da prontidão da ficha interna.
+
+
+A ausência de mídia, data de entrega ou coordenadas exatas não deve bloquear nem gerar aviso impeditivo na ficha do corretor. Esses dados são enriquecimentos opcionais. Para todos os campos opcionais, a interface usa o rótulo “Não informado” quando não houver valor.
