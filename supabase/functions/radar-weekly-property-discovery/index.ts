@@ -69,9 +69,50 @@ Deno.serve(async(req:Request)=>{
         if(!insertError)candidatesInserted++;
       }
     }
-    await admin.from("collection_runs").update({status:"success",finished_at:new Date().toISOString(),records_seen:headings.length+1,records_inserted:candidatesInserted,records_updated:candidatesSeen,records_unchanged:existing&&existing.payload_hash===hash?1:0,metrics:{source_name:source.name,http_status:response.status,content_type:contentType,html_length:html.length,headings:headings.length,candidates_inserted:candidatesInserted,candidates_seen:candidatesSeen,sha256:hash}}).eq("id",run.id);
+    let kenloCardsProcessed=0;
+    if(source.base_url?.includes("portal.kenlo.com.br/imoveis/novos/campina-grande")){
+      const cardRegex=/(Lançamento|Últimas unidades|Pronto para morar|Breve lançamento|Em construção)\s+(\d{6,}-[A-Z]+)\s+(Apartamento|Casa|Studio|Flat|Loja|Terreno)\s+([\s\S]*?)(?=(?:Lançamento|Últimas unidades|Pronto para morar|Breve lançamento|Em construção)\s+\d{6,}-[A-Z]+|Ver mais|Explore imóveis)/gi;
+      const cards=[...textContent.matchAll(cardRegex)];
+      const {data:municipality}=await admin.from("municipalities").select("id").eq("ibge_code","2504009").single();
+      for(const card of cards){
+        const status=card[1],listingId=card[2],propertyType=card[3],details=card[4].trim();
+        const nameMatch=details.match(/^(.+?)(?:,\s*(?:apartamentos?|casas?|studios?|flats?|lojas?|terrenos?)\s+(?:com|de))/i);
+        if(!nameMatch||!municipality)continue;
+        const projectName=nameMatch[1].trim().replace(/\s+/g," ");
+        const range=(pattern:string)=>{const m=details.match(pattern);return m?m.slice(1).map((x:string)=>Number(x.replace(",","."))):null;};
+        const area=range(/(\d+(?:[.,]\d+)?)\s*a\s*(\d+(?:[.,]\d+)?)\s*m²/i)??range(/(\d+(?:[.,]\d+)?)\s*m²/i);
+        const bedrooms=range(/(\d+)\s*a\s*(\d+)\s+Quartos/i)??range(/(\d+)\s+Quartos/i);
+        const suites=range(/(\d+)\s*a\s*(\d+)\s+Suítes/i)??range(/(\d+)\s+Suítes/i);
+        const bathrooms=range(/(\d+)\s*a\s*(\d+)\s+Banheiros/i)??range(/(\d+)\s+Banheiros/i);
+        const parking=range(/(\d+)\s*a\s*(\d+)\s+Vagas/i)??range(/(\d+)\s+Vagas/i);
+        const stage=status==="Pronto para morar"?"completed":status==="Em construção"?"under_construction":status==="Breve lançamento"?"pre_launch":"launch";
+        const payload={listing_reference:listingId,advertised_status:status,claimed_stage:stage,property_type:propertyType,area_min_m2:area?.[0]??null,area_max_m2:area?.[1]??area?.[0]??null,bedrooms_min:bedrooms?.[0]??null,bedrooms_max:bedrooms?.[1]??bedrooms?.[0]??null,suites_min:suites?.[0]??null,suites_max:suites?.[1]??suites?.[0]??null,bathrooms_min:bathrooms?.[0]??null,bathrooms_max:bathrooms?.[1]??bathrooms?.[0]??null,parking_min:parking?.[0]??null,parking_max:parking?.[1]??parking?.[0]??null,price_status:"sob_consulta",availability:"not_confirmed",source_url:source.base_url,page_hash:hash,observed_at:new Date().toISOString(),raw_card_text:details};
+        const {data:sameSource}=await admin.from("discovery_candidates").select("id,raw_claims,proposed_developer,proposed_developer_id").eq("source_id",source.id).ilike("candidate_name",projectName+"%").limit(1).maybeSingle();
+        const {data:crossSource}=sameSource?{data:null}:await admin.from("discovery_candidates").select("proposed_developer,proposed_developer_id").ilike("candidate_name",projectName+"%").not("proposed_developer_id","is",null).limit(1).maybeSingle();
+        let candidateId:string|null=sameSource?.id??null;
+        if(sameSource){
+          const {error:updateCandidateError}=await admin.from("discovery_candidates").update({candidate_name:projectName,claimed_stage:stage,proposed_developer:sameSource.proposed_developer,proposed_developer_id:sameSource.proposed_developer_id,confidence:65,raw_claims:{...(sameSource.raw_claims??{}),...payload,discovery_method:"kenlo_card_parser"}}).eq("id",sameSource.id);
+          if(updateCandidateError)throw updateCandidateError;
+          candidatesSeen++;
+        }else{
+          const {data:newCandidate,error:insertCandidateError}=await admin.from("discovery_candidates").insert({municipality_id:municipality.id,source_id:source.id,external_key:"kenlo:"+listingId,candidate_name:projectName,proposed_developer:crossSource?.proposed_developer??null,proposed_developer_id:crossSource?.proposed_developer_id??null,claimed_stage:stage,source_url:source.base_url,review_status:"needs_validation",confidence:65,raw_claims:{...payload,discovery_method:"kenlo_card_parser"}}).select("id").single();
+          if(insertCandidateError)throw insertCandidateError;
+          candidateId=newCandidate.id;
+          candidatesInserted++;
+        }
+        if(!candidateId)continue;
+        const externalId="kenlo:"+listingId;
+        const recordPayload={candidate_name:projectName,...payload};
+        const recordHash=await sha256(JSON.stringify(recordPayload));
+        const {data:priorRecord}=await admin.from("source_records").select("id").eq("source_id",source.id).eq("external_id",externalId).maybeSingle();
+        if(priorRecord)await admin.from("source_records").update({candidate_id:candidateId,entity_type:"development_candidate",source_url:source.base_url,payload:recordPayload,payload_hash:recordHash,last_seen_at:new Date().toISOString(),last_changed_at:new Date().toISOString()}).eq("id",priorRecord.id);
+        else await admin.from("source_records").insert({source_id:source.id,external_id:externalId,entity_type:"development_candidate",candidate_id:candidateId,source_url:source.base_url,payload:recordPayload,payload_hash:recordHash,first_seen_at:new Date().toISOString(),last_seen_at:new Date().toISOString(),last_changed_at:new Date().toISOString()});
+        kenloCardsProcessed++;
+      }
+    }
+    await admin.from("collection_runs").update({status:"success",finished_at:new Date().toISOString(),records_seen:headings.length+kenloCardsProcessed+1,records_inserted:candidatesInserted,records_updated:candidatesSeen,records_unchanged:existing&&existing.payload_hash===hash?1:0,metrics:{source_name:source.name,http_status:response.status,content_type:contentType,html_length:html.length,headings:headings.length,kenlo_cards_processed:kenloCardsProcessed,candidates_inserted:candidatesInserted,candidates_seen:candidatesSeen,sha256:hash}}).eq("id",run.id);
     await admin.from("data_sources").update({last_success_at:new Date().toISOString(),last_attempt_at:new Date().toISOString()}).eq("id",source.id);
-    results.push({source:source.name,status:"success",headings:headings.length,candidates_inserted:candidatesInserted,candidates_seen:candidatesSeen,changed:!existing||existing.payload_hash!==hash});
+    results.push({source:source.name,status:"success",headings:headings.length,kenlo_cards_processed:kenloCardsProcessed,candidates_inserted:candidatesInserted,candidates_seen:candidatesSeen,changed:!existing||existing.payload_hash!==hash});
    }catch(err){
     await admin.from("collection_runs").update({status:"failed",finished_at:new Date().toISOString(),error_summary:String(err)}).eq("id",run.id);
     results.push({source:source.name,status:"failed",error:String(err)});
