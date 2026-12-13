@@ -24,7 +24,7 @@ Deno.serve(async(req:Request)=>{
   if(runError)throw runError;runId=run.id;
   const {data:municipality,error:munError}=await admin.from("municipalities").select("id").eq("ibge_code","2504009").single();
   if(munError||!municipality)throw munError??new Error("Campina Grande municipality missing");
-  const {data:developments,error:devError}=await admin.from("developments").select("id,name,address,neighborhood,extra_attributes")
+  const {data:developments,error:devError}=await admin.from("developments").select("id,name,address,neighborhood,extra_attributes,primary_source_id")
    .eq("municipality_id",municipality.id).is("latitude",null).is("longitude",null).not("address","is",null)
    .order("updated_at",{ascending:true}).limit(100);
   if(devError)throw devError;
@@ -41,31 +41,70 @@ Deno.serve(async(req:Request)=>{
    const d=eligible[i];
    if(i>0)await sleep(1100);
    const query=[d.address,d.neighborhood,"Campina Grande","Paraíba","Brazil"].filter(Boolean).join(", ");
-   const url=new URL("https://photon.komoot.io/api/");
-   url.searchParams.set("lang","pt");url.searchParams.set("limit","1");
-   url.searchParams.set("lat","-7.23");url.searchParams.set("lon","-35.88");url.searchParams.set("q",query);
    try{
-    const response=await fetch(url.toString(),{headers:{
-     "User-Agent":"RadarImobiliarioPB/1.0 (+https://github.com/radarimobdados/radar-imobiliario-pb)",
-     "Accept":"application/geo+json,application/json"
-    },signal:AbortSignal.timeout(15000)});
-    if(!response.ok)throw new Error("Photon HTTP "+response.status);
-    const geojson=await response.json();
-    const feature=Array.isArray(geojson.features)?geojson.features[0]:null;
-    if(!feature){
-     const attrs={...(d.extra_attributes??{}),geocoding:{attempted_at:now.toISOString(),status:"no_match",query,provider:"Photon"}};
-     await admin.from("developments").update({extra_attributes:attrs,updated_at:new Date().toISOString()}).eq("id",d.id);
-     results.push({development:d.name,status:"no_match"});continue;
+    let result:any=null;
+    let geocodeSourceId=source.id;
+    let geocodeSourceUrl="";
+    let provider="Photon";
+    if(d.primary_source_id){
+     const {data:primarySource}=await admin.from("data_sources").select("id,name,base_url")
+      .eq("id",d.primary_source_id).maybeSingle();
+     if(primarySource?.base_url){
+      try{
+       const pageResponse=await fetch(primarySource.base_url,{headers:{
+        "User-Agent":"Mozilla/5.0 (compatible; RadarImobiliarioPB/1.0; +https://github.com/radarimobdados/radar-imobiliario-pb)",
+        "Accept":"text/html,application/xhtml+xml"
+       },signal:AbortSignal.timeout(12000)});
+       if(pageResponse.ok){
+        const html=await pageResponse.text();
+        const patterns=[
+         /!3d(-?\\d{1,2}\\.\\d+)!4d(-?\\d{1,3}\\.\\d+)/i,
+         /(?:og:latitude|latitude|data-latitude|data-lat|\\blat)\\s*["']?\\s*[:=]\\s*["']?(-?\\d{1,2}\\.\\d+)[\\s\\S]{0,180}?(?:og:longitude|longitude|data-longitude|data-lng|\\blng|\\blon)\\s*["']?\\s*[:=]\\s*["']?(-?\\d{1,3}\\.\\d+)/i,
+         /(?:q|query|center|ll)=(-?\\d{1,2}\\.\\d+)[,%20]+(-?\\d{1,3}\\.\\d+)/i,
+         /geo:(-?\\d{1,2}\\.\\d+),(-?\\d{1,3}\\.\\d+)/i,
+         /"latitude"\\s*:\\s*(-?\\d{1,2}\\.\\d+)[\\s\\S]{0,180}?"longitude"\\s*:\\s*(-?\\d{1,3}\\.\\d+)/i
+        ];
+        for(const pattern of patterns){
+         const found=html.match(pattern);
+         if(found){
+          result={lat:found[1],lon:found[2],display_name:"Official map coordinates from "+primarySource.name,
+           addresstype:"official_map_pin",osm_type:"official_project_page",osm_id:null,
+           address:{city:"Campina Grande",state:"Paraíba"}};
+          geocodeSourceId=primarySource.id;geocodeSourceUrl=primarySource.base_url;provider="official_project_page";
+          break;
+         }
+        }
+       }
+      }catch(_){/* fall back to Photon if official page cannot be read */}
+     }
     }
-    const coords=feature.geometry?.coordinates??[];
-    const props=feature.properties??{};
-    const result:any={
-     lat:coords[1],lon:coords[0],
-     display_name:[props.name,props.housenumber,props.street,props.district,props.city,props.state,props.country].filter(Boolean).join(", "),
-     addresstype:props.type??props.osm_key??"unknown",
-     osm_type:props.osm_type??null,osm_id:props.osm_id??null,
-     address:{city:props.city??props.locality??"",state:props.state??""}
-    };
+    let url:URL|null=null;
+    if(!result){
+     url=new URL("https://photon.komoot.io/api/");
+     url.searchParams.set("lang","pt");url.searchParams.set("limit","1");
+     url.searchParams.set("lat","-7.23");url.searchParams.set("lon","-35.88");url.searchParams.set("q",query);
+     const response=await fetch(url.toString(),{headers:{
+      "User-Agent":"RadarImobiliarioPB/1.0 (+https://github.com/radarimobdados/radar-imobiliario-pb)",
+      "Accept":"application/geo+json,application/json"
+     },signal:AbortSignal.timeout(15000)});
+     if(!response.ok)throw new Error("Photon HTTP "+response.status);
+     const geojson=await response.json();
+     const feature=Array.isArray(geojson.features)?geojson.features[0]:null;
+     if(feature){
+      const coords=feature.geometry?.coordinates??[];
+      const props=feature.properties??{};
+      result={lat:coords[1],lon:coords[0],
+       display_name:[props.name,props.housenumber,props.street,props.district,props.city,props.state,props.country].filter(Boolean).join(", "),
+       addresstype:props.type??props.osm_key??"unknown",osm_type:props.osm_type??null,osm_id:props.osm_id??null,
+       address:{city:props.city??props.locality??"",state:props.state??""}};
+      geocodeSourceUrl=url.toString();
+     }
+    }
+    if(!result){
+     const attrs={...(d.extra_attributes??{}),geocoding:{attempted_at:now.toISOString(),status:"no_match",query,provider}};
+     await admin.from("developments").update({extra_attributes:attrs,updated_at:new Date().toISOString()}).eq("id",d.id);
+     results.push({development:d.name,status:"no_match",provider});continue;
+    }
     const lat=Number(result.lat),lon=Number(result.lon);
     const display=String(result.display_name??"");
     const addr=result.address??{};
@@ -81,15 +120,15 @@ Deno.serve(async(req:Request)=>{
     }
     const addressType=String(result.addresstype??result.type??"unknown");
     const exact=["house","building","entrance"].includes(addressType);
-    const accuracy=exact?"house_or_building":"street_level";
-    const confidence=exact?92:78;
+    const accuracy=provider==="official_project_page"?"official_map_pin":exact?"house_or_building":"street_level";
+    const confidence=provider==="official_project_page"?98:exact?92:78;
     const {data:updated,error:updateError}=await admin.rpc("radar_set_development_geocode",{
      p_development_id:d.id,p_latitude:lat,p_longitude:lon,p_accuracy:accuracy,p_confidence:confidence,
-     p_display_name:display,p_source_id:source.id,p_source_url:url.toString(),p_osm_type:result.osm_type??null,
+     p_display_name:display,p_source_id:geocodeSourceId,p_source_url:geocodeSourceUrl||url?.toString()||"",p_osm_type:result.osm_type??null,
      p_osm_id:result.osm_id??null,p_observed_at:now.toISOString()
     });
     if(updateError)throw updateError;
-    results.push({development:d.name,status:updated?"geocoded":"not_updated",latitude:lat,longitude:lon,accuracy,confidence,display_name:display});
+    results.push({development:d.name,status:updated?"geocoded":"not_updated",latitude:lat,longitude:lon,accuracy,confidence,provider,display_name:display});
    }catch(error){
     results.push({development:d.name,status:"failed",error:error instanceof Error?error.message:String(error)});
    }
