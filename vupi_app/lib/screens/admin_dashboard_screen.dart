@@ -243,8 +243,8 @@ class _DevelopmentsPanelState extends State<_DevelopmentsPanel> {
   List<Map<String,dynamic>> _municipalities = [];
   bool _loading = true;
 
-  static const stages = {'pre_launch':'Pré-lançamento','launch':'Lançamento','under_construction':'Em construção','ready_new_stock':'Pronto para morar','completed':'Concluído','planned':'Na planta'};
-  static const sales = {'available':'Disponível','limited':'Poucas unidades','sold_out':'Esgotado','unknown':'Não informado'};
+  static const stages = {'land':'Terreno','pre_launch':'Pré-lançamento','launch':'Lançamento','off_plan':'Na planta','under_construction':'Em construção','advanced_construction':'Obra avançada','completed':'Concluído','unknown':'Não informado'};
+  static const sales = {'available':'Disponível','limited':'Poucas unidades','sold_out':'Esgotado','suspended':'Vendas suspensas','unknown':'Não informado'};
   static const types = {'residential':'Residencial','commercial':'Comercial','mixed_use':'Uso misto','horizontal_condominium':'Condomínio horizontal','vertical_condominium':'Condomínio vertical','lot':'Loteamento','house':'Casa','apartment':'Apartamento'};
 
   @override
@@ -298,7 +298,7 @@ class _DevelopmentsPanelState extends State<_DevelopmentsPanel> {
       final prices=units.map((u)=>u['asking_price']).whereType<num>().toList();
       final minPrice=prices.isEmpty?null:prices.reduce((a,b)=>a<b?a:b);
       final names=(r['amenities'] as List? ?? const []).map((a)=>a['amenity']?['name']?.toString()).whereType<String>().toSet();
-      return (q.isEmpty||text.contains(q))&&(_neighborhood=='Todos os bairros'||r['neighborhood']==_neighborhood)&&(_stage=='Todas as fases'||r['construction_stage']==_stage)&&(low==null||(minPrice!=null&&minPrice>=low))&&(high==null||(minPrice!=null&&minPrice<=high))&&(_amenityFilter.isEmpty||_amenityFilter.every(names.contains));
+      return (q.isEmpty||text.contains(q))&&(_neighborhood=='Todos os bairros'||r['neighborhood']==_neighborhood)&&(_stage=='Todas as fases'||r['construction_stage']==_stage)&&priceMatches&&(_amenityFilter.isEmpty||_amenityFilter.every(names.contains));
     }).toList();
   }
 
