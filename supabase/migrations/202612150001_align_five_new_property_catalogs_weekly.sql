@@ -28,7 +28,7 @@ configuration = configuration || jsonb_build_object(
 ),
 updated_at = now()
 where id in (
- '1a1fd88d-07bf-4488-b287-e1570c3ed2d5'::uuid,
+ '1a1fd88d-07bf-448d-b1d5-84bd3b806a0f'::uuid,
  '424c02a4-1d32-4988-b287-e1570c3ed2d5'::uuid,
  '409a1620-8280-40b4-a07c-08e8ab4c092e'::uuid,
  'd59890ba-b444-43b4-8978-ae8fbe8d582a'::uuid,
@@ -38,7 +38,7 @@ where id in (
 update public.collection_schedules
 set config = config || jsonb_build_object(
   'source_ids',jsonb_build_array(
-    '1a1fd88d-07bf-4488-b287-e1570c3ed2d5',
+    '1a1fd88d-07bf-448d-b1d5-84bd3b806a0f',
     '424c02a4-1d32-4988-b287-e1570c3ed2d5',
     '409a1620-8280-40b4-a07c-08e8ab4c092e',
     'd59890ba-b444-43b4-8978-ae8fbe8d582a',
